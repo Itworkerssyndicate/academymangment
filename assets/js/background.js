@@ -1,201 +1,315 @@
 /* ============================================================
-   SPLASH.JS — Loading screen logic
-   - Loads branding from AppSettings
-   - Logo / title / president / animation level / progress type
-   - Simulated progress with status updates
-   - Redirects to login or dashboard
+   BACKGROUND.JS — Global electron field + custom cursor
+   ------------------------------------------------------------
+   - Canvas-based particle network (mouse/touch interactive)
+   - Theme-aware (reads --primary / --primary-hover)
+   - Custom cursor (desktop only)
+   - Respects prefers-reduced-motion
    ============================================================ */
 (function () {
   'use strict';
 
-  const $ = (id) => document.getElementById(id);
-  const root = document.documentElement;
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
-  /* ---------------- Settings access (defensive) ---------------- */
-  const S = window.AppSettings || window.Settings || window.appSettings || {};
-  function getSetting(key, fallback) {
+  /* ---------------- Utilities ---------------- */
+  function debounce(fn, delay) {
+    let t;
+    return function (...args) {
+      clearTimeout(t);
+      t = setTimeout(() => fn.apply(this, args), delay);
+    };
+  }
+
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    return {
+      primary: cs.getPropertyValue('--primary').trim()      || '#CE1126',
+      hover:   cs.getPropertyValue('--primary-hover').trim() || '#E63946'
+    };
+  }
+
+  /* ---------------- Canvas / Electrons ---------------- */
+  function initElectrons() {
+    if (prefersReduced) return;
+
     try {
-      if (S && typeof S.get === 'function') {
-        const v = S.get(key);
-        if (v !== undefined && v !== null) return v;
+      const s = window.AppSettings?.get?.('background_effects_enabled');
+      if (s === false || s === 'false' || s === '0') return;
+    } catch (e) { /* noop */ }
+
+    const canvas = document.createElement('canvas');
+    canvas.id = 'bgCanvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText =
+      'position:fixed;inset:0;width:100vw;height:100vh;' +
+      'z-index:0;pointer-events:none;';
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) { canvas.remove(); return; }
+
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    let W = 0, H = 0;
+    let colors = readColors();
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width  = W * DPR;
+      canvas.height = H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', debounce(resize, 200));
+
+    // Theme reactivity
+    const onTheme = () => { colors = readColors(); };
+    window.addEventListener('themechange', onTheme);
+    try {
+      new MutationObserver(onTheme).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'class', 'style']
+      });
+    } catch (e) { /* noop */ }
+
+    const particles = [];
+    function buildParticles() {
+      particles.length = 0;
+      const count = Math.min(80, Math.max(30, Math.floor((W * H) / 22000)));
+      for (let i = 0; i < count; i++) particles.push(new Particle());
+    }
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * W;
+        this.y = Math.random() * H;
+        const a = Math.random() * Math.PI * 2;
+        const s = 0.25 + Math.random() * 0.55;
+        this.vx = Math.cos(a) * s;
+        this.vy = Math.sin(a) * s;
+        this.baseVx = this.vx;
+        this.baseVy = this.vy;
+        this.r = 1 + Math.random() * 2;
+        this.phase = Math.random() * Math.PI * 2;
       }
-      if (S && typeof S.getSetting === 'function') {
-        const v = S.getSetting(key);
-        if (v !== undefined && v !== null) return v;
-      }
-    } catch (e) {}
-    return fallback;
-  }
 
-  /* ---------------- URL sanitizer ---------------- */
-  function safeUrl(url) {
-    if (!url || typeof url !== 'string') return '';
-    const v = url.trim();
-    if (/^(https?:\/\/|\/|\.{0,2}\/)/i.test(v)) return v;
-    if (/^data:image\/(png|jpe?g|webp|svg\+xml|gif);base64,/i.test(v)) return v;
-    return '';
-  }
-
-  /* ---------------- Elements ---------------- */
-  const logoEl      = $('splashLogo');
-  const statusEl    = $('splashStatus');
-  const presEl      = $('splashPresidentFooter');
-  const progressRing = document.querySelector('.splash-progress-ring');
-  const progressBar  = document.querySelector('.splash-progress-bar');
-  const progressCircWrap = $('splashProgressCircular');
-  const progressBarWrap  = $('splashProgressBar');
-
-  /* ---------------- Renderers ---------------- */
-  function renderTitle() {
-    const siteName = getSetting('site_name', '');
-    const pageTitle = getSetting('splash_page_title', 'جاري التحميل...');
-    if (pageTitle && siteName) document.title = `${pageTitle} | ${siteName}`;
-    else if (siteName)         document.title = siteName;
-    else if (pageTitle)        document.title = pageTitle;
-  }
-
-  function renderLogo() {
-    if (!logoEl) return;
-    const logoUrl = safeUrl(getSetting('site_logo', getSetting('logo_url', '')));
-    const siteName = getSetting('site_name', getSetting('app_name', 'ن'));
-
-    if (logoUrl) {
-      logoEl.textContent = '';
-      const img = document.createElement('img');
-      img.src = logoUrl;
-      img.alt = siteName || 'Logo';
-      img.loading = 'eager';
-      img.decoding = 'async';
-      img.onerror = () => {
-        logoEl.textContent = (siteName || 'ن').trim().charAt(0) || 'ن';
-      };
-      logoEl.appendChild(img);
-    } else {
-      logoEl.textContent = (siteName || 'ن').trim().charAt(0) || 'ن';
-    }
-  }
-
-  function renderPresident() {
-    if (!presEl) return;
-    const show = getSetting('splash_show_president', true);
-    if (show === false || show === 'false' || show === '0') {
-      presEl.hidden = true;
-      return;
-    }
-    const name  = getSetting('president_name', '');
-    const title = getSetting('president_title', '');
-    if (name) {
-      presEl.textContent = title ? `${title} — ${name}` : name;
-    } else {
-      presEl.hidden = true;
-    }
-  }
-
-  function applyAnimationLevel() {
-    const level = getSetting('splash_animation', 'medium');
-    if (['low', 'medium', 'high'].includes(level)) {
-      root.setAttribute('data-splash-animation', level);
-    }
-  }
-
-  function applyProgressType() {
-    const type = getSetting('splash_progress_type', 'circular');
-    if (type === 'bar') {
-      if (progressCircWrap) progressCircWrap.hidden = true;
-      if (progressBarWrap)  progressBarWrap.hidden  = false;
-    } else {
-      if (progressCircWrap) progressCircWrap.hidden = false;
-      if (progressBarWrap)  progressBarWrap.hidden  = true;
-    }
-  }
-
-  /* ---------------- Progress ---------------- */
-  let currentProgress = 0;
-  function setProgress(value) {
-    currentProgress = Math.max(0, Math.min(100, value));
-    if (progressRing) {
-      const circumference = 2 * Math.PI * 45; // r = 45
-      const offset = circumference * (1 - currentProgress / 100);
-      progressRing.style.strokeDashoffset = String(offset);
-      const wrap = progressRing.closest('[role="progressbar"]');
-      if (wrap) wrap.setAttribute('aria-valuenow', String(Math.round(currentProgress)));
-    }
-    if (progressBar) progressBar.style.width = currentProgress + '%';
-  }
-
-  function setStatus(text) {
-    if (statusEl) statusEl.textContent = text;
-  }
-
-  /* ---------------- Simulated loading ---------------- */
-  function simulateLoading() {
-    const duration = Number(getSetting('splash_duration', 1400));
-    const steps = 20;
-    const interval = Math.max(50, duration / steps);
-    let i = 0;
-
-    setStatus('جاري التحميل...');
-
-    return new Promise((resolve) => {
-      const timer = setInterval(() => {
-        i++;
-        const pct = Math.min(99, (i / steps) * 100);
-        setProgress(pct);
-        if (i === 5)  setStatus('تحميل الإعدادات...');
-        if (i === 10) setStatus('التحقق من الجلسة...');
-        if (i === 15) setStatus('تجهيز الواجهة...');
-        if (i >= steps) {
-          clearInterval(timer);
-          setProgress(100);
-          setStatus('جاهز');
-          setTimeout(resolve, 180);
+      update(mouse) {
+        // Mouse attraction (gather behind cursor)
+        if (mouse.x > -9000) {
+          const dx = mouse.x - this.x;
+          const dy = mouse.y - this.y;
+          const d2 = dx * dx + dy * dy;
+          const R = 220;
+          if (d2 < R * R && d2 > 1) {
+            const d = Math.sqrt(d2);
+            const f = ((R - d) / R) * 0.55;
+            this.vx += (dx / d) * f;
+            this.vy += (dy / d) * f;
+          }
         }
-      }, interval);
+
+        // Friction + return to base velocity
+        this.vx *= 0.96;
+        this.vy *= 0.96;
+        this.vx += (this.baseVx - this.vx) * 0.015;
+        this.vy += (this.baseVy - this.vy) * 0.015;
+
+        // Organic drift
+        this.phase += 0.012;
+        this.vx += Math.cos(this.phase) * 0.03;
+        this.vy += Math.sin(this.phase) * 0.03;
+
+        // Integrate
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Wrap
+        if (this.x < -25) this.x = W + 25;
+        if (this.x > W + 25) this.x = -25;
+        if (this.y < -25) this.y = H + 25;
+        if (this.y > H + 25) this.y = -25;
+      }
+
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = colors.primary;
+        ctx.globalAlpha = 0.65;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    buildParticles();
+
+    // Pointer state
+    const mouse = { x: -9999, y: -9999 };
+
+    document.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX; mouse.y = e.clientY;
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+      mouse.x = -9999; mouse.y = -9999;
+    });
+
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches[0]) {
+        mouse.x = e.touches[0].clientX;
+        mouse.y = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches[0]) {
+        mouse.x = e.touches[0].clientX;
+        mouse.y = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', () => {
+      mouse.x = -9999; mouse.y = -9999;
+    }, { passive: true });
+
+    // Loop
+    let running = true;
+    let lastTime = 0;
+
+    document.addEventListener('visibilitychange', () => {
+      running = !document.hidden;
+      if (running) { lastTime = 0; requestAnimationFrame(loop); }
+    });
+
+    function loop(t) {
+      if (!running) return;
+      if (t - lastTime < 16) { requestAnimationFrame(loop); return; }
+      lastTime = t;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Connections
+      const MAX = 130;
+      ctx.strokeStyle = colors.primary;
+      ctx.lineWidth = 0.7;
+
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < MAX * MAX) {
+            const a = (1 - Math.sqrt(d2) / MAX) * 0.14;
+            ctx.globalAlpha = a;
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Update + draw
+      for (const p of particles) {
+        p.update(mouse);
+        p.draw();
+      }
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------------- Custom Cursor ---------------- */
+  function initCursor() {
+    if (isTouch || prefersReduced) return;
+
+    if (!document.getElementById('customCursorStyles')) {
+      const style = document.createElement('style');
+      style.id = 'customCursorStyles';
+      style.textContent = `
+        html.custom-cursor-active,
+        html.custom-cursor-active * { cursor: none !important; }
+
+        .custom-cursor-dot {
+          position: fixed; top: 0; left: 0;
+          width: 6px; height: 6px; border-radius: 50%;
+          background: var(--primary, #CE1126);
+          pointer-events: none;
+          z-index: 2147483647;
+          transform: translate(-50%, -50%);
+          transition: opacity 0.2s;
+        }
+        .custom-cursor-ring {
+          position: fixed; top: 0; left: 0;
+          width: 36px; height: 36px; border-radius: 50%;
+          border: 1.5px solid var(--primary, #CE1126);
+          pointer-events: none;
+          z-index: 2147483646;
+          transform: translate(-50%, -50%);
+          transition: width 0.2s ease, height 0.2s ease,
+                      opacity 0.2s, border-color 0.2s;
+          opacity: 0.7;
+        }
+        .custom-cursor-ring.hover {
+          width: 56px; height: 56px;
+          opacity: 0.5;
+          border-color: var(--primary-hover, #E63946);
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    document.documentElement.classList.add('custom-cursor-active');
+
+    const dot  = document.createElement('div');
+    dot.className = 'custom-cursor-dot';
+    const ring = document.createElement('div');
+    ring.className = 'custom-cursor-ring';
+
+    document.body.appendChild(ring);
+    document.body.appendChild(dot);
+
+    let mx = -100, my = -100;
+    let rx = -100, ry = -100;
+
+    document.addEventListener('mousemove', (e) => {
+      mx = e.clientX; my = e.clientY;
+      dot.style.left = mx + 'px';
+      dot.style.top  = my + 'px';
+    }, { passive: true });
+
+    (function animate() {
+      rx += (mx - rx) * 0.18;
+      ry += (my - ry) * 0.18;
+      ring.style.left = rx + 'px';
+      ring.style.top  = ry + 'px';
+      requestAnimationFrame(animate);
+    })();
+
+    const hoverSel = 'a, button, [role="button"], input, select, textarea, .btn, [data-clickable]';
+
+    document.addEventListener('mouseover', (e) => {
+      if (e.target.closest && e.target.closest(hoverSel)) ring.classList.add('hover');
+    }, { passive: true });
+
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.closest && e.target.closest(hoverSel)) ring.classList.remove('hover');
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+      dot.style.opacity = '0'; ring.style.opacity = '0';
+    });
+    document.addEventListener('mouseenter', () => {
+      dot.style.opacity = '1'; ring.style.opacity = '0.7';
     });
   }
 
-  /* ---------------- Redirect ---------------- */
-  async function resolveTarget() {
-    // 1) AuthGuard API
-    try {
-      if (window.AuthGuard) {
-        if (typeof window.AuthGuard.ready === 'function') {
-          await window.AuthGuard.ready();
-        }
-        if (typeof window.AuthGuard.getRedirectUrl === 'function') {
-          const u = window.AuthGuard.getRedirectUrl();
-          if (u) return u;
-        }
-      }
-    } catch (e) {}
-
-    // 2) Supabase session
-    try {
-      if (window.SupabaseClient?.auth?.getSession) {
-        const { data } = await window.SupabaseClient.auth.getSession();
-        return data?.session
-          ? (window.APP_CONFIG?.routes?.dashboard || 'dashboard.html')
-          : (window.APP_CONFIG?.routes?.login    || 'login.html');
-      }
-    } catch (e) {}
-
-    // 3) Fallback
-    return (window.APP_CONFIG?.routes?.login || 'login.html');
-  }
-
-  /* ---------------- Init ---------------- */
-  async function init() {
-    renderTitle();
-    renderLogo();
-    renderPresident();
-    applyAnimationLevel();
-    applyProgressType();
-    setProgress(0);
-
-    await simulateLoading();
-
-    const target = await resolveTarget();
-    if (target) window.location.replace(target);
+  /* ---------------- Boot ---------------- */
+  function init() {
+    initElectrons();
+    initCursor();
   }
 
   if (document.readyState === 'loading') {
