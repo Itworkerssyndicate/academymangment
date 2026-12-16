@@ -17,12 +17,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   
+  <!-- ═══════════════════════════════════════════════════════════
+       SCRIPTS (Head — قبل CSS لمنع FOUC)
+       ═══════════════════════════════════════════════════════════ -->
+  
   <script src="assets/js/settings-defaults.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/themes-data.js"></script>
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/app-settings.js"></script>
   <script src="assets/js/labels.js"></script>
+  
+  <!-- ═══════════════════════════════════════════════════════════
+       CSS
+       ═══════════════════════════════════════════════════════════ -->
   
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/base.css">
@@ -38,6 +46,7 @@
       background: var(--bg, #0A0E14);
     }
     
+    /* ============ MAIN CONTAINER ============ */
     .splash {
       position: fixed;
       inset: 0;
@@ -49,7 +58,6 @@
                max(20px, env(safe-area-inset-right))
                max(20px, env(safe-area-inset-bottom))
                max(20px, env(safe-area-inset-left));
-      /* ← خلفية شبه شفافة عشان الـ canvas يبان وراها */
       background:
         radial-gradient(ellipse 70% 60% at 50% 40%,
           var(--primary-soft, rgba(206, 17, 38, 0.14)) 0%,
@@ -59,17 +67,15 @@
       isolation: isolate;
     }
     
-    /* Hexagon — دلوقتي بلون --primary (يتغير مع الثيم) */
+    /* ============ HEXAGON PATTERN (theme-aware) ============ */
     .splash-hexagon {
       position: absolute;
       inset: 0;
       opacity: 0.15;
       pointer-events: none;
       background-color: var(--primary, #CE1126);
-      -webkit-mask-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M40 0 L60 11.5 L60 34.5 L40 46 L20 34.5 L20 11.5 Z M40 46 L60 57.5 L60 80.5 M40 46 L20 57.5 L20 80.5 M20 34.5 L0 23 L0 0 M60 34.5 L80 23 L80 0' stroke='white' stroke-width='1' fill='none'/%3E%3C/svg%3E");
-      mask-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M40 0 L60 11.5 L60 34.5 L40 46 L20 34.5 L20 11.5 Z M40 46 L60 57.5 L60 80.5 M40 46 L20 57.5 L20 80.5 M20 34.5 L0 23 L0 0 M60 34.5 L80 23 L80 0' stroke='white' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M40 0 L60 11.5 L60 34.5 L40 46 L20 34.5 L20 11.5 Z M40 46 L60 57.5 L60 80.5 M40 46 L20 57.5 L20 80.5 M20 34.5 L0 23 L0 0 M60 34.5 L80 23 L80 0' stroke='white' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M40 0 L60 11.5 L60 34.5 L40 46 L20 34.5 L20 11.5 Z M40 46 L60 57.5 L60 80.5 M40 46 L20 57.5 L20 80.5 M20 34.5 L0 23 L0 0 M60 34.5 L80 23 L80 0' stroke='white' stroke-width='1' fill='none'/%3E%3C/svg%3E");
       -webkit-mask-size: 80px 80px;
       mask-size: 80px 80px;
       -webkit-mask-repeat: repeat;
@@ -77,6 +83,7 @@
       z-index: -3;
     }
     
+    /* ============ ROTATING RINGS ============ */
     .splash-rings {
       position: absolute;
       top: 50%; left: 50%;
@@ -94,15 +101,35 @@
       opacity: 0.25;
       transform: translate(-50%, -50%);
     }
-    .splash-ring-1 { width: 100%; height: 100%; border-style: dashed; animation: splashRingSpin 22s linear infinite; }
-    .splash-ring-2 { width: 78%; height: 78%; border-style: dotted; border-color: var(--primary-hover, #E63946); opacity: 0.35; animation: splashRingSpin 16s linear infinite reverse; }
-    .splash-ring-3 { width: 56%; height: 56%; opacity: 0.2; animation: splashRingSpin 12s linear infinite; }
+    .splash-ring-1 {
+      width: 100%; height: 100%;
+      border-style: dashed;
+      animation: splashRingSpin 22s linear infinite;
+    }
+    .splash-ring-2 {
+      width: 78%; height: 78%;
+      border-style: dotted;
+      border-color: var(--primary-hover, #E63946);
+      opacity: 0.35;
+      animation: splashRingSpin 16s linear infinite reverse;
+    }
+    .splash-ring-3 {
+      width: 56%; height: 56%;
+      opacity: 0.2;
+      animation: splashRingSpin 12s linear infinite;
+    }
     @keyframes splashRingSpin {
       from { transform: translate(-50%, -50%) rotate(0deg); }
       to   { transform: translate(-50%, -50%) rotate(360deg); }
     }
     
-    .splash-particles { position: absolute; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+    /* ============ PARTICLES ============ */
+    .splash-particles {
+      position: absolute; inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
     .splash-particle {
       position: absolute;
       width: 3px; height: 3px;
@@ -112,15 +139,22 @@
       animation: splashParticleFloat 5s ease-in-out infinite;
       box-shadow: 0 0 8px var(--primary, #CE1126);
     }
-    .splash-particle:nth-child(3n) { background: var(--primary-hover, #E63946); width: 2px; height: 2px; }
-    .splash-particle:nth-child(4n) { width: 4px; height: 4px; opacity: 0.6; }
+    .splash-particle:nth-child(3n) {
+      background: var(--primary-hover, #E63946);
+      width: 2px; height: 2px;
+    }
+    .splash-particle:nth-child(4n) {
+      width: 4px; height: 4px;
+      opacity: 0.6;
+    }
     @keyframes splashParticleFloat {
       0%, 100% { opacity: 0; transform: translateY(0) scale(0.5); }
-      25% { opacity: 0.8; }
-      50% { opacity: 0.6; transform: translateY(-30px) scale(1); }
-      75% { opacity: 0.4; }
+      25%      { opacity: 0.8; }
+      50%      { opacity: 0.6; transform: translateY(-30px) scale(1); }
+      75%      { opacity: 0.4; }
     }
     
+    /* ============ CENTER CONTENT ============ */
     .splash-content {
       position: relative;
       display: flex;
@@ -132,12 +166,15 @@
       max-width: min(480px, 90vw);
     }
     
+    /* ============ LOGO ============ */
     .splash-logo {
       position: relative;
       width: clamp(88px, 18vw, 112px);
       height: clamp(88px, 18vw, 112px);
       border-radius: 22px;
-      background: linear-gradient(135deg, var(--primary, #CE1126), var(--primary-hover, #E63946));
+      background: linear-gradient(135deg,
+        var(--primary, #CE1126),
+        var(--primary-hover, #E63946));
       color: var(--primary-text, #FFFFFF);
       display: flex;
       align-items: center;
@@ -162,13 +199,21 @@
       100% { opacity: 1; transform: scale(1) rotate(0deg); }
     }
     
+    /* ============ PROGRESS (CIRCULAR) ============ */
     .splash-progress-circular {
       position: relative;
       width: clamp(56px, 12vw, 72px);
       height: clamp(56px, 12vw, 72px);
     }
-    .splash-progress-circular svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    .splash-progress-bg { fill: none; stroke: var(--border, rgba(255, 255, 255, 0.08)); stroke-width: 6; }
+    .splash-progress-circular svg {
+      width: 100%; height: 100%;
+      transform: rotate(-90deg);
+    }
+    .splash-progress-bg {
+      fill: none;
+      stroke: var(--border, rgba(255, 255, 255, 0.08));
+      stroke-width: 6;
+    }
     .splash-progress-ring {
       fill: none;
       stroke: var(--primary, #CE1126);
@@ -180,20 +225,27 @@
       filter: drop-shadow(0 0 6px var(--primary, #CE1126));
     }
     
+    /* ============ PROGRESS (BAR) ============ */
     .splash-progress-bar-wrap {
-      width: 100%; max-width: 300px; height: 4px;
+      width: 100%;
+      max-width: 300px;
+      height: 4px;
       background: var(--border, rgba(255, 255, 255, 0.08));
       border-radius: 999px;
       overflow: hidden;
     }
     .splash-progress-bar {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, var(--primary, #CE1126), var(--primary-hover, #E63946));
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg,
+        var(--primary, #CE1126),
+        var(--primary-hover, #E63946));
       border-radius: inherit;
       transition: width 0.3s ease;
       box-shadow: 0 0 8px var(--primary, #CE1126);
     }
     
+    /* ============ STATUS TEXT ============ */
     .splash-status {
       font-family: 'Cairo', sans-serif;
       font-size: clamp(13px, 2vw, 15px);
@@ -206,10 +258,12 @@
       padding: 0 16px;
     }
     
+    /* ============ PRESIDENT FOOTER ============ */
     .splash-pres-footer {
       position: absolute;
       bottom: max(24px, env(safe-area-inset-bottom, 0px) + 12px);
-      inset-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px));
+      inset-inline: max(20px, env(safe-area-inset-left, 0px))
+                     max(20px, env(safe-area-inset-right, 0px));
       text-align: center;
       font-family: 'Cairo', sans-serif;
       font-size: clamp(10px, 1.6vw, 11px);
@@ -221,9 +275,14 @@
       z-index: 2;
     }
     
+    /* ============ SHIMMER OVERLAY ============ */
     .splash-shimmer {
       position: absolute; inset: 0;
-      background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.03) 50%, transparent 70%);
+      background: linear-gradient(
+        100deg,
+        transparent 30%,
+        rgba(255, 255, 255, 0.03) 50%,
+        transparent 70%);
       background-size: 200% 100%;
       animation: splashShimmer 3s linear infinite;
       pointer-events: none;
@@ -234,24 +293,39 @@
       100% { background-position: -200% 0; }
     }
     
+    /* ============ ANIMATION LEVELS ============ */
     [data-splash-animation="low"] .splash-ring-1,
     [data-splash-animation="low"] .splash-ring-2,
-    [data-splash-animation="low"] .splash-ring-3 { animation-duration: 40s; opacity: 0.15; }
+    [data-splash-animation="low"] .splash-ring-3 {
+      animation-duration: 40s;
+      opacity: 0.15;
+    }
     [data-splash-animation="low"] .splash-particle { display: none; }
-    [data-splash-animation="low"] .splash-shimmer { animation: none; opacity: 0; }
-    [data-splash-animation="low"] .splash-logo { animation: none; opacity: 1; transform: scale(1); }
+    [data-splash-animation="low"] .splash-shimmer {
+      animation: none; opacity: 0;
+    }
+    [data-splash-animation="low"] .splash-logo {
+      animation: none; opacity: 1; transform: scale(1);
+    }
+    
     [data-splash-animation="high"] .splash-ring-1 { animation-duration: 15s; }
     [data-splash-animation="high"] .splash-ring-2 { animation-duration: 10s; }
     [data-splash-animation="high"] .splash-ring-3 { animation-duration: 7s; }
-    [data-splash-animation="high"] .splash-particle { box-shadow: 0 0 12px var(--primary, #CE1126); }
+    [data-splash-animation="high"] .splash-particle {
+      box-shadow: 0 0 12px var(--primary, #CE1126);
+    }
     
+    /* ============ REDUCED MOTION ============ */
     @media (prefers-reduced-motion: reduce) {
-      .splash-ring-1, .splash-ring-2, .splash-ring-3 { animation: none !important; }
+      .splash-ring-1,
+      .splash-ring-2,
+      .splash-ring-3 { animation: none !important; }
       .splash-particle { display: none !important; }
       .splash-shimmer { animation: none !important; }
       .splash-logo { animation: none !important; }
     }
     
+    /* ============ RESPONSIVE ============ */
     @media (max-width: 480px) {
       .splash-logo { border-radius: 18px; }
       .splash-rings { width: 80vw; height: 80vw; }
@@ -261,8 +335,11 @@
       .splash-rings { width: 560px; height: 560px; }
     }
     
+    /* ============ NOSCRIPT ============ */
     .noscript-banner {
-      position: fixed; top: 0; inset-inline: 0;
+      position: fixed;
+      top: 0;
+      inset-inline: 0;
       padding: 14px 20px;
       background: var(--error, #EF4444);
       color: #FFFFFF;
@@ -274,14 +351,21 @@
     }
   </style>
 </head>
-<body data-page="splash">
+<body data-page="index">
 
   <noscript>
-    <div class="noscript-banner">هذه الصفحة تحتاج تفعيل JavaScript في المتصفح للعمل بشكل صحيح.</div>
+    <div class="noscript-banner">
+      هذه الصفحة تحتاج تفعيل JavaScript في المتصفح للعمل بشكل صحيح.
+    </div>
   </noscript>
 
+  <!-- ═══════════════════════════════════════════════════════════
+       LOADING SCREEN
+       ═══════════════════════════════════════════════════════════ -->
+  
   <main class="splash" role="status" aria-live="polite" aria-label="شاشة التحميل">
     
+    <!-- Background decorations -->
     <div id="splashHexagon" class="splash-hexagon" aria-hidden="true"></div>
     
     <div id="splashRings" class="splash-rings" aria-hidden="true">
@@ -293,30 +377,45 @@
     <div id="splashParticles" class="splash-particles" aria-hidden="true"></div>
     <div id="splashShimmer" class="splash-shimmer" aria-hidden="true"></div>
     
+    <!-- Center content -->
     <div class="splash-content">
       
-      <!-- ⬇️ اللوجو بقى فاضي — splash.js هيملاه من الإعدادات -->
+      <!-- Logo (filled dynamically from settings) -->
       <div id="splashLogo" class="splash-logo" aria-hidden="true"></div>
       
-      <div id="splashProgressCircular" class="splash-progress-circular" role="progressbar" aria-label="جاري التحميل" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <!-- Circular progress -->
+      <div id="splashProgressCircular"
+           class="splash-progress-circular"
+           role="progressbar"
+           aria-label="جاري التحميل"
+           aria-valuemin="0"
+           aria-valuemax="100"
+           aria-valuenow="0">
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle class="splash-progress-bg" cx="50" cy="50" r="45"></circle>
           <circle class="splash-progress-ring" cx="50" cy="50" r="45"></circle>
         </svg>
       </div>
       
+      <!-- Bar progress (hidden by default) -->
       <div id="splashProgressBar" class="splash-progress-bar-wrap" hidden>
         <div class="splash-progress-bar"></div>
       </div>
       
+      <!-- Status text -->
       <div id="splashStatus" class="splash-status">جاري التحميل...</div>
       
     </div>
     
+    <!-- President footer -->
     <div id="splashPresidentFooter" class="splash-pres-footer" aria-hidden="true"></div>
     
   </main>
 
+  <!-- ═══════════════════════════════════════════════════════════
+       SCRIPTS (Body end)
+       ═══════════════════════════════════════════════════════════ -->
+  
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   
   <script src="assets/js/supabase-client.js"></script>
@@ -327,9 +426,11 @@
   <script src="assets/js/auth-guard.js"></script>
   <script src="assets/js/app-title.js"></script>
   
-  <!-- ⬇️ جديد: الخلفية المتحركة + الـ Cursor (Global) -->
+  <!-- Global background (electrons + cursor) -->
   <script src="assets/js/background.js"></script>
   
-  <script src="assets/js/pages/splash.js"></script>
+  <!-- Page logic -->
+  <script src="assets/js/pages/index.js"></script>
+
 </body>
 </html>
