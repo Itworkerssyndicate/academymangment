@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta http-equiv="X-Content-Type-Options" content="nosniff" />
 <meta name="description" content="المنصة الرسمية لنقابة تكنولوجيا المعلومات والبرمجيات — التحقق من الشهادات، دليل الأكاديميات المعتمدة" />
 <title>الرئيسية | نقابة تكنولوجيا المعلومات والبرمجيات</title>
 
@@ -176,8 +177,9 @@
           </div>
           <div class="code-title">verify.certificate</div>
         </div>
+        <!-- ⬇️ صيغة ITWS الجديدة -->
         <pre class="code-body" id="codeCardBody"><code><span class="c-key">const</span> <span class="c-var">certificate</span> = {
-  <span class="c-prop">code</span>: <span class="c-str">"NTI-2026-A7B3C9"</span>,
+  <span class="c-prop">code</span>: <span class="c-str">"ITWS-26-1A2B-3C4D"</span>,
   <span class="c-prop">status</span>: <span class="c-str">"verified"</span>,
   <span class="c-prop">academy</span>: <span class="c-str">"معتمدة رسمياً"</span>,
   <span class="c-prop">qr_scan</span>: <span class="c-var">true</span>
@@ -293,7 +295,7 @@
   </div>
 </section>
 
-<!-- SERVICES (replaces "types") -->
+<!-- SERVICES -->
 <section class="section">
   <div class="container">
     <div class="section-head">
@@ -509,275 +511,11 @@
 <script src="assets/js/ui/toast.js"></script>
 <script src="assets/js/security.js"></script>
 
-<script>
-/* ============================================
-   UI: MOBILE NAV + THEME PANEL + CLOCK
-   ============================================ */
-(function () {
-  'use strict';
+<!-- Global background (electrons + cursor) -->
+<script src="assets/js/background.js"></script>
 
-  window.toggleMobileNav = function () {
-    var nav = document.getElementById('navLinks');
-    if (nav) nav.classList.toggle('open');
-  };
-
-  window.toggleThemePanel = function () {
-    var panel = document.getElementById('themePanel');
-    if (!panel) return;
-    panel.classList.toggle('open');
-
-    if (panel.classList.contains('open') && window.ITWSTheme) {
-      var grid = document.getElementById('themeGrid');
-      if (grid && !grid.dataset.built) {
-        buildThemeGrid(grid);
-        grid.dataset.built = 'true';
-      }
-    }
-  };
-
-  window.resetTheme = function () {
-    if (window.ITWSTheme) window.ITWSTheme.reset();
-  };
-
-  function buildThemeGrid(grid) {
-    var themes = window.ITWSTheme ? window.ITWSTheme.getAll() : [];
-    var current = window.ITWSTheme ? window.ITWSTheme.getCurrent() : '';
-
-    grid.innerHTML = themes.map(function (t) {
-      var active = t.id === current ? ' is-active' : '';
-      return '<button type="button" class="theme-option' + active + '" data-theme-id="' + t.id + '">' +
-        '<div class="theme-swatch" style="background:linear-gradient(135deg,' + t.accent + ',' + t.accent2 + ');"></div>' +
-        '<div class="theme-name">' + (t.name_ar || t.id) + '</div>' +
-        '</button>';
-    }).join('');
-
-    grid.querySelectorAll('[data-theme-id]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = btn.getAttribute('data-theme-id');
-        if (window.ITWSTheme) window.ITWSTheme.change(id);
-        grid.querySelectorAll('.theme-option').forEach(function (b) {
-          b.classList.toggle('is-active', b.getAttribute('data-theme-id') === id);
-        });
-      });
-    });
-  }
-
-  document.addEventListener('click', function (e) {
-    var panel = document.getElementById('themePanel');
-    if (!panel) return;
-    var isInPanel = panel.contains(e.target);
-    var isToggleBtn = e.target.closest('button[onclick*="toggleThemePanel"]');
-    if (panel.classList.contains('open') && !isInPanel && !isToggleBtn) {
-      panel.classList.remove('open');
-    }
-  });
-
-  // Live Clock
-  var clock = document.getElementById('liveClock');
-  function tickClock() {
-    if (!clock) return;
-    var now = new Date();
-    var hh = String(now.getHours()).padStart(2, '0');
-    var mm = String(now.getMinutes()).padStart(2, '0');
-    var ss = String(now.getSeconds()).padStart(2, '0');
-    clock.textContent = hh + ':' + mm + ':' + ss;
-  }
-  tickClock();
-  setInterval(tickClock, 1000);
-
-  // Navbar scroll
-  var navbar = document.getElementById('navbar');
-  window.addEventListener('scroll', function () {
-    if (!navbar) return;
-    if (window.scrollY > 30) navbar.classList.add('scrolled');
-    else navbar.classList.remove('scrolled');
-  }, { passive: true });
-
-  // Background particles
-  var canvas = document.getElementById('bgCanvas');
-  if (canvas) {
-    var ctx = canvas.getContext('2d');
-    var W = 0, H = 0, dots = [];
-
-    function accentRgb() {
-      var raw = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim();
-      if (raw) {
-        var parts = raw.split(',').map(function (s) { return parseInt(s.trim()); });
-        return { r: parts[0] || 0, g: parts[1] || 240, b: parts[2] || 255 };
-      }
-      return { r: 0, g: 240, b: 255 };
-    }
-
-    function resize() {
-      var dpr = window.devicePixelRatio || 1;
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = W * dpr; canvas.height = H * dpr;
-      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      init();
-    }
-
-    function init() {
-      var count = Math.min(60, Math.max(25, Math.floor(W / 30)));
-      dots = [];
-      for (var i = 0; i < count; i++) {
-        dots.push({
-          x: Math.random() * W,
-          y: Math.random() * H,
-          vx: (Math.random() - 0.5) * 0.35,
-          vy: (Math.random() - 0.5) * 0.35,
-          r: Math.random() * 1.5 + 0.5
-        });
-      }
-    }
-
-    function loop() {
-      var rgb = accentRgb();
-      ctx.clearRect(0, 0, W, H);
-      for (var i = 0; i < dots.length; i++) {
-        var d = dots[i];
-        d.x += d.vx; d.y += d.vy;
-        if (d.x < 0 || d.x > W) d.vx *= -1;
-        if (d.y < 0 || d.y > H) d.vy *= -1;
-        ctx.fillStyle = 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',0.55)';
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-        ctx.fill();
-        for (var j = i + 1; j < dots.length; j++) {
-          var dx = d.x - dots[j].x;
-          var dy = d.y - dots[j].y;
-          var dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 130) {
-            ctx.strokeStyle = 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + (0.12 * (1 - dist / 130)) + ')';
-            ctx.lineWidth = 0.5;
-            ctx.beginPath();
-            ctx.moveTo(d.x, d.y);
-            ctx.lineTo(dots[j].x, dots[j].y);
-            ctx.stroke();
-          }
-        }
-      }
-      requestAnimationFrame(loop);
-    }
-
-    window.addEventListener('resize', function () {
-      clearTimeout(window.__bgResizeT);
-      window.__bgResizeT = setTimeout(resize, 200);
-    });
-
-    resize();
-    loop();
-  }
-})();
-</script>
-
-<!-- Load dynamic content -->
-<script>
-(function () {
-  'use strict';
-
-  function applyLogo() {
-    if (!window.AppSettings || typeof window.AppSettings.get !== 'function') return;
-    var logoUrl = AppSettings.get('app_identity.logo_url');
-    if (!logoUrl) return;
-
-    ['navLogoImg', 'footerLogoImg'].forEach(function (id) {
-      var img = document.getElementById(id);
-      var fb = document.getElementById(id.replace('Img', 'Fallback'));
-      if (!img || !fb) return;
-      img.onload = function () { img.style.display = 'block'; fb.style.display = 'none'; };
-      img.onerror = function () { img.style.display = 'none'; fb.style.display = 'block'; };
-      img.src = logoUrl;
-    });
-  }
-
-  function applyUnionName() {
-    if (!window.AppSettings || typeof window.AppSettings.get !== 'function') return;
-    var name = AppSettings.get('app_identity.union_name');
-    if (!name) return;
-    document.querySelectorAll('[data-site-name]').forEach(function (el) {
-      el.textContent = name;
-    });
-  }
-
-  function applyHead() {
-    if (!window.AppSettings || typeof window.AppSettings.get !== 'function') return;
-    var headName = AppSettings.get('app_identity.president_name');
-    var headTitle = AppSettings.get('app_identity.president_label');
-    var headPhoto = AppSettings.get('app_identity.president_photo_url');
-
-    if (headName) {
-      document.querySelectorAll('[data-head-name]').forEach(function (el) {
-        el.textContent = headName;
-      });
-    }
-    if (headTitle) {
-      document.querySelectorAll('[data-head-title]').forEach(function (el) {
-        el.textContent = headTitle;
-      });
-    }
-
-    if (headPhoto) {
-      var img = document.getElementById('headPhotoImg');
-      var fb = document.getElementById('headPhotoFallback');
-      if (img && fb) {
-        img.onload = function () { img.style.display = 'block'; fb.style.display = 'none'; };
-        img.onerror = function () { img.style.display = 'none'; fb.style.display = 'block'; };
-        img.src = headPhoto;
-      }
-    }
-  }
-
-  function applyContact() {
-    if (!window.AppSettings || typeof window.AppSettings.get !== 'function') return;
-    var email = AppSettings.get('app_identity.contact_email');
-    var phone = AppSettings.get('app_identity.contact_phone');
-    var website = AppSettings.get('app_identity.website_url');
-
-    if (email) {
-      document.querySelectorAll('[data-contact-email]').forEach(function (el) { el.textContent = email; });
-    }
-    if (phone) {
-      document.querySelectorAll('[data-contact-phone]').forEach(function (el) { el.textContent = phone; });
-    }
-  }
-
-  function applyFooterText() {
-    if (!window.AppSettings || typeof window.AppSettings.get !== 'function') return;
-    var copyright = AppSettings.get('footer.copyright_text');
-    if (!copyright) {
-      var unionName = AppSettings.get('app_identity.union_name');
-      if (unionName) copyright = '© ' + new Date().getFullYear() + ' ' + unionName + ' — جميع الحقوق محفوظة';
-    }
-    if (copyright) {
-      document.querySelectorAll('[data-footer-text]').forEach(function (el) {
-        el.textContent = copyright;
-      });
-    }
-  }
-
-  function applyAll() {
-    applyLogo();
-    applyUnionName();
-    applyHead();
-    applyContact();
-    applyFooterText();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyAll);
-  } else {
-    applyAll();
-  }
-
-  setTimeout(applyAll, 800);
-  setTimeout(applyAll, 2000);
-
-  if (window.AppSettings && typeof window.AppSettings.onChange === 'function') {
-    window.AppSettings.onChange(function () { applyAll(); });
-  }
-})();
-</script>
+<!-- Page logic -->
+<script src="assets/js/pages/home.js"></script>
 
 </body>
 </html>
