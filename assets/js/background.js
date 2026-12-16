@@ -1,10 +1,11 @@
 /* ============================================================
    BACKGROUND.JS — Global electron field + custom cursor
    ------------------------------------------------------------
-   - Canvas-based particle network (mouse/touch interactive)
-   - Theme-aware (reads --primary / --primary-hover)
+   - Uses existing #bgCanvas if present, otherwise creates one
+   - Mouse + touch attraction (gathers behind pointer)
+   - Theme-aware (reads --accent-rgb, --primary, --accent)
    - Custom cursor (desktop only)
-   - Respects prefers-reduced-motion
+   - Respects prefers-reduced-motion + background_effects_enabled
    ============================================================ */
 (function () {
   'use strict';
@@ -12,7 +13,7 @@
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
-  /* ---------------- Utilities ---------------- */
+  /* ---------------- Helpers ---------------- */
   function debounce(fn, delay) {
     let t;
     return function (...args) {
@@ -21,50 +22,110 @@
     };
   }
 
-  function readColors() {
-    const cs = getComputedStyle(document.documentElement);
-    return {
-      primary: cs.getPropertyValue('--primary').trim()      || '#CE1126',
-      hover:   cs.getPropertyValue('--primary-hover').trim() || '#E63946'
-    };
+  function cssColorToRgb(color) {
+    if (!color) return null;
+    color = color.trim();
+
+    // Hex (#RGB or #RRGGBB)
+    const hexMatch = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (hexMatch) {
+      let hex = hexMatch[1];
+      if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+      return {
+        r: parseInt(hex.slice(0, 2), 16),
+        g: parseInt(hex.slice(2, 4), 16),
+        b: parseInt(hex.slice(4, 6), 16)
+      };
+    }
+
+    // rgb() / rgba()
+    const rgbMatch = color.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (rgbMatch) {
+      return {
+        r: parseInt(rgbMatch[1], 10),
+        g: parseInt(rgbMatch[2], 10),
+        b: parseInt(rgbMatch[3], 10)
+      };
+    }
+    return null;
   }
 
-  /* ---------------- Canvas / Electrons ---------------- */
-  function initElectrons() {
-    if (prefersReduced) return;
+  function resolveAccentRGB() {
+    const cs = getComputedStyle(document.documentElement);
 
+    // 1) --accent-rgb (comma-separated numbers) ← home theme
+    const accentRgb = cs.getPropertyValue('--accent-rgb').trim();
+    if (accentRgb) {
+      const parts = accentRgb.split(',').map(s => parseInt(s.trim(), 10));
+      if (parts.length === 3 && parts.every(n => Number.isFinite(n))) {
+        return { r: parts[0], g: parts[1], b: parts[2] };
+      }
+    }
+
+    // 2) --primary (any CSS color) ← index/splash theme
+    const primary = cs.getPropertyValue('--primary').trim();
+    if (primary) {
+      const rgb = cssColorToRgb(primary);
+      if (rgb) return rgb;
+    }
+
+    // 3) --accent
+    const accent = cs.getPropertyValue('--accent').trim();
+    if (accent) {
+      const rgb = cssColorToRgb(accent);
+      if (rgb) return rgb;
+    }
+
+    // 4) Fallback
+    return { r: 206, g: 17, b: 38 };
+  }
+
+  function effectsEnabled() {
     try {
       const s = window.AppSettings?.get?.('background_effects_enabled');
-      if (s === false || s === 'false' || s === '0') return;
+      if (s === false || s === 'false' || s === '0') return false;
     } catch (e) { /* noop */ }
+    return true;
+  }
 
-    const canvas = document.createElement('canvas');
+  /* ---------------- Canvas ---------------- */
+  function ensureCanvas() {
+    let canvas = document.getElementById('bgCanvas');
+    if (canvas) return canvas;
+
+    canvas = document.createElement('canvas');
     canvas.id = 'bgCanvas';
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText =
       'position:fixed;inset:0;width:100vw;height:100vh;' +
       'z-index:0;pointer-events:none;';
     document.body.appendChild(canvas);
+    return canvas;
+  }
 
+  function initElectrons() {
+    if (prefersReduced || !effectsEnabled()) return;
+
+    const canvas = ensureCanvas();
     const ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) { canvas.remove(); return; }
+    if (!ctx) return;
 
     const DPR = Math.min(window.devicePixelRatio || 1, 2);
     let W = 0, H = 0;
-    let colors = readColors();
 
     function resize() {
       W = window.innerWidth;
       H = window.innerHeight;
-      canvas.width  = W * DPR;
+      canvas.width = W * DPR;
       canvas.height = H * DPR;
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     }
     resize();
     window.addEventListener('resize', debounce(resize, 200));
 
-    // Theme reactivity
-    const onTheme = () => { colors = readColors(); };
+    // React to theme changes
+    let cachedRGB = resolveAccentRGB();
+    const onTheme = () => { cachedRGB = resolveAccentRGB(); };
     window.addEventListener('themechange', onTheme);
     try {
       new MutationObserver(onTheme).observe(document.documentElement, {
@@ -72,30 +133,29 @@
         attributeFilter: ['data-theme', 'class', 'style']
       });
     } catch (e) { /* noop */ }
+    setInterval(onTheme, 1500); // safety net
 
+    /* ---- Particles ---- */
     const particles = [];
-    function buildParticles() {
-      particles.length = 0;
-      const count = Math.min(80, Math.max(30, Math.floor((W * H) / 22000)));
-      for (let i = 0; i < count; i++) particles.push(new Particle());
-    }
 
     class Particle {
       constructor() {
+        this.reset(true);
+      }
+      reset(initial) {
         this.x = Math.random() * W;
         this.y = Math.random() * H;
         const a = Math.random() * Math.PI * 2;
         const s = 0.25 + Math.random() * 0.55;
-        this.vx = Math.cos(a) * s;
-        this.vy = Math.sin(a) * s;
-        this.baseVx = this.vx;
-        this.baseVy = this.vy;
+        this.baseVx = Math.cos(a) * s;
+        this.baseVy = Math.sin(a) * s;
+        this.vx = this.baseVx;
+        this.vy = this.baseVy;
         this.r = 1 + Math.random() * 2;
         this.phase = Math.random() * Math.PI * 2;
       }
-
       update(mouse) {
-        // Mouse attraction (gather behind cursor)
+        // Mouse/touch attraction — gather behind pointer
         if (mouse.x > -9000) {
           const dx = mouse.x - this.x;
           const dy = mouse.y - this.y;
@@ -115,7 +175,7 @@
         this.vx += (this.baseVx - this.vx) * 0.015;
         this.vy += (this.baseVy - this.vy) * 0.015;
 
-        // Organic drift
+        // Organic sinusoidal drift
         this.phase += 0.012;
         this.vx += Math.cos(this.phase) * 0.03;
         this.vy += Math.sin(this.phase) * 0.03;
@@ -124,34 +184,45 @@
         this.x += this.vx;
         this.y += this.vy;
 
-        // Wrap
+        // Wrap around
         if (this.x < -25) this.x = W + 25;
         if (this.x > W + 25) this.x = -25;
         if (this.y < -25) this.y = H + 25;
         if (this.y > H + 25) this.y = -25;
       }
-
-      draw() {
+      draw(rgb) {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
-        ctx.fillStyle = colors.primary;
-        ctx.globalAlpha = 0.65;
+        ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.65)`;
         ctx.fill();
-        ctx.globalAlpha = 1;
       }
     }
 
+    function buildParticles() {
+      particles.length = 0;
+      const count = Math.min(80, Math.max(30, Math.floor((W * H) / 22000)));
+      for (let i = 0; i < count; i++) particles.push(new Particle());
+    }
     buildParticles();
 
-    // Pointer state
+    // Rebuild on major resize
+    const origResize = resize;
+    resize = function () {
+      origResize();
+      buildParticles();
+    };
+
+    /* ---- Pointer state ---- */
     const mouse = { x: -9999, y: -9999 };
 
     document.addEventListener('mousemove', (e) => {
-      mouse.x = e.clientX; mouse.y = e.clientY;
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
     }, { passive: true });
 
     document.addEventListener('mouseleave', () => {
-      mouse.x = -9999; mouse.y = -9999;
+      mouse.x = -9999;
+      mouse.y = -9999;
     });
 
     document.addEventListener('touchstart', (e) => {
@@ -169,16 +240,20 @@
     }, { passive: true });
 
     document.addEventListener('touchend', () => {
-      mouse.x = -9999; mouse.y = -9999;
+      mouse.x = -9999;
+      mouse.y = -9999;
     }, { passive: true });
 
-    // Loop
+    /* ---- Loop ---- */
     let running = true;
     let lastTime = 0;
 
     document.addEventListener('visibilitychange', () => {
       running = !document.hidden;
-      if (running) { lastTime = 0; requestAnimationFrame(loop); }
+      if (running) {
+        lastTime = 0;
+        requestAnimationFrame(loop);
+      }
     });
 
     function loop(t) {
@@ -190,9 +265,6 @@
 
       // Connections
       const MAX = 130;
-      ctx.strokeStyle = colors.primary;
-      ctx.lineWidth = 0.7;
-
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
@@ -200,7 +272,8 @@
           const d2 = dx * dx + dy * dy;
           if (d2 < MAX * MAX) {
             const a = (1 - Math.sqrt(d2) / MAX) * 0.14;
-            ctx.globalAlpha = a;
+            ctx.strokeStyle = `rgba(${cachedRGB.r},${cachedRGB.g},${cachedRGB.b},${a})`;
+            ctx.lineWidth = 0.7;
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
@@ -208,12 +281,11 @@
           }
         }
       }
-      ctx.globalAlpha = 1;
 
       // Update + draw
       for (const p of particles) {
         p.update(mouse);
-        p.draw();
+        p.draw(cachedRGB);
       }
 
       requestAnimationFrame(loop);
@@ -235,7 +307,7 @@
         .custom-cursor-dot {
           position: fixed; top: 0; left: 0;
           width: 6px; height: 6px; border-radius: 50%;
-          background: var(--primary, #CE1126);
+          background: var(--primary, var(--accent, #CE1126));
           pointer-events: none;
           z-index: 2147483647;
           transform: translate(-50%, -50%);
@@ -244,7 +316,7 @@
         .custom-cursor-ring {
           position: fixed; top: 0; left: 0;
           width: 36px; height: 36px; border-radius: 50%;
-          border: 1.5px solid var(--primary, #CE1126);
+          border: 1.5px solid var(--primary, var(--accent, #CE1126));
           pointer-events: none;
           z-index: 2147483646;
           transform: translate(-50%, -50%);
@@ -255,7 +327,7 @@
         .custom-cursor-ring.hover {
           width: 56px; height: 56px;
           opacity: 0.5;
-          border-color: var(--primary-hover, #E63946);
+          border-color: var(--primary-hover, var(--accent-2, #E63946));
         }
       `;
       document.head.appendChild(style);
@@ -275,7 +347,8 @@
     let rx = -100, ry = -100;
 
     document.addEventListener('mousemove', (e) => {
-      mx = e.clientX; my = e.clientY;
+      mx = e.clientX;
+      my = e.clientY;
       dot.style.left = mx + 'px';
       dot.style.top  = my + 'px';
     }, { passive: true });
@@ -299,10 +372,12 @@
     }, { passive: true });
 
     document.addEventListener('mouseleave', () => {
-      dot.style.opacity = '0'; ring.style.opacity = '0';
+      dot.style.opacity = '0';
+      ring.style.opacity = '0';
     });
     document.addEventListener('mouseenter', () => {
-      dot.style.opacity = '1'; ring.style.opacity = '0.7';
+      dot.style.opacity = '1';
+      ring.style.opacity = '0.7';
     });
   }
 
