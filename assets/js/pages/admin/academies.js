@@ -1,37 +1,66 @@
 
 /* ============================================================
    ITWS PLATFORM — ADMIN ACADEMIES
-   Stable implementation for confirmed Supabase schema
-   Path: assets/js/pages/admin/academies.js
+   Stable production version
+   Database schema: confirmed by user
    ============================================================ */
 
-(function () {
+(function (window, document) {
   'use strict';
 
-  if (window.AdminAcademies && window.AdminAcademies.__initialized) return;
+  if (window.AdminAcademies &&
+      window.AdminAcademies.__initialized) {
+    return;
+  }
 
-  const TABLE = {
+  const TABLES = {
     academies: 'academies',
     branches: 'academy_branches',
     certificates: 'certificates'
   };
 
-  const PAGE_SIZE = 12;
-
   const SELECT = {
     academies: [
-      'id', 'name', 'name_en', 'category', 'governorate',
-      'city', 'address', 'phone', 'email', 'website',
-      'logo_url', 'description', 'owner_id', 'status',
-      'accreditation_status', 'accreditation_issued_at',
-      'accreditation_expires_at', 'accreditation_number',
-      'accreditation_scope', 'is_public', 'created_at', 'updated_at'
+      'id',
+      'name',
+      'name_en',
+      'category',
+      'governorate',
+      'city',
+      'address',
+      'phone',
+      'email',
+      'website',
+      'logo_url',
+      'description',
+      'owner_id',
+      'status',
+      'accreditation_status',
+      'accreditation_issued_at',
+      'accreditation_expires_at',
+      'accreditation_number',
+      'accreditation_scope',
+      'is_public',
+      'created_at',
+      'updated_at'
     ].join(','),
 
-    branches: 'id,academy_id,name,governorate,address,phone,is_active,created_at,updated_at',
+    branches: [
+      'id',
+      'academy_id',
+      'name',
+      'governorate',
+      'address',
+      'phone',
+      'is_active',
+      'created_at',
+      'updated_at'
+    ].join(','),
 
-    certificates: 'id,academy_id,status,created_at'
+    certificates: 'id,academy_id'
   };
+
+  const PAGE_SIZE = 12;
 
   const state = {
     academies: [],
@@ -45,38 +74,20 @@
     page: 1,
     loading: false,
     initialized: false,
-    error: null
+    lastError: null
   };
 
-  const $ = (selector, root = document) => root.querySelector(selector);
+  const $ = (selector, root = document) =>
+    root.querySelector(selector);
 
   const $$ = (selector, root = document) =>
     Array.from(root.querySelectorAll(selector));
-
-  /* ------------------------------------------------------------
-     HELPERS
-  ------------------------------------------------------------ */
 
   function getClient() {
     return window.sb ||
       window.SupabaseClient ||
       window.supabaseClient ||
       null;
-  }
-
-  function getRoot() {
-    let root = document.getElementById('academiesRoot');
-
-    if (!root) {
-      root = document.createElement('section');
-      root.id = 'academiesRoot';
-      root.style.padding = '20px';
-
-      (document.querySelector('main') || document.body)
-        .appendChild(root);
-    }
-
-    return root;
   }
 
   function escapeHTML(value) {
@@ -89,41 +100,106 @@
     })[char]);
   }
 
-  function number(value) {
+  function formatNumber(value) {
     return Number(value || 0).toLocaleString('ar-EG');
   }
 
-  function date(value) {
+  function formatDate(value) {
     if (!value) return '—';
 
-    const parsed = new Date(value);
+    const date = new Date(value);
 
-    return Number.isNaN(parsed.getTime())
-      ? '—'
-      : parsed.toLocaleDateString('ar-EG', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric'
-        });
+    if (Number.isNaN(date.getTime())) return '—';
+
+    return date.toLocaleDateString('ar-EG', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
   }
 
   function notify(message, type = 'info') {
-    if (window.Utils?.showToast) {
+    if (window.Utils &&
+        typeof window.Utils.showToast === 'function') {
       window.Utils.showToast(message, type);
       return;
     }
 
-    if (window.showToast) {
+    if (typeof window.showToast === 'function') {
       window.showToast(message, type);
       return;
     }
 
+    if (typeof window.toast === 'function') {
+      window.toast(message, type);
+      return;
+    }
+
     console[type === 'error' ? 'error' : 'log'](
-      '[ITWS Academies]', message
+      '[ITWS Academies]',
+      message
     );
   }
 
-  function getLogo() {
+  function getUser() {
+    try {
+      if (window.AuthGuard &&
+          typeof window.AuthGuard.getUser === 'function') {
+        return window.AuthGuard.getUser();
+      }
+    } catch (error) {
+      console.warn('[ITWS Academies] AuthGuard:', error);
+    }
+
+    return null;
+  }
+
+  function hasPermission(permission) {
+    try {
+      if (window.Permissions &&
+          typeof window.Permissions.can === 'function' &&
+          window.Permissions.can(permission)) {
+        return true;
+      }
+    } catch (error) {
+      console.warn('[ITWS Academies] Permission check:', error);
+    }
+
+    const user = getUser();
+    const role = String(user?.role || '').toLowerCase();
+
+    return [
+      'admin',
+      'super_admin',
+      'superadmin'
+    ].includes(role);
+  }
+
+  function getRoot() {
+    let root = $('#academiesRoot');
+
+    if (!root) {
+      root = document.createElement('section');
+      root.id = 'academiesRoot';
+
+      (document.querySelector('main') || document.body)
+        .appendChild(root);
+    }
+
+    return root;
+  }
+
+  /* ============================================================
+     LOADING LOGO
+     ============================================================ */
+
+  function getLogoSource() {
+    const config = window.ITWS_CONFIG || {};
+
+    if (config.LOGO_URL) return config.LOGO_URL;
+
+    if (window.ITWS_LOGO_URL) return window.ITWS_LOGO_URL;
+
     const selectors = [
       '#siteLogo',
       '#site-logo',
@@ -137,62 +213,233 @@
     for (const selector of selectors) {
       const image = $(selector);
 
-      if (image?.src && image.complete && image.naturalWidth > 0) {
-        return image.src;
-      }
+      if (image && image.src) return image.src;
     }
 
     return '';
   }
 
-  function loadingHTML() {
-    const logo = getLogo();
+  function showLoader() {
+    const root = getRoot();
+    const logo = getLogoSource();
 
-    return `
+    root.innerHTML = `
       <div class="loading-state">
         ${logo
-          ? `<img class="loading-logo" src="${escapeHTML(logo)}" alt="ITWS">`
+          ? `<img src="${escapeHTML(logo)}"
+                  class="loading-logo"
+                  alt="ITWS"
+                  onerror="this.style.display='none'">`
           : ''
         }
+
         <div class="spinner"></div>
-        <strong>جاري تحميل بيانات الأكاديميات</strong>
-        <p style="color:#8290a3;font-size:12px">
-          يرجى الانتظار قليلاً...
-        </p>
+        <div>جاري تحميل بيانات الأكاديميات...</div>
       </div>
     `;
   }
 
-  function showLoading() {
-    getRoot().innerHTML = loadingHTML();
-  }
+  /* ============================================================
+     ERROR HANDLING
+     ============================================================ */
 
-  function showError(error) {
+  function showError(message) {
     const root = getRoot();
-
-    const message = error?.message ||
-      'حدث خطأ غير معروف أثناء تحميل البيانات.';
-
-    state.error = message;
 
     root.innerHTML = `
       <div class="error-state">
         <h3>تعذر تحميل البيانات</h3>
         <p>${escapeHTML(message)}</p>
-        <button class="btn btn-primary" id="academiesRetry">
+
+        <button class="btn btn-primary"
+                id="academiesRetry"
+                type="button">
           إعادة المحاولة
         </button>
       </div>
     `;
 
-    $('#academiesRetry', root)?.addEventListener('click', () => {
-      loadAllData(true);
-    });
-
-    console.error('[ITWS Academies] Error:', error);
+    $('#academiesRetry', root)?.addEventListener(
+      'click',
+      loadAllData
+    );
   }
 
-  function statusLabel(status) {
+  function showEmptyDataMessage() {
+    const root = getRoot();
+
+    const notice = document.createElement('div');
+    notice.className = 'notice';
+
+    notice.innerHTML = `
+      لم تُرجع قاعدة البيانات أي سجلات مرئية لهذا الحساب.
+      قد تكون الأكاديميات غير مسجلة بعد ، أو أن سياسات
+      RLS لا تسمح للمستخدم الحالي بقراءتها.
+      لا يمكن الجزم بأن الجدول فارغ اعتماداً على نتيجة SELECT وحدها.
+    `;
+
+    const grid = $('.academies-grid', root);
+
+    if (grid) root.insertBefore(notice, grid);
+  }
+
+  /* ============================================================
+     DATABASE
+     ============================================================ */
+
+  async function loadAcademies() {
+    const client = getClient();
+
+    const { data, error } = await client
+      .from(TABLES.academies)
+      .select(SELECT.academies)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    state.academies = data || [];
+  }
+
+  async function loadBranches() {
+    const client = getClient();
+
+    if (!state.academies.length) {
+      state.branches = [];
+      return;
+    }
+
+    const ids = state.academies.map(item => item.id);
+
+    const { data, error } = await client
+      .from(TABLES.branches)
+      .select(SELECT.branches)
+      .in('academy_id', ids);
+
+    if (error) {
+      console.warn('[ITWS Academies] Branches:', error.message);
+      state.branches = [];
+      state.additionalDataError = error.message;
+      return;
+    }
+
+    state.branches = data || [];
+  }
+
+  async function loadCertificates() {
+    const client = getClient();
+
+    if (!state.academies.length) {
+      state.certificates = [];
+      return;
+    }
+
+    const ids = state.academies.map(item => item.id);
+
+    const { data, error } = await client
+      .from(TABLES.certificates)
+      .select(SELECT.certificates)
+      .in('academy_id', ids);
+
+    if (error) {
+      console.warn('[ITWS Academies] Certificates:', error.message);
+      state.certificates = [];
+      state.additionalDataError = error.message;
+      return;
+    }
+
+    state.certificates = data || [];
+  }
+
+  async function loadAllData() {
+    if (state.loading) return;
+
+    const client = getClient();
+
+    if (!client || typeof client.from !== 'function') {
+      showError(
+        'Supabase Client غير متاح. تأكد من تحميل SDK وملف supabase-client.js.'
+      );
+      return;
+    }
+
+    state.loading = true;
+    state.lastError = null;
+    state.additionalDataError = null;
+
+    showLoader();
+
+    try {
+      await loadAcademies();
+
+      await Promise.all([
+        loadBranches(),
+        loadCertificates()
+      ]);
+
+      state.initialized = true;
+      state.loading = false;
+
+      applyFilters();
+
+      console.info('[ITWS Academies] Data loaded successfully.', {
+        academies: state.academies.length,
+        branches: state.branches.length,
+        certificates: state.certificates.length,
+        additionalDataError: state.additionalDataError
+      });
+
+      if (!state.academies.length) {
+        console.warn(
+          '[ITWS Academies] No academy records returned. Check table contents and SELECT RLS policies.'
+        );
+        showEmptyDataMessage();
+      }
+
+    } catch (error) {
+      state.loading = false;
+      state.lastError = error;
+
+      console.error('[ITWS Academies] Loading failed:', error);
+
+      showError(
+        error.message || 'حدث خطأ أثناء تحميل البيانات.'
+      );
+    }
+  }
+
+  /* ============================================================
+     COUNTS AND FILTERS
+     ============================================================ */
+
+  function getBranchCount(id) {
+    return state.branches.filter(
+      item => String(item.academy_id) === String(id)
+    ).length;
+  }
+
+  function getCertificateCount(id) {
+    return state.certificates.filter(
+      item => String(item.academy_id) === String(id)
+    ).length;
+  }
+
+  function getCategories() {
+    return [...new Set(
+      state.academies
+        .map(item => item.category)
+        .filter(Boolean)
+    )].sort();
+  }
+
+  function getGovernorates() {
+    return [...new Set(
+      state.academies
+        .map(item => item.governorate)
+        .filter(Boolean)
+    )].sort();
+  }
+
+  function getStatusLabel(status) {
     const labels = {
       approved: 'معتمدة',
       active: 'نشطة',
@@ -203,11 +450,12 @@
       expired: 'منتهية'
     };
 
-    return labels[String(status || '').toLowerCase()] ||
-      status || 'غير محدد';
+    const value = String(status || '').toLowerCase();
+
+    return labels[value] || status || 'غير محدد';
   }
 
-  function statusClass(status) {
+  function getStatusClass(status) {
     const value = String(status || '').toLowerCase();
 
     if (['approved', 'active'].includes(value)) return value;
@@ -217,91 +465,8 @@
     return '';
   }
 
-  function academyBranches(id) {
-    return state.branches.filter(item =>
-      String(item.academy_id) === String(id)
-    );
-  }
-
-  function academyCertificates(id) {
-    return state.certificates.filter(item =>
-      String(item.academy_id) === String(id)
-    );
-  }
-
-  function isActiveBranch(branch) {
-    return branch.is_active !== false;
-  }
-
-  /* ------------------------------------------------------------
-     DATABASE
-  ------------------------------------------------------------ */
-
-  async function loadAcademies(client) {
-    const { data, error } = await client
-      .from(TABLE.academies)
-      .select(SELECT.academies)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      throw new Error('تعذر قراءة جدول الأكاديميات: ' + error.message);
-    }
-
-    state.academies = data || [];
-  }
-
-  async function loadBranches(client) {
-    const { data, error } = await client
-      .from(TABLE.branches)
-      .select(SELECT.branches);
-
-    if (error) {
-      console.warn('[ITWS Academies] Branches unavailable:', error.message);
-      state.branches = [];
-      return error;
-    }
-
-    state.branches = data || [];
-    return null;
-  }
-
-  async function loadCertificates(client) {
-    const { data, error } = await client
-      .from(TABLE.certificates)
-      .select(SELECT.certificates);
-
-    if (error) {
-      console.warn('[ITWS Academies] Certificates unavailable:', error.message);
-      state.certificates = [];
-      return error;
-    }
-
-    state.certificates = data || [];
-    return null;
-  }
-
-  /* ------------------------------------------------------------
-     FILTERS
-  ------------------------------------------------------------ */
-
-  function getCategories() {
-    return [...new Set(
-      state.academies.map(item => item.category).filter(Boolean)
-    )].sort((a, b) => String(a).localeCompare(String(b), 'ar'));
-  }
-
-  function getGovernorates() {
-    const names = [
-      ...state.academies.map(item => item.governorate),
-      ...state.branches.map(item => item.governorate)
-    ];
-
-    return [...new Set(names.filter(Boolean))]
-      .sort((a, b) => String(a).localeCompare(String(b), 'ar'));
-  }
-
   function applyFilters() {
-    const term = state.search.trim().toLowerCase();
+    const search = state.search.trim().toLowerCase();
 
     state.filtered = state.academies.filter(academy => {
       const searchable = [
@@ -313,11 +478,11 @@
         academy.address,
         academy.phone,
         academy.email,
-        academy.accreditation_number,
-        academy.accreditation_scope
+        academy.accreditation_number
       ].join(' ').toLowerCase();
 
-      const matchesSearch = !term || searchable.includes(term);
+      const matchesSearch =
+        !search || searchable.includes(search);
 
       const matchesStatus =
         state.status === 'all' ||
@@ -329,10 +494,7 @@
 
       const matchesGovernorate =
         state.governorate === 'all' ||
-        academy.governorate === state.governorate ||
-        academyBranches(academy.id).some(branch =>
-          branch.governorate === state.governorate
-        );
+        academy.governorate === state.governorate;
 
       return matchesSearch &&
         matchesStatus &&
@@ -344,11 +506,11 @@
     render();
   }
 
-  /* ------------------------------------------------------------
+  /* ============================================================
      STATISTICS
-  ------------------------------------------------------------ */
+     ============================================================ */
 
-  function statsHTML() {
+  function renderStats() {
     const total = state.academies.length;
 
     const approved = state.academies.filter(item =>
@@ -361,120 +523,119 @@
       String(item.status || '').toLowerCase() === 'pending'
     ).length;
 
-    const certificates = state.certificates.length;
-
     return `
       <div class="stats">
+
         <div class="stat-card">
           <div class="stat-label">إجمالي الأكاديميات</div>
-          <strong class="stat-value">${number(total)}</strong>
-          <div class="stat-caption">جميع السجلات الظاهرة حسب صلاحياتك</div>
+          <strong class="stat-value">${formatNumber(total)}</strong>
         </div>
 
         <div class="stat-card">
           <div class="stat-label">الأكاديميات المعتمدة / النشطة</div>
-          <strong class="stat-value">${number(approved)}</strong>
-          <div class="stat-caption">حالة الاعتماد الحالية</div>
+          <strong class="stat-value">${formatNumber(approved)}</strong>
         </div>
 
         <div class="stat-card">
           <div class="stat-label">قيد المراجعة</div>
-          <strong class="stat-value">${number(pending)}</strong>
-          <div class="stat-caption">تحتاج إلى مراجعة</div>
+          <strong class="stat-value">${formatNumber(pending)}</strong>
         </div>
 
         <div class="stat-card">
           <div class="stat-label">الشهادات المسجلة</div>
-          <strong class="stat-value">${number(certificates)}</strong>
-          <div class="stat-caption">السجلات المتاحة للحساب</div>
+          <strong class="stat-value">${formatNumber(state.certificates.length)}</strong>
         </div>
+
       </div>
     `;
   }
 
-  /* ------------------------------------------------------------
-     FILTER HTML
-  ------------------------------------------------------------ */
+  /* ============================================================
+     FILTER UI
+     ============================================================ */
 
-  function filtersHTML() {
+  function renderFilters() {
     return `
       <div class="toolbar">
+
         <input
           class="field"
-          id="academySearch"
           type="search"
+          id="academySearch"
           placeholder="ابحث باسم الأكاديمية أو الهاتف أو البريد..."
           value="${escapeHTML(state.search)}"
         >
 
         <select class="field" id="academyStatus">
-          <option value="all">جميع الحالات</option>
+          <option value="all">كل الحالات</option>
           <option value="approved">معتمدة</option>
           <option value="active">نشطة</option>
           <option value="pending">قيد المراجعة</option>
           <option value="suspended">موقوفة</option>
           <option value="rejected">مرفوضة</option>
-          <option value="inactive">غير نشطة</option>
         </select>
 
         <select class="field" id="academyCategory">
-          <option value="all">جميع التصنيفات</option>
+          <option value="all">كل التصنيفات</option>
           ${getCategories().map(item => `
-            <option value="${escapeHTML(item)}">${escapeHTML(item)}</option>
+            <option value="${escapeHTML(item)}">
+              ${escapeHTML(item)}
+            </option>
           `).join('')}
         </select>
 
         <select class="field" id="academyGovernorate">
-          <option value="all">جميع المحافظات</option>
+          <option value="all">كل المحافظات</option>
           ${getGovernorates().map(item => `
-            <option value="${escapeHTML(item)}">${escapeHTML(item)}</option>
+            <option value="${escapeHTML(item)}">
+              ${escapeHTML(item)}
+            </option>
           `).join('')}
         </select>
 
-        <button type="button" class="btn btn-light" id="academyReset">
+        <button class="btn btn-light" id="academyReset" type="button">
           إعادة ضبط
         </button>
+
       </div>
     `;
   }
 
-  /* ------------------------------------------------------------
+  /* ============================================================
      ACADEMY CARD
-  ------------------------------------------------------------ */
+     ============================================================ */
 
-  function cardHTML(academy) {
-    const branches = academyBranches(academy.id);
-    const certificates = academyCertificates(academy.id);
+  function renderAcademyCard(academy) {
+    const branches = getBranchCount(academy.id);
+    const certificates = getCertificateCount(academy.id);
 
-    const logoHTML = academy.logo_url
+    const status = academy.status || '';
+
+    const logo = academy.logo_url
       ? `
         <img
           class="academy-logo"
           src="${escapeHTML(academy.logo_url)}"
           alt=""
           loading="lazy"
-          onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"
+          onerror="this.outerHTML='<div class=academy-placeholder>ITWS</div>'"
         >
-        <div class="academy-placeholder" style="display:none">
-          ${escapeHTML((academy.name || 'A').charAt(0))}
-        </div>
       `
-      : `
-        <div class="academy-placeholder">
-          ${escapeHTML((academy.name || 'A').charAt(0))}
-        </div>
-      `;
+      : `<div class="academy-placeholder">ITWS</div>`;
 
-    const pending =
-      String(academy.status || '').toLowerCase() === 'pending';
+    const canApprove =
+      String(status).toLowerCase() === 'pending' &&
+      hasPermission('academies.approve');
 
     return `
-      <article class="academy-card">
+      <article class="academy-card"
+               data-academy-id="${escapeHTML(academy.id)}">
 
         <div class="academy-head">
-          ${logoHTML}
 
-          <div style="min-width:0">
+          ${logo}
+
+          <div>
             <h3 class="academy-name">
               ${escapeHTML(academy.name || 'أكاديمية بدون اسم')}
             </h3>
@@ -483,10 +644,11 @@
               ${escapeHTML(academy.name_en || '')}
             </div>
           </div>
+
         </div>
 
-        <span class="status ${statusClass(academy.status)}">
-          ${escapeHTML(statusLabel(academy.status))}
+        <span class="status ${getStatusClass(status)}">
+          ${escapeHTML(getStatusLabel(status))}
         </span>
 
         <div class="academy-details">
@@ -499,6 +661,11 @@
           <div class="detail-row">
             <span>رقم الاعتماد</span>
             <span>${escapeHTML(academy.accreditation_number || '—')}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>حالة الاعتماد</span>
+            <span>${escapeHTML(academy.accreditation_status || '—')}</span>
           </div>
 
           <div class="detail-row">
@@ -517,253 +684,320 @@
           </div>
 
           <div class="detail-row">
+            <span>البريد الإلكتروني</span>
+            <span>${escapeHTML(academy.email || '—')}</span>
+          </div>
+
+          <div class="detail-row">
             <span>الفروع</span>
-            <span>${number(branches.length)}</span>
+            <span>${formatNumber(branches)}</span>
           </div>
 
           <div class="detail-row">
             <span>الشهادات</span>
-            <span>${number(certificates.length)}</span>
+            <span>${formatNumber(certificates)}</span>
           </div>
 
           <div class="detail-row">
             <span>تاريخ التسجيل</span>
-            <span>${date(academy.created_at)}</span>
+            <span>${formatDate(academy.created_at)}</span>
           </div>
 
         </div>
 
         <div class="academy-actions">
 
-          <button
-            type="button"
-            class="action-btn"
-            data-action="view"
-            data-id="${escapeHTML(academy.id)}">
-            عرض التفاصيل
+          <button type="button"
+                  class="action-btn"
+                  data-action="view"
+                  data-id="${escapeHTML(academy.id)}">
+            التفاصيل
           </button>
 
-          ${pending ? `
-            <button
-              type="button"
-              class="action-btn approve"
-              data-action="approve"
-              data-id="${escapeHTML(academy.id)}">
+          ${canApprove ? `
+            <button type="button"
+                    class="action-btn approve"
+                    data-action="approve"
+                    data-id="${escapeHTML(academy.id)}">
               اعتماد الأكاديمية
             </button>
           ` : ''}
 
         </div>
+
       </article>
     `;
   }
 
-  /* ------------------------------------------------------------
-     DETAILS
-  ------------------------------------------------------------ */
+  /* ============================================================
+     DETAILS MODAL
+     ============================================================ */
 
-  function detailsHTML(academy) {
-    const branches = academyBranches(academy.id);
-    const certificates = academyCertificates(academy.id);
-
-    return `
-      <div class="academy-details-modal" id="academyDetailsModal"
-        style="
-          position:fixed;inset:0;z-index:99999;
-          background:rgba(15,30,45,.55);
-          display:flex;align-items:center;justify-content:center;
-          padding:18px;
-        ">
-
-        <div style="
-          width:100%;max-width:650px;max-height:85vh;overflow:auto;
-          background:#fff;border-radius:16px;padding:24px;
-        ">
-
-          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-            <h2 style="font-size:19px;margin:0">
-              ${escapeHTML(academy.name)}
-            </h2>
-            <button id="closeAcademyDetails"
-              class="btn btn-light" type="button">إغلاق</button>
-          </div>
-
-          <hr style="border:0;border-top:1px solid #e7edf3;margin:18px 0">
-
-          <div class="academy-details">
-            ${detail('الاسم الإنجليزي', academy.name_en)}
-            ${detail('التصنيف', academy.category)}
-            ${detail('المحافظة', academy.governorate)}
-            ${detail('المدينة', academy.city)}
-            ${detail('العنوان', academy.address)}
-            ${detail('الهاتف', academy.phone)}
-            ${detail('البريد الإلكتروني', academy.email)}
-            ${detail('الموقع الإلكتروني', academy.website)}
-            ${detail('رقم الاعتماد', academy.accreditation_number)}
-            ${detail('حالة الاعتماد', academy.accreditation_status)}
-            ${detail('نطاق الاعتماد', academy.accreditation_scope)}
-            ${detail('تاريخ إصدار الاعتماد', date(academy.accreditation_issued_at))}
-            ${detail('انتهاء الاعتماد', date(academy.accreditation_expires_at))}
-            ${detail('تاريخ التسجيل', date(academy.created_at))}
-            ${detail('عدد الفروع', branches.length)}
-            ${detail('عدد الشهادات', certificates.length)}
-          </div>
-
-          <h3 style="font-size:15px;margin-top:22px">الفروع</h3>
-
-          ${branches.length ? branches.map(branch => `
-            <div style="padding:12px;border:1px solid #e7edf3;border-radius:9px;margin-top:8px">
-              <strong>${escapeHTML(branch.name || 'فرع بدون اسم')}</strong>
-              <div style="font-size:12px;color:#8290a3;margin-top:5px">
-                ${escapeHTML(branch.governorate || '—')}
-                · ${escapeHTML(branch.address || '—')}
-                · ${escapeHTML(branch.phone || '—')}
-              </div>
-            </div>
-          `).join('') : '<p style="font-size:12px;color:#8290a3">لا توجد فروع ظاهرة.</p>'}
-
-          <h3 style="font-size:15px;margin-top:22px">الشهادات المسجلة</h3>
-          <p style="font-size:13px;color:#8290a3">
-            ${number(certificates.length)} شهادة متاحة ضمن صلاحيات الحساب.
-          </p>
-
-          ${academy.description ? `
-            <h3 style="font-size:15px;margin-top:22px">نبذة عن الأكاديمية</h3>
-            <p style="font-size:13px;line-height:2">
-              ${escapeHTML(academy.description)}
-            </p>
-          ` : ''}
-
-        </div>
-      </div>
-    `;
-  }
-
-  function detail(label, value) {
-    return `
-      <div class="detail-row">
-        <span>${escapeHTML(label)}</span>
-        <span>${escapeHTML(value ?? '—') || '—'}</span>
-      </div>
-    `;
-  }
-
-  function showDetails(id) {
-    const academy = state.academies.find(item =>
-      String(item.id) === String(id)
+  function viewAcademy(id) {
+    const academy = state.academies.find(
+      item => String(item.id) === String(id)
     );
 
     if (!academy) return;
 
-    const old = $('#academyDetailsModal');
-    if (old) old.remove();
-
-    document.body.insertAdjacentHTML(
-      'beforeend',
-      detailsHTML(academy)
+    const branches = state.branches.filter(
+      item => String(item.academy_id) === String(id)
     );
 
-    $('#closeAcademyDetails')?.addEventListener('click', () => {
-      $('#academyDetailsModal')?.remove();
-    });
+    const modal = $('#academyModal');
+    const content = $('#academyModalContent');
 
-    $('#academyDetailsModal')?.addEventListener('click', event => {
-      if (event.target.id === 'academyDetailsModal') {
-        event.currentTarget.remove();
+    if (!modal || !content) return;
+
+    const fields = [
+      ['الاسم', academy.name],
+      ['الاسم الإنجليزي', academy.name_en],
+      ['التصنيف', academy.category],
+      ['المحافظة', academy.governorate],
+      ['المدينة', academy.city],
+      ['العنوان', academy.address],
+      ['الهاتف', academy.phone],
+      ['البريد الإلكتروني', academy.email],
+      ['الموقع الإلكتروني', academy.website],
+      ['رقم الاعتماد', academy.accreditation_number],
+      ['حالة الاعتماد', academy.accreditation_status],
+      ['نطاق الاعتماد', academy.accreditation_scope],
+      ['تاريخ إصدار الاعتماد', formatDate(academy.accreditation_issued_at)],
+      ['تاريخ انتهاء الاعتماد', formatDate(academy.accreditation_expires_at)],
+      ['تاريخ التسجيل', formatDate(academy.created_at)]
+    ];
+
+    content.innerHTML = `
+      <h3>${escapeHTML(academy.name || 'تفاصيل الأكاديمية')}</h3>
+
+      <div class="academy-details">
+        ${fields.map(field => `
+          <div class="detail-row">
+            <span>${escapeHTML(field[0])}</span>
+            <span>${escapeHTML(field[1] || '—')}</span>
+          </div>
+        `).join('')}
+      </div>
+
+      <h4>الفروع (${formatNumber(branches.length)})</h4>
+
+      ${branches.length
+        ? branches.map(branch => `
+            <div class="detail-row">
+              <span>${escapeHTML(branch.name || 'فرع')}</span>
+              <span>${escapeHTML(branch.governorate || '—')}</span>
+            </div>
+          `).join('')
+        : '<p>لا توجد فروع مسجلة.</p>'
       }
-    });
+    `;
+
+    modal.classList.add('show');
   }
 
-  /* ------------------------------------------------------------
-     PAGINATION
-  ------------------------------------------------------------ */
+  /* ============================================================
+     APPROVAL
+     ============================================================ */
 
-  function paginationHTML(totalPages) {
+  async function approveAcademy(id, button) {
+    if (!hasPermission('academies.approve')) {
+      notify('ليس لديك صلاحية اعتماد الأكاديميات.', 'error');
+      return;
+    }
+
+    const academy = state.academies.find(
+      item => String(item.id) === String(id)
+    );
+
+    if (!academy) return;
+
+    if (String(academy.status).toLowerCase() !== 'pending') {
+      notify('هذه الأكاديمية ليست قيد المراجعة.', 'error');
+      return;
+    }
+
+    if (!window.confirm(
+      `هل تريد اعتماد أكاديمية "${academy.name}"؟`
+    )) {
+      return;
+    }
+
+    const client = getClient();
+
+    if (!client) {
+      notify('اتصال قاعدة البيانات غير متاح.', 'error');
+      return;
+    }
+
+    if (button) button.disabled = true;
+
+    try {
+      const now = new Date().toISOString();
+
+      const { data, error } = await client
+        .from(TABLES.academies)
+        .update({
+          status: 'approved',
+          accreditation_issued_at: now,
+          updated_at: now
+        })
+        .eq('id', id)
+        .select('id');
+
+      if (error) throw error;
+
+      if (!data || !data.length) {
+        throw new Error(
+          'لم يتم تحديث السجل. تحقق من صلاحيات UPDATE وسياسات RLS.'
+        );
+      }
+
+      notify('تم اعتماد الأكاديمية بنجاح.', 'success');
+
+      await loadAllData();
+
+    } catch (error) {
+      console.error('[ITWS Academies] Approval failed:', error);
+
+      notify(
+        error.message || 'تعذر اعتماد الأكاديمية.',
+        'error'
+      );
+
+      if (button) button.disabled = false;
+    }
+  }
+
+  /* ============================================================
+     PAGINATION
+     ============================================================ */
+
+  function renderPagination() {
+    const totalPages = Math.ceil(
+      state.filtered.length / PAGE_SIZE
+    );
+
     if (totalPages <= 1) return '';
 
-    return `
-      <div class="pagination">
-        <button class="page-btn" data-page="${state.page - 1}"
-          ${state.page <= 1 ? 'disabled' : ''}>السابق</button>
+    let html = '';
 
-        <span style="font-size:12px;color:#8290a3">
-          صفحة ${number(state.page)} من ${number(totalPages)}
-        </span>
-
-        <button class="page-btn" data-page="${state.page + 1}"
-          ${state.page >= totalPages ? 'disabled' : ''}>التالي</button>
-      </div>
+    html += `
+      <button class="page-btn"
+              data-page="${state.page - 1}"
+              ${state.page <= 1 ? 'disabled' : ''}>
+        السابق
+      </button>
     `;
+
+    for (let i = 1; i <= totalPages; i++) {
+      if (
+        i === 1 ||
+        i === totalPages ||
+        Math.abs(i - state.page) <= 1
+      ) {
+        html += `
+          <button class="page-btn ${i === state.page ? 'active' : ''}"
+                  data-page="${i}">
+            ${i}
+          </button>
+        `;
+      }
+    }
+
+    html += `
+      <button class="page-btn"
+              data-page="${state.page + 1}"
+              ${state.page >= totalPages ? 'disabled' : ''}>
+        التالي
+      </button>
+    `;
+
+    return `<div class="pagination">${html}</div>`;
   }
 
-  /* ------------------------------------------------------------
-     RENDER
-  ------------------------------------------------------------ */
+  /* ============================================================
+     MAIN RENDER
+     ============================================================ */
 
   function render() {
     const root = getRoot();
 
     const total = state.filtered.length;
-    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const totalPages = Math.max(
+      1,
+      Math.ceil(total / PAGE_SIZE)
+    );
 
-    state.page = Math.min(state.page, pages);
+    state.page = Math.max(
+      1,
+      Math.min(state.page, totalPages)
+    );
 
     const start = (state.page - 1) * PAGE_SIZE;
-    const visible = state.filtered.slice(start, start + PAGE_SIZE);
+
+    const currentItems = state.filtered.slice(
+      start,
+      start + PAGE_SIZE
+    );
 
     root.innerHTML = `
       <div class="page-header">
+
         <div class="page-title">
           <h1>إدارة الأكاديميات</h1>
-          <p>إدارة بيانات الأكاديميات والفروع والاعتمادات والشهادات.</p>
+          <p>إدارة بيانات الأكاديميات والفروع والشهادات المسجلة.</p>
         </div>
 
-        <div class="header-actions">
-          <button type="button" class="btn btn-primary" id="academyRefresh">
+        <div>
+          <button class="btn btn-primary"
+                  type="button"
+                  id="academyRefresh">
             تحديث البيانات
           </button>
         </div>
+
       </div>
 
-      ${statsHTML()}
+      ${renderStats()}
 
-      ${filtersHTML()}
+      ${renderFilters()}
 
       <div class="results-header">
-        <strong>قائمة الأكاديميات</strong>
-        <span style="color:#8290a3">${number(total)} نتيجة</span>
+        <strong>الأكاديميات</strong>
+        <span>عدد النتائج: ${formatNumber(total)}</span>
       </div>
 
       <div class="academies-grid">
-        ${visible.length
-          ? visible.map(cardHTML).join('')
+        ${currentItems.length
+          ? currentItems.map(renderAcademyCard).join('')
           : `
             <div class="empty-state">
-              <h3>لا توجد أكاديميات ظاهرة</h3>
-              <p>
-                لا توجد سجلات متاحة وفق البحث الحالي وصلاحيات الحساب.
-              </p>
-              <button class="btn btn-light" id="academyClearFilters">
-                مسح الفلاتر
+              <h3>لا توجد أكاديميات</h3>
+              <p>لا توجد نتائج مطابقة لمعايير البحث الحالية.</p>
+              <button class="btn btn-light" id="academyClear">
+                إعادة ضبط البحث
               </button>
             </div>
           `
         }
       </div>
 
-      ${paginationHTML(pages)}
-    `;
+      ${renderPagination()}
 
-    $('#academyStatus', root).value = state.status;
-    $('#academyCategory', root).value = state.category;
-    $('#academyGovernorate', root).value = state.governorate;
+      ${state.additionalDataError ? `
+        <div class="notice">
+          تعذر تحميل بعض البيانات الإضافية:
+          ${escapeHTML(state.additionalDataError)}
+        </div>
+      ` : ''}
+    `;
 
     bindEvents();
   }
 
-  /* ------------------------------------------------------------
+  /* ============================================================
      EVENTS
-  ------------------------------------------------------------ */
+     ============================================================ */
 
   function bindEvents() {
     const root = getRoot();
@@ -789,37 +1023,40 @@
     });
 
     $('#academyReset', root)?.addEventListener('click', resetFilters);
-    $('#academyClearFilters', root)?.addEventListener('click', resetFilters);
+    $('#academyClear', root)?.addEventListener('click', resetFilters);
 
-    $('#academyRefresh', root)?.addEventListener('click', () => {
-      loadAllData(true);
+    $('#academyRefresh', root)?.addEventListener('click', loadAllData);
+
+    $$('[data-action]', root).forEach(button => {
+      button.addEventListener('click', async () => {
+        const action = button.dataset.action;
+        const id = button.dataset.id;
+
+        if (action === 'view') viewAcademy(id);
+
+        if (action === 'approve') {
+          await approveAcademy(id, button);
+        }
+      });
     });
 
     $$('[data-page]', root).forEach(button => {
       button.addEventListener('click', () => {
-        const nextPage = Number(button.dataset.page);
+        const page = Number(button.dataset.page);
 
-        if (nextPage < 1 ||
-            nextPage > Math.ceil(state.filtered.length / PAGE_SIZE)) {
-          return;
-        }
+        const pages = Math.ceil(
+          state.filtered.length / PAGE_SIZE
+        );
 
-        state.page = nextPage;
+        if (page < 1 || page > pages) return;
+
+        state.page = page;
         render();
-      });
-    });
 
-    $$('[data-action]', root).forEach(button => {
-      button.addEventListener('click', async () => {
-        const id = button.dataset.id;
-
-        if (button.dataset.action === 'view') {
-          showDetails(id);
-        }
-
-        if (button.dataset.action === 'approve') {
-          await approveAcademy(id, button);
-        }
+        window.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
       });
     });
   }
@@ -830,155 +1067,48 @@
     state.category = 'all';
     state.governorate = 'all';
     state.page = 1;
-    render();
+
+    applyFilters();
   }
 
-  /* ------------------------------------------------------------
-     APPROVAL
-  ------------------------------------------------------------ */
-
-  async function approveAcademy(id, button) {
-    const academy = state.academies.find(item =>
-      String(item.id) === String(id)
-    );
-
-    if (!academy) return;
-
-    if (!confirm(`هل أنت متأكد من اعتماد الأكاديمية "${academy.name}"؟`)) {
-      return;
-    }
-
-    const client = getClient();
-
-    if (!client) {
-      notify('اتصال قاعدة البيانات غير متاح.', 'error');
-      return;
-    }
-
-    button.disabled = true;
-
-    try {
-      const now = new Date().toISOString();
-
-      const { data, error } = await client
-        .from(TABLE.academies)
-        .update({
-          status: 'approved',
-          accreditation_status: 'active',
-          accreditation_issued_at: now,
-          updated_at: now
-        })
-        .eq('id', id)
-        .select('id,status,accreditation_status');
-
-      if (error) throw error;
-
-      if (!data || !data.length) {
-        throw new Error(
-          'لم يتم تحديث الأكاديمية. قد لا تسمح سياسة RLS بالاعتماد لهذا الحساب.'
-        );
-      }
-
-      notify('تم اعتماد الأكاديمية بنجاح.', 'success');
-
-      await loadAllData(true);
-
-    } catch (error) {
-      console.error('[ITWS Academies] Approval error:', error);
-
-      notify(
-        'تعذر اعتماد الأكاديمية: ' + (error.message || 'خطأ غير معروف'),
-        'error'
-      );
-
-      button.disabled = false;
-    }
-  }
-
-  /* ------------------------------------------------------------
-     INITIALIZATION
-  ------------------------------------------------------------ */
-
-  async function loadAllData(force = false) {
-    if (state.loading) return;
-
-    const client = getClient();
-
-    if (!client || typeof client.from !== 'function') {
-      showError(new Error(
-        'لم يتم العثور على Supabase Client. تأكد من تحميل supabase-client.js قبل academies.js.'
-      ));
-      return;
-    }
-
-    state.loading = true;
-    showLoading();
-
-    try {
-      await loadAcademies(client);
-
-      const additionalResults = await Promise.all([
-        loadBranches(client),
-        loadCertificates(client)
-      ]);
-
-      const additionalErrors = additionalResults.filter(Boolean);
-
-      state.initialized = true;
-      state.error = null;
-
-      applyFilters();
-
-      console.info('[ITWS Academies] Data loaded:', {
-        academies: state.academies.length,
-        branches: state.branches.length,
-        certificates: state.certificates.length,
-        additionalDataErrors: additionalErrors.map(error => error.message)
-      });
-
-      if (additionalErrors.length) {
-        notify(
-          'تم تحميل الأكاديميات، لكن تعذر تحميل بعض البيانات الإضافية. راجع Console.',
-          'warning'
-        );
-      }
-
-      if (state.academies.length === 0) {
-        console.warn(
-          '[ITWS Academies] No visible academy records. Check database records and SELECT RLS policies.'
-        );
-      }
-
-    } catch (error) {
-      showError(error);
-
-    } finally {
-      state.loading = false;
-    }
-  }
+  /* ============================================================
+     PUBLIC API
+     ============================================================ */
 
   window.AdminAcademies = {
     __initialized: true,
 
-    init: () => loadAllData(true),
+    init: loadAllData,
 
-    refresh: () => loadAllData(true),
+    refresh: loadAllData,
 
-    getData: () => ({
-      academies: [...state.academies],
-      branches: [...state.branches],
-      certificates: [...state.certificates]
-    }),
+    getData() {
+      return {
+        academies: [...state.academies],
+        branches: [...state.branches],
+        certificates: [...state.certificates]
+      };
+    },
 
-    getAcademy: id =>
-      state.academies.find(item =>
-        String(item.id) === String(id)
-      ) || null,
+    getAcademy(id) {
+      return state.academies.find(
+        item => String(item.id) === String(id)
+      ) || null;
+    },
 
-    filter: filters => {
-      if ('search' in filters) state.search = filters.search || '';
-      if ('status' in filters) state.status = filters.status || 'all';
-      if ('category' in filters) state.category = filters.category || 'all';
+    filter(filters = {}) {
+      if ('search' in filters) {
+        state.search = filters.search || '';
+      }
+
+      if ('status' in filters) {
+        state.status = filters.status || 'all';
+      }
+
+      if ('category' in filters) {
+        state.category = filters.category || 'all';
+      }
+
       if ('governorate' in filters) {
         state.governorate = filters.governorate || 'all';
       }
@@ -987,14 +1117,76 @@
     }
   };
 
+  /* ============================================================
+     STARTUP
+     ============================================================ */
+
+  let started = false;
+
   function start() {
-    loadAllData();
+    if (started) return;
+    started = true;
+
+    if (window.SUPABASE_READY && getClient()) {
+      loadAllData();
+      return;
+    }
+
+    showLoader();
+
+    window.addEventListener('supabase:ready', function () {
+      loadAllData();
+    }, { once: true });
+
+    window.addEventListener('supabase:error', function (event) {
+      showError(
+        event.detail?.message ||
+        'تعذر تهيئة اتصال قاعدة البيانات.'
+      );
+    }, { once: true });
+
+    // احتياط في حالة أن حدث الجاهزية سبق تحميل هذا الملف.
+    let attempts = 0;
+
+    const timer = window.setInterval(() => {
+      attempts++;
+
+      if (window.SUPABASE_READY && getClient()) {
+        window.clearInterval(timer);
+        loadAllData();
+        return;
+      }
+
+      if (attempts >= 100) {
+        window.clearInterval(timer);
+
+        if (!state.initialized) {
+          showError(
+            'لم يتم تهيئة Supabase خلال 10 ثوانٍ. راجع ترتيب ملفات SDK والاتصال.'
+          );
+        }
+      }
+    }, 100);
   }
 
+  const modal = $('#academyModal');
+
+  $('#closeAcademyModal')?.addEventListener('click', () => {
+    modal?.classList.remove('show');
+  });
+
+  modal?.addEventListener('click', event => {
+    if (event.target === modal) {
+      modal.classList.remove('show');
+    }
+  });
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start, { once: true });
+    document.addEventListener('DOMContentLoaded', start, {
+      once: true
+    });
   } else {
     start();
   }
 
-})();
+})(window, document);
