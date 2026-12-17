@@ -8,6 +8,8 @@
   <meta name="description" content="متابعة حالة طلب اعتماد الأكاديمية">
   <meta name="theme-color" content="#0A0E14">
   <meta name="color-scheme" content="dark light">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="robots" content="noindex, nofollow">
   
   <meta property="og:type" content="website">
   <meta property="og:image" content="assets/images/logo.svg">
@@ -35,17 +37,13 @@
   
   <!-- ═══ Track-Specific CSS ═══ -->
   <style>
-    /* ============================================================
-       TRACK PAGE — Request Header + Timeline + Banners + SLA
-       (Hero + Search + Loading + Error from pages.css)
-       ============================================================ */
+    [hidden] { display: none !important; }
     
     body {
       background: var(--bg);
       margin: 0;
     }
     
-    /* ═══ RESULT VISIBILITY (works with class OR hidden) ═══ */
     #trackResult { display: none; }
     #trackResult.show,
     #trackResult:not([hidden]) {
@@ -61,7 +59,6 @@
     #trackError:not([hidden]) { display: flex; }
     
     /* ═══ REQUEST HEADER CARD ═══ */
-    
     .request-header-card {
       background: linear-gradient(135deg, var(--surface), var(--surface-elevated));
       border: 1px solid var(--border);
@@ -96,10 +93,7 @@
       z-index: 1;
     }
     
-    .request-title-box {
-      flex: 1;
-      min-width: 200px;
-    }
+    .request-title-box { flex: 1; min-width: 200px; }
     
     .request-number {
       font-variant-numeric: tabular-nums;
@@ -119,8 +113,6 @@
       word-break: break-word;
     }
     
-    /* ═══ STATUS BADGE ═══ */
-    
     .request-status-badge {
       display: inline-flex;
       align-items: center;
@@ -133,34 +125,13 @@
       line-height: 1.4;
     }
     
-    .request-status-badge.submitted {
-      background: var(--info-soft);
-      color: var(--info);
-    }
-    .request-status-badge.documents_review {
-      background: var(--warning-soft);
-      color: var(--warning);
-    }
-    .request-status-badge.site_visit {
-      background: var(--primary-soft);
-      color: var(--primary);
-    }
-    .request-status-badge.committee_review {
-      background: var(--info-soft);
-      color: var(--info);
-    }
-    .request-status-badge.final_approval {
-      background: var(--success-soft);
-      color: var(--success);
-    }
-    .request-status-badge.approved {
-      background: var(--success-soft);
-      color: var(--success);
-    }
-    .request-status-badge.rejected {
-      background: var(--error-soft);
-      color: var(--error);
-    }
+    .request-status-badge.submitted        { background: var(--info-soft);    color: var(--info); }
+    .request-status-badge.documents_review { background: var(--warning-soft); color: var(--warning); }
+    .request-status-badge.site_visit       { background: var(--primary-soft); color: var(--primary); }
+    .request-status-badge.committee_review { background: var(--info-soft);    color: var(--info); }
+    .request-status-badge.final_approval   { background: var(--success-soft); color: var(--success); }
+    .request-status-badge.approved         { background: var(--success-soft); color: var(--success); }
+    .request-status-badge.rejected         { background: var(--error-soft);   color: var(--error); }
     
     .request-status-dot {
       width: 8px;
@@ -173,10 +144,8 @@
     
     @keyframes statusPulse {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
+      50%      { opacity: 0.5; }
     }
-    
-    /* ═══ META GRID ═══ */
     
     .request-meta-grid {
       display: grid;
@@ -215,11 +184,7 @@
       font-size: var(--fs-sm, 13px);
     }
     
-    .request-meta-value.warning {
-      color: var(--warning);
-    }
-    
-    /* ═══ SLA BADGE ═══ */
+    .request-meta-value.warning { color: var(--warning); }
     
     .request-sla-badge {
       display: inline-flex;
@@ -233,23 +198,11 @@
       line-height: 1.4;
     }
     
-    .request-sla-badge.on-time {
-      background: var(--success-soft);
-      color: var(--success);
-    }
-    
-    .request-sla-badge.warning {
-      background: var(--warning-soft);
-      color: var(--warning);
-    }
-    
-    .request-sla-badge.overdue {
-      background: var(--error-soft);
-      color: var(--error);
-    }
+    .request-sla-badge.on-time { background: var(--success-soft); color: var(--success); }
+    .request-sla-badge.warning { background: var(--warning-soft); color: var(--warning); }
+    .request-sla-badge.overdue { background: var(--error-soft);   color: var(--error); }
     
     /* ═══ TIMELINE ═══ */
-    
     .timeline-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -268,11 +221,7 @@
       gap: 10px;
     }
     
-    .timeline-title svg {
-      width: 20px;
-      height: 20px;
-      color: var(--primary);
-    }
+    .timeline-title svg { width: 20px; height: 20px; color: var(--primary); }
     
     .timeline {
       position: relative;
@@ -294,9 +243,7 @@
       padding-bottom: 32px;
     }
     
-    .timeline-item:last-child {
-      padding-bottom: 0;
-    }
+    .timeline-item:last-child { padding-bottom: 0; }
     
     .timeline-item::before {
       content: "";
@@ -330,7 +277,7 @@
     
     @keyframes timelinePulse {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.2); }
+      50%      { transform: scale(1.2); }
     }
     
     .timeline-header {
@@ -349,8 +296,8 @@
     }
     
     .timeline-item.completed .timeline-stage { color: var(--success); }
-    .timeline-item.current .timeline-stage { color: var(--primary); }
-    .timeline-item.rejected .timeline-stage { color: var(--error); }
+    .timeline-item.current   .timeline-stage { color: var(--primary); }
+    .timeline-item.rejected  .timeline-stage { color: var(--error); }
     
     .timeline-date {
       font-size: 11px;
@@ -383,7 +330,6 @@
     }
     
     /* ═══ INFO CARDS ═══ */
-    
     .info-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
@@ -419,10 +365,7 @@
       flex-shrink: 0;
     }
     
-    .info-card-icon svg {
-      width: 16px;
-      height: 16px;
-    }
+    .info-card-icon svg { width: 16px; height: 16px; }
     
     .info-card-title {
       font-size: var(--fs-sm, 13px);
@@ -445,10 +388,7 @@
       font-size: 12px;
     }
     
-    .info-item-label {
-      color: var(--text-muted);
-      flex-shrink: 0;
-    }
+    .info-item-label { color: var(--text-muted); flex-shrink: 0; }
     
     .info-item-value {
       color: var(--text);
@@ -464,7 +404,6 @@
     }
     
     /* ═══ DOCUMENTS ═══ */
-    
     .documents-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
@@ -493,15 +432,9 @@
       flex-shrink: 0;
     }
     
-    .document-icon svg {
-      width: 16px;
-      height: 16px;
-    }
+    .document-icon svg { width: 16px; height: 16px; }
     
-    .document-info {
-      flex: 1;
-      min-width: 0;
-    }
+    .document-info { flex: 1; min-width: 0; }
     
     .document-name {
       font-size: 12px;
@@ -511,18 +444,9 @@
       word-break: break-word;
     }
     
-    .document-status {
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-    
-    .document-status.uploaded {
-      color: var(--success);
-    }
-    
-    .document-status.missing {
-      color: var(--error);
-    }
+    .document-status { font-size: 10px; color: var(--text-muted); }
+    .document-status.uploaded { color: var(--success); }
+    .document-status.missing  { color: var(--error); }
     
     .document-action {
       width: 28px;
@@ -545,13 +469,9 @@
       background: var(--primary-soft);
     }
     
-    .document-action svg {
-      width: 12px;
-      height: 12px;
-    }
+    .document-action svg { width: 12px; height: 12px; }
     
-    /* ═══ APPROVED / REJECTED BANNERS ═══ */
-    
+    /* ═══ BANNERS ═══ */
     .approved-banner,
     .rejected-banner {
       padding: clamp(18px, 3vw, 24px);
@@ -587,25 +507,14 @@
       flex-shrink: 0;
     }
     
-    .approved-banner-icon {
-      background: var(--success);
-    }
-    
-    .rejected-banner-icon {
-      background: var(--error);
-    }
+    .approved-banner-icon { background: var(--success); }
+    .rejected-banner-icon { background: var(--error); }
     
     .approved-banner-icon svg,
-    .rejected-banner-icon svg {
-      width: 28px;
-      height: 28px;
-    }
+    .rejected-banner-icon svg { width: 28px; height: 28px; }
     
     .approved-banner-content,
-    .rejected-banner-content {
-      flex: 1;
-      min-width: 200px;
-    }
+    .rejected-banner-content { flex: 1; min-width: 200px; }
     
     .approved-banner-title {
       font-size: var(--fs-lg, 18px);
@@ -631,7 +540,6 @@
       margin: 0;
     }
     
-    /* ═══ NOSCRIPT ═══ */
     .noscript-banner {
       padding: 16px 20px;
       background: var(--error-soft, #fef2f2);
@@ -643,41 +551,25 @@
       font-weight: 600;
     }
     
-    /* ═══ RESPONSIVE ═══ */
     @media (max-width: 640px) {
-      .timeline {
-        padding-inline-start: 32px;
-      }
-      
-      .timeline::before {
-        inset-inline-start: 11px;
-      }
-      
+      .timeline { padding-inline-start: 32px; }
+      .timeline::before { inset-inline-start: 11px; }
       .timeline-item::before {
         inset-inline-start: -25px;
         width: 14px;
         height: 14px;
       }
-      
       .request-header-top {
         flex-direction: column;
         align-items: stretch;
       }
-      
-      .request-status-badge {
-        align-self: flex-start;
-      }
-      
-      .info-grid {
-        grid-template-columns: 1fr;
-      }
+      .request-status-badge { align-self: flex-start; }
+      .info-grid { grid-template-columns: 1fr; }
     }
     
     @media (prefers-reduced-motion: reduce) {
       .request-status-dot,
-      .timeline-item.current::before {
-        animation: none !important;
-      }
+      .timeline-item.current::before { animation: none !important; }
     }
     
     @media print {
@@ -685,9 +577,7 @@
       .page-search-card,
       .page-main-inner > .page-loading,
       #headerContainer,
-      .theme-fab-wrap {
-        display: none !important;
-      }
+      .theme-fab-wrap { display: none !important; }
       
       .request-header-card,
       .timeline-card,
@@ -698,9 +588,7 @@
         page-break-inside: avoid;
       }
       
-      .request-header-card::before {
-        display: none !important;
-      }
+      .request-header-card::before { display: none !important; }
     }
   </style>
 </head>
@@ -716,7 +604,6 @@
 
     <div id="headerContainer"></div>
 
-    <!-- ═══ HERO ═══ -->
     <section class="page-hero">
       <div class="page-hero-inner">
         <div class="page-hero-badge" data-dynamic="track_badge">متابعة الطلب</div>
@@ -729,13 +616,11 @@
       </div>
     </section>
 
-    <!-- ═══ MAIN ═══ -->
     <main class="page-main">
       <div class="page-main-inner">
 
-        <!-- SEARCH -->
         <div class="page-search-card" id="searchCard">
-          <div class="page-search-label" data-dynamic="track_search_label">رقم طلب الاعتماد</div>
+          <div class="page-search-label">رقم طلب الاعتماد</div>
 
           <form class="page-search-form" id="trackForm" onsubmit="return false;">
             <input
@@ -743,7 +628,6 @@
               class="page-search-input"
               id="requestNumberInput"
               placeholder="REQ-2026-XXXX"
-              data-dynamic-placeholder="accreditation.request_code_pattern"
               autocomplete="off"
               autocapitalize="characters"
               autocorrect="off"
@@ -754,24 +638,23 @@
               aria-label="رقم طلب الاعتماد"
               required
             >
-            <button type="submit" class="page-search-btn" id="trackBtn"
-                    data-dynamic="track_btn">متابعة</button>
+            <button type="submit" class="page-search-btn" id="trackBtn">متابعة</button>
           </form>
 
-          <div class="page-search-hint" data-dynamic="track_hint">
+          <div class="page-search-hint">
             <span data-icon="info"></span>
             <span>الرقم يبدأ بـ REQ- ويظهر بعد تقديم طلب الاعتماد</span>
           </div>
         </div>
 
-        <!-- LOADING -->
-        <div class="page-loading" id="trackLoader" role="status" aria-live="polite" aria-busy="true">
+        <!-- ⬇️ hidden -->
+        <div class="page-loading" id="trackLoader" role="status" aria-live="polite" aria-busy="true" hidden>
           <div class="page-loading-spinner" aria-hidden="true"></div>
-          <div class="page-loading-text" data-label="track.loading">جاري البحث عن الطلب...</div>
+          <div class="page-loading-text">جاري البحث عن الطلب...</div>
         </div>
 
-        <!-- ERROR -->
-        <div class="page-error" id="trackError" role="alert" aria-live="assertive">
+        <!-- ⬇️ hidden -->
+        <div class="page-error" id="trackError" role="alert" aria-live="assertive" hidden>
           <div class="page-error-icon" aria-hidden="true">
             <span data-icon="x-circle"></span>
           </div>
@@ -781,13 +664,12 @@
           </p>
         </div>
 
-        <!-- RESULT -->
-        <div id="trackResult" role="region" aria-live="polite" aria-label="نتيجة متابعة الطلب"></div>
+        <!-- ⬇️ hidden -->
+        <div id="trackResult" role="region" aria-live="polite" aria-label="نتيجة متابعة الطلب" hidden></div>
 
       </div>
     </main>
 
-    <!-- ═══ FOOTER ═══ -->
     <footer class="home-footer">
       <div class="home-footer-inner">
         <div class="home-footer-bottom" style="padding-top: 24px; border-top: none;">
@@ -802,8 +684,7 @@
 
   </div>
 
-  <!-- ═══ SCRIPTS (Body end) ═══ -->
-
+  <!-- ═══ SCRIPTS ═══ -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/utils.js"></script>
@@ -817,6 +698,9 @@
   <script src="assets/js/ui/modal.js"></script>
   <script src="assets/js/ui/toast.js"></script>
   <script src="assets/js/ui/dropdown.js"></script>
+
+  <!-- Global background -->
+  <script src="assets/js/background.js"></script>
 
   <script src="assets/js/pages/track.js"></script>
 
