@@ -1,11 +1,13 @@
 /* ============================================================
-   SETTINGS.JS — Admin settings page
+   SETTINGS.JS — Admin settings (full)
    ------------------------------------------------------------
-   - Loads all settings from app_settings table
-   - Uses KEY_MAP to handle legacy/variant HTML data-setting keys
-   - Auto-tracks dirty state + injects save buttons
-   - Saves via upsert (key conflict)
-   - Toast feedback + settings:changed event
+   - Loads/saves app_settings
+   - Theme grid (visual cards from ITWSTheme.getAll())
+   - Logo upload (file → base64) + preview
+   - President photo upload
+   - Splash duration slider
+   - Per-key dirty tracking
+   - Toast feedback
    ============================================================ */
 (function () {
   'use strict';
@@ -19,55 +21,51 @@
      STATE
      ============================================================ */
   var state = {
-    db: {},        // raw loaded values by DB key
-    dirty: {},     // { dbKey: true }
+    db: {},        // { key: value }
+    dirty: {},     // { key: true }
     saving: false,
   };
 
   /* ============================================================
      KEY MAP — HTML data-setting → DB key
-     (handles legacy/variant naming between pages)
      ============================================================ */
   var KEY_MAP = {
-    // General → normalized
     'site_name':                     'app_identity.union_name',
     'site_name_en':                  'app_identity.union_name_en',
     'site_maintenance':              'general.maintenance_mode',
 
-    // Appearance
     'theme.default':                 'themes.default',
     'background_effects_enabled':    'background.effects_enabled',
     'features.customCursor':         'background.cursor_enabled',
     'splash_animation':              'index_animation',
     'splash_duration':               'index_duration',
 
-    // Certificates
     'certificate.prefix':            'certificates.code_prefix',
     'certificate.yearMode':          'certificates.year_digits',
     'accreditation.verify_base_url': 'certificates.verify_base_url',
     'certificate.show_qr':           'certificates.qr_enabled',
 
-    // Accreditation
     'accreditation.auto_approve':    'academies.auto_approve',
-
-    // Advanced
-    'maintenance.enabled':           'general.maintenance_mode',
-    'maintenance.message':           'general.maintenance_message',
-    'redirect.admin_to':             'behavior.redirect_admin_to',
-    'redirect.user_to':              'behavior.redirect_user_to',
-    'footer.text':                   'footer.copyright_text',
-
-    // Analytics
     'analytics.enabled':             'analytics.tracking_enabled',
   };
 
   /* ============================================================
-     VALUE MAP — HTML value ↔ DB value transforms
+     VALUE MAP — HTML value ↔ DB value
      ============================================================ */
   var VALUE_MAP = {
     'certificate.yearMode': {
       toHtml: function (v) { return String(v) === '4' ? '4-digit' : '2-digit'; },
       toDb:   function (v) { return String(v) === '4-digit' ? 4 : 2; },
+    },
+    'splash_duration': {
+      toHtml: function (v) {
+        var n = Number(v);
+        return Number.isFinite(n) && n > 0 ? String(n) : '1.4';
+      },
+      toDb: function (v) {
+        var n = Number(v);
+        return Number.isFinite(n) && n > 0 ? n : 1.4;
+      },
     },
   };
 
@@ -77,17 +75,27 @@
 
   function toDisplay(htmlKey, dbValue) {
     var vm = VALUE_MAP[htmlKey];
-    return vm ? vm.toHtml(dbValue) : dbValue;
+    if (vm) return vm.toHtml(dbValue);
+    // splash duration: DB stores seconds, HTML expects seconds
+    if (htmlKey === 'splash_duration') {
+      var n = Number(dbValue);
+      return Number.isFinite(n) ? n : 1.4;
+    }
+    return dbValue;
   }
 
   function toDbValue(htmlKey, htmlValue, el) {
     var vm = VALUE_MAP[htmlKey];
     if (vm) return vm.toDb(htmlValue);
 
-    // Auto-coerce number inputs
-    if (el && el.type === 'number' && htmlValue !== '' && htmlValue !== null && htmlValue !== undefined) {
+    if (htmlKey === 'splash_duration') {
       var n = Number(htmlValue);
-      if (!isNaN(n)) return n;
+      return Number.isFinite(n) ? n : 1.4;
+    }
+
+    if (el && el.type === 'number' && htmlValue !== '' && htmlValue !== null && htmlValue !== undefined) {
+      var num = Number(htmlValue);
+      if (!isNaN(num)) return num;
     }
 
     return htmlValue;
@@ -96,38 +104,179 @@
   /* ============================================================
      TOAST
      ============================================================ */
-  function injectToastCSS() {
-    if (document.getElementById('settingsToastStyle')) return;
-    var style = document.createElement('style');
-    style.id = 'settingsToastStyle';
-    style.textContent =
-      '.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);' +
-      'background:var(--surface,#111827);border:1px solid var(--border,rgba(255,255,255,.1));' +
-      'border-radius:12px;padding:14px 20px;box-shadow:0 8px 24px rgba(0,0,0,.4);' +
-      'z-index:9999;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;' +
-      'opacity:0;transition:all .3s;max-width:90vw;color:var(--text,#fff);font-family:inherit;}' +
-      '.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}' +
-      '.toast.success{border-color:var(--success,#10B981);color:var(--success,#10B981);}' +
-      '.toast.error{border-color:var(--error,#EF4444);color:var(--error,#EF4444);}' +
-      '.toast.info{border-color:var(--info,#3B82F6);color:var(--info,#3B82F6);}';
-    document.head.appendChild(style);
-  }
-
   function toast(msg, type) {
-    injectToastCSS();
-    var el = document.getElementById('settingsToast');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'settingsToast';
-      el.className = 'toast';
-      document.body.appendChild(el);
-    }
+    var el = document.getElementById('toast');
+    if (!el) return;
     el.textContent = msg;
     el.className = 'toast show ' + (type || '');
     clearTimeout(el._t);
     el._t = setTimeout(function () {
       el.className = 'toast ' + (type || '');
-    }, 3000);
+    }, 3200);
+  }
+
+  /* ============================================================
+     TABS
+     ============================================================ */
+  function initTabs() {
+    $$('.settings-nav-item').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var section = btn.getAttribute('data-section');
+        if (!section) return;
+
+        $$('.settings-nav-item').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        $$('.settings-section').forEach(function (s) {
+          s.classList.toggle('active', s.getAttribute('data-section') === section);
+        });
+      });
+    });
+  }
+
+  /* ============================================================
+     THEME GRID
+     ============================================================ */
+  function renderThemeGrid() {
+    var grid = document.getElementById('themeGrid');
+    if (!grid) return;
+
+    var themes = (window.ITWSTheme && typeof window.ITWSTheme.getAll === 'function')
+      ? window.ITWSTheme.getAll()
+      : [];
+
+    if (!themes || themes.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1;padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">لا توجد ثيمات متاحة</div>';
+      return;
+    }
+
+    var currentDefault = state.db['themes.default'] || state.db['theme.default'] || '';
+
+    grid.innerHTML = themes.map(function (t) {
+      var active = t.id === currentDefault ? ' active' : '';
+      var swatch = (t.accent && t.accent2)
+        ? '<span style="background:linear-gradient(135deg,' + t.accent + ',' + t.accent2 + ');"></span>'
+        : '<span style="background:var(--primary);"></span>';
+      var bg = t.bg || '#0A0E14';
+      var surface = t.surface || '#111827';
+
+      return (
+        '<button type="button" class="theme-card' + active + '" data-theme-id="' + t.id + '">' +
+          '<div class="theme-swatch" style="background:' + bg + ';position:relative;">' +
+            '<div class="theme-swatch-inner">' +
+              '<span style="background:' + surface + ';"></span>' +
+              '<span style="background:' + bg + ';"></span>' +
+              '<span style="background:linear-gradient(135deg,' + (t.accent || '#CE1126') + ',' + (t.accent2 || '#E63946') + ');"></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="theme-name">' + (t.name_ar || t.name || t.id) + '</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    grid.querySelectorAll('.theme-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        var id = card.getAttribute('data-theme-id');
+        var hidden = document.getElementById('setTheme');
+        if (hidden) {
+          hidden.value = id;
+          markDirty('themes.default');
+        }
+        grid.querySelectorAll('.theme-card').forEach(function (c) {
+          c.classList.toggle('active', c === card);
+        });
+      });
+    });
+  }
+
+  /* ============================================================
+     SPLASH SLIDER
+     ============================================================ */
+  function initSplashSlider() {
+    var slider = document.getElementById('setSplashDur');
+    var display = document.getElementById('splashDurValue');
+    if (!slider || !display) return;
+
+    function updateDisplay() {
+      var v = Number(slider.value);
+      display.textContent = isFinite(v) ? v.toFixed(1) : '1.4';
+    }
+
+    slider.addEventListener('input', function () {
+      updateDisplay();
+      markDirty(dbKey('splash_duration'));
+    });
+
+    updateDisplay();
+  }
+
+  /* ============================================================
+     FILE UPLOAD HELPER
+     ============================================================ */
+  function setupFileUpload(cfg) {
+    var fileInput   = document.getElementById(cfg.fileInputId);
+    var uploadBtn   = document.getElementById(cfg.uploadBtnId);
+    var clearBtn    = document.getElementById(cfg.clearBtnId);
+    var previewBox  = document.getElementById(cfg.previewBoxId);
+    var hiddenInput = document.getElementById(cfg.hiddenInputId);
+    var maxSize     = cfg.maxSize || (2 * 1024 * 1024); // 2MB
+
+    if (!fileInput || !uploadBtn || !previewBox || !hiddenInput) return;
+
+    function setPreview(dataUrl) {
+      previewBox.innerHTML = '';
+      if (dataUrl) {
+        var img = document.createElement('img');
+        img.src = dataUrl;
+        img.alt = cfg.altText || 'Preview';
+        img.onerror = function () {
+          previewBox.innerHTML = '<span class="logo-preview-placeholder">' + (cfg.fallbackText || 'ن') + '</span>';
+        };
+        previewBox.appendChild(img);
+      } else {
+        previewBox.innerHTML = '<span class="logo-preview-placeholder">' + (cfg.fallbackText || 'ن') + '</span>';
+      }
+    }
+
+    uploadBtn.addEventListener('click', function () {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+
+      if (file.size > maxSize) {
+        toast('الملف كبير جداً — الحد الأقصى ' + Math.round(maxSize / 1024 / 1024) + 'MB', 'error');
+        fileInput.value = '';
+        return;
+      }
+
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var dataUrl = e.target.result;
+        hiddenInput.value = dataUrl;
+        setPreview(dataUrl);
+        markDirty(cfg.dbKey);
+        toast('تم رفع الصورة — لا تنس الحفظ', 'info');
+      };
+      reader.onerror = function () {
+        toast('تعذر قراءة الملف', 'error');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        hiddenInput.value = '';
+        fileInput.value = '';
+        setPreview('');
+        markDirty(cfg.dbKey);
+      });
+    }
+
+    // Expose preview setter
+    cfg._setPreview = setPreview;
   }
 
   /* ============================================================
@@ -143,7 +292,7 @@
     return sb.from('app_settings').select('key, value').then(function (res) {
       if (res.error) {
         console.error('[settings] load error:', res.error);
-        toast('تعذر تحميل الإعدادات: ' + res.error.message, 'error');
+        toast('تعذر تحميل الإعدادات', 'error');
         return;
       }
 
@@ -162,19 +311,72 @@
 
         if (el.type === 'checkbox') {
           el.checked = (display === true || display === 'true' || display === 1 || display === '1');
-        } else {
+        } else if (el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
           el.value = (display === undefined || display === null) ? '' : String(display);
         }
 
-        // Bind change events (once)
+        // Bind change events
         if (!el._bound) {
           el._bound = true;
-          el.addEventListener('input',  function () { markDirty(key); });
+          el.addEventListener('input', function () { markDirty(key); });
           el.addEventListener('change', function () { markDirty(key); });
         }
       });
 
-      updateSaveButtons();
+      // Setup file uploads with existing values
+      setupFileUpload({
+        fileInputId:   'logoFileInput',
+        uploadBtnId:   'logoUploadBtn',
+        clearBtnId:    'logoClearBtn',
+        previewBoxId:  'logoPreviewBox',
+        hiddenInputId: 'setLogo',
+        dbKey:         'app_identity.logo_url',
+        altText:       'Logo',
+        fallbackText:  'ن',
+        maxSize:       2 * 1024 * 1024,
+      });
+      setupFileUpload({
+        fileInputId:   'presPhotoFileInput',
+        uploadBtnId:   'presPhotoUploadBtn',
+        clearBtnId:    'presPhotoClearBtn',
+        previewBoxId:  'presPhotoPreviewBox',
+        hiddenInputId: 'setPresPhoto',
+        dbKey:         'app_identity.president_photo_url',
+        altText:       'President',
+        fallbackText:  '؟',
+        maxSize:       2 * 1024 * 1024,
+      });
+
+      // Pre-fill previews from existing DB values
+      var logoVal = map['app_identity.logo_url'] || '';
+      if (logoVal) {
+        var logoPreview = document.getElementById('logoPreviewBox');
+        if (logoPreview) {
+          logoPreview.innerHTML = '<img src="' + logoVal.replace(/"/g, '&quot;') + '" alt="Logo">';
+        }
+        var setLogo = document.getElementById('setLogo');
+        if (setLogo) setLogo.value = logoVal;
+      }
+
+      var presVal = map['app_identity.president_photo_url'] || '';
+      if (presVal) {
+        var presPreview = document.getElementById('presPhotoPreviewBox');
+        if (presPreview) {
+          presPreview.innerHTML = '<img src="' + presVal.replace(/"/g, '&quot;') + '" alt="President">';
+        }
+        var setPresPhoto = document.getElementById('setPresPhoto');
+        if (setPresPhoto) setPresPhoto.value = presVal;
+      }
+
+      // Render theme grid
+      renderThemeGrid();
+      var setTheme = document.getElementById('setTheme');
+      if (setTheme) setTheme.value = map['themes.default'] || map['theme.default'] || '';
+
+      // Init splash slider
+      initSplashSlider();
+
+      updateSaveBar();
     }).catch(function (e) {
       console.error('[settings] load failed:', e);
       toast('تعذر تحميل الإعدادات', 'error');
@@ -186,20 +388,34 @@
      ============================================================ */
   function markDirty(key) {
     state.dirty[key] = true;
-    updateSaveButtons();
+    updateSaveBar();
   }
 
-  function updateSaveButtons() {
-    var dirtyCount = Object.keys(state.dirty).length;
-    $$('[data-save]').forEach(function (b) {
-      if (state.saving) {
-        b.disabled = true;
-        b.textContent = 'جاري الحفظ...';
-      } else {
-        b.disabled = dirtyCount === 0;
-        b.textContent = dirtyCount > 0 ? ('حفظ التغييرات (' + dirtyCount + ')') : 'حفظ التغييرات';
-      }
-    });
+  function updateSaveBar() {
+    var btn = document.getElementById('saveAllBtn');
+    var info = document.getElementById('saveInfo');
+    if (!btn || !info) return;
+
+    var count = Object.keys(state.dirty).length;
+
+    if (state.saving) {
+      btn.disabled = true;
+      btn.textContent = 'جاري الحفظ...';
+      info.textContent = 'يتم الحفظ...';
+      info.classList.remove('dirty');
+      return;
+    }
+
+    btn.disabled = count === 0;
+    btn.textContent = count > 0 ? ('حفظ التغييرات (' + count + ')') : 'حفظ التغييرات';
+
+    if (count === 0) {
+      info.textContent = 'لا توجد تغييرات';
+      info.classList.remove('dirty');
+    } else {
+      info.textContent = count + ' حقل معدّل';
+      info.classList.add('dirty');
+    }
   }
 
   /* ============================================================
@@ -228,7 +444,7 @@
     }
 
     state.saving = true;
-    updateSaveButtons();
+    updateSaveBar();
 
     sb.from('app_settings')
       .upsert(toSave, { onConflict: 'key' })
@@ -237,17 +453,15 @@
         if (res.error) {
           console.error('[settings] save error:', res.error);
           toast('تعذر الحفظ: ' + res.error.message, 'error');
-          updateSaveButtons();
+          updateSaveBar();
           return;
         }
 
-        // Update local cache
         toSave.forEach(function (r) { state.db[r.key] = r.value; });
         state.dirty = {};
-        updateSaveButtons();
+        updateSaveBar();
         toast('تم الحفظ بنجاح — التغييرات فعّالة فوراً', 'success');
 
-        // Notify AppSettings + listeners
         try {
           if (window.AppSettings) {
             if (typeof window.AppSettings.reload === 'function') window.AppSettings.reload();
@@ -266,59 +480,8 @@
         state.saving = false;
         console.error('[settings] save failed:', e);
         toast('تعذر الحفظ', 'error');
-        updateSaveButtons();
+        updateSaveBar();
       });
-  }
-
-  /* ============================================================
-     TABS
-     ============================================================ */
-  function initTabs() {
-    $$('.settings-nav-item').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var section = btn.getAttribute('data-section');
-        if (!section) return;
-
-        $$('.settings-nav-item').forEach(function (b) {
-          b.classList.toggle('active', b === btn);
-        });
-        $$('.settings-section').forEach(function (s) {
-          s.classList.toggle('active', s.getAttribute('data-section') === section);
-        });
-      });
-    });
-  }
-
-  /* ============================================================
-     SAVE BUTTON — inject once at end of settings-panel
-     ============================================================ */
-  function injectSaveButton() {
-    if ($('[data-save]')) return;
-
-    var panel = $('.settings-panel');
-    if (!panel) return;
-
-    var bar = document.createElement('div');
-    bar.style.cssText =
-      'padding:20px 0 0;margin-top:20px;' +
-      'border-top:1px solid var(--border,rgba(255,255,255,.1));' +
-      'display:flex;justify-content:flex-end;align-items:center;gap:10px;';
-
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn btn-primary';
-    btn.setAttribute('data-save', '');
-    btn.disabled = true;
-    btn.textContent = 'حفظ التغييرات';
-    btn.style.cssText =
-      'min-width:180px;padding:12px 24px;border-radius:10px;' +
-      'background:var(--primary,#CE1126);color:var(--primary-text,#fff);' +
-      'border:none;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;' +
-      'transition:all .15s;';
-    btn.addEventListener('click', saveAll);
-
-    bar.appendChild(btn);
-    panel.appendChild(bar);
   }
 
   /* ============================================================
@@ -337,11 +500,21 @@
   }
 
   /* ============================================================
+     SAVE BUTTON BIND
+     ============================================================ */
+  function bindSaveBtn() {
+    var btn = document.getElementById('saveAllBtn');
+    if (btn && !btn._bound) {
+      btn._bound = true;
+      btn.addEventListener('click', saveAll);
+    }
+  }
+
+  /* ============================================================
      INIT
      ============================================================ */
   function init() {
     if (!sb) {
-      // Retry for a bit — Supabase client may still be loading
       var tries = 0;
       var timer = setInterval(function () {
         tries++;
@@ -354,14 +527,13 @@
       }, 100);
       return;
     }
-
     realInit();
   }
 
   function realInit() {
     initTabs();
     initSidebarToggle();
-    injectSaveButton();
+    bindSaveBtn();
     loadSettings();
   }
 
