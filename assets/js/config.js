@@ -10,20 +10,28 @@
   'use strict';
 
   /* ============================================================
-     ⚠️ EDIT THESE VALUES FOR YOUR PROJECT
+     ⚠️ EDIT THESE TWO VALUES ONLY
      ============================================================ */
 
-  // Supabase credentials — from your project settings
-  // → Supabase Dashboard → Settings → API → Project URL / anon key
-  var SUPABASE_URL      = 'https://YOUR_PROJECT_REF.supabase.co';
-  var SUPABASE_ANON_KEY = 'YOUR_ANON_KEY_HERE';
+  // ⬇️ 1) Supabase Project URL
+  //    Supabase Dashboard → Settings → API → Project URL
+  //    Example: 'https://abcdefghijklmn.supabase.co'
+  var SUPABASE_URL      = 'https://hfupkxbajpnaillsqayc.supabase.co';
 
-  // Base path (empty string if deployed at root)
-  // Example: if hosted at https://example.com/itws-app/ → BASE_PATH = '/itws-app/'
+  // ⬇️ 2) Supabase anon/public key (NOT service_role!)
+  //    Supabase Dashboard → Settings → API → Project API keys → anon public
+  //    Starts with 'eyJ...' — long string
+  var SUPABASE_ANON_KEY = 'sb_publishable__9lVaIyTxYzyykQ_AY_u9w_On795zBK';
+
+  /* ============================================================
+     Base path — leave empty if deployed at root
+     Example: if hosted at https://example.com/itws-app/
+              → BASE_PATH = '/itws-app/'
+     ============================================================ */
   var BASE_PATH = '';
 
   /* ============================================================
-     DO NOT EDIT BELOW (unless you know what you're doing)
+     DO NOT EDIT BELOW
      ============================================================ */
 
   var CONFIG = {
@@ -78,7 +86,7 @@
      Expose
      ============================================================ */
   window.ITWS_CONFIG = CONFIG;
-  window.APP_CONFIG  = CONFIG; // alias for older code
+  window.APP_CONFIG  = CONFIG;
 
   /* ============================================================
      resolveUrl(path)
