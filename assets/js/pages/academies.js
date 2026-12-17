@@ -1,90 +1,62 @@
 /* ============================================================
-   ITWS Platform — Academies Directory Page Logic V2
-   File: assets/js/pages/academies.js
-   Description: Fetch + filter + search + sort + paginate academies
-
-   Load order: AFTER all core modules + AFTER academies.html markup
-
-   Features:
-   - Fetches approved academies from Supabase
-   - Joins academy_categories + governorates
-   - Populates category & governorate filters dynamically
-   - Debounced search (350ms)
-   - Sort: latest / rating / name
-   - Client-side pagination (pageSize from settings)
-   - Active filter chips (removable)
-   - Clear all filters button
-   - URL state sync (?q= &category= &gov= &sort= &page=)
-   - Realtime updates (new/updated/deleted academies)
-   - Loading / error / empty states
-   - All strings from Labels.t() with fallbacks
-   - Uses SVG icons via Icons.get()
-   - RTL aware, R13 responsive
-   - No emoji
-
-   Rules:
-   - No emoji
-   - ES5-style IIFE
-   - window.sb only
-   - Never exposes national_id or sensitive data
-   - Resets page to 1 when filters change
+   ACADEMIES.JS — Directory page logic
+   ------------------------------------------------------------
+   - Loads academies from Supabase (defensive against schema)
+   - Client-side filtering: search / category / governorate / sort
+   - Client-side pagination (12 per page)
+   - URL sync: ?q=&category=&gov=&sort=&page=
+   - Fallbacks for [data-icon] [data-dynamic] [data-home]
+   - Reacts to AppSettings changes
    ============================================================ */
-
 (function () {
   'use strict';
 
-  if (window.AcademiesPage && window.AcademiesPage._initialized) {
-    return;
-  }
+  const supabase =
+    window.SupabaseClient ||
+    window.supabaseClient ||
+    window.supabase ||
+    window.sb;
+
+  const $ = (id) => document.getElementById(id);
+  const PAGE_SIZE = 12;
 
   /* ============================================================
-     1. HELPERS
+     STATE
      ============================================================ */
+  const state = {
+    search: '',
+    category: '',
+    governorate: '',
+    sort: 'latest',
+    page: 1,
+    loading: true,
+    all: [],
+    filtered: [],
+  };
 
-  function log(level, msg, data) {
-    var cfg = window.ITWS_CONFIG || {};
-    if (level === 'error' || (cfg.DEBUG && level === 'debug')) {
-      try {
-        var args = ['[AcademiesPage]', msg];
-        if (data !== undefined) args.push(data);
-        if (level === 'error') console.error.apply(console, args);
-        else console.log.apply(console, args);
-      } catch (e) {}
-    }
-  }
+  /* ============================================================
+     ELEMENTS
+     ============================================================ */
+  const els = {
+    grid: $('academiesGrid'),
+    loader: $('academiesLoader'),
+    error: $('academiesError'),
+    empty: $('academiesEmpty'),
+    pagination: $('academiesPagination'),
+    searchInput: $('academiesSearchInput'),
+    filterCategory: $('filterCategory'),
+    filterGovernorate: $('filterGovernorate'),
+    filterSort: $('filterSort'),
+    clearBtn: $('clearFiltersBtn'),
+    activeFilters: $('academiesActiveFilters'),
+    filtersCount: $('academiesFiltersCount'),
+    retryBtn: $('retryBtn'),
+    errorText: $('errorText'),
+  };
 
-  function getSb() {
-    return window.sb || window.supabaseClient || window.ITWS_SUPABASE || null;
-  }
-
-  function getLabel(key, fallback) {
-    try {
-      if (window.Labels && typeof window.Labels.t === 'function') {
-        var v = window.Labels.t(key);
-        if (v && v !== key) return v;
-      }
-    } catch (e) {}
-    return fallback;
-  }
-
-  function getSetting(path, fallback) {
-    try {
-      if (window.AppSettings && typeof window.AppSettings.get === 'function') {
-        var v = window.AppSettings.get(path);
-        return (v === undefined || v === null) ? fallback : v;
-      }
-    } catch (e) {}
-    return fallback;
-  }
-
-  function resolve(path) {
-    if (!path) return '#';
-    if (window.resolveUrl) return window.resolveUrl(path);
-    var base = (window.ITWS_CONFIG && window.ITWS_CONFIG.BASE_PATH) || '/';
-    if (base.charAt(base.length - 1) !== '/') base += '/';
-    return base + String(path).replace(/^\.?\//, '');
-  }
-
+  /* ============================================================
+     HELPERS
+     ============================================================ */
   function escapeHtml(s) {
     if (s == null) return '';
     return String(s)
@@ -92,953 +64,598 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
+      .replace(/'/g, '&#39;');
   }
 
-  function icon(name, size) {
-    try {
-      if (window.Icons && typeof window.Icons.get === 'function') {
-        return window.Icons.get(name, { size: size || 16 });
-      }
-    } catch (e) {}
+  function safeUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    const v = url.trim();
+    if (/^(https?:\/\/|\/|\.{0,2}\/)/i.test(v)) return v;
+    if (/^data:image\/(png|jpe?g|webp|svg\+xml|gif);base64,/i.test(v)) return v;
     return '';
   }
 
-  function debounce(fn, wait) {
-    var timer = null;
-    return function () {
-      var ctx = this;
-      var args = arguments;
-      clearTimeout(timer);
-      timer = setTimeout(function () { fn.apply(ctx, args); }, wait || 350);
+  function getSetting(key, fallback) {
+    try {
+      if (window.AppSettings && typeof window.AppSettings.get === 'function') {
+        const v = window.AppSettings.get(key);
+        if (v !== undefined && v !== null && v !== '') return v;
+      }
+    } catch (e) { /* noop */ }
+    return fallback;
+  }
+
+  function debounce(fn, delay) {
+    let t;
+    return function (...args) {
+      clearTimeout(t);
+      t = setTimeout(() => fn.apply(this, args), delay);
     };
   }
 
-  function dispatchEvent(name, detail) {
-    try {
-      window.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
-    } catch (e) {}
+  function num(v) {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
   }
-
-  function showToast(msg, type) {
-    try {
-      if (window.Toast && typeof window.Toast.show === 'function') {
-        window.Toast.show({ type: type || 'info', message: msg });
-      } else if (window.Utils && typeof window.Utils.showToast === 'function') {
-        window.Utils.showToast(msg, type);
-      }
-    } catch (e) {}
-  }
-
-  function $(id) { return document.getElementById(id); }
-
-  function show(el) { if (el) el.classList.add('is-visible'); }
-  function hide(el) { if (el) el.classList.remove('is-visible'); }
-  function showFlex(el) { if (el) el.classList.add('is-visible'); }
 
   /* ============================================================
-     2. STATE
+     INLINE ICONS (fallback if icons.js doesn't run)
      ============================================================ */
-
-  var state = {
-    _initialized: false,
-    loading: false,
-    error: null,
-    academies: [],
-    categories: [],
-    governorates: [],
-    filtered: [],
-    page: 1,
-    pageSize: 12,
-    filters: {
-      search: '',
-      category: '',
-      governorate: '',
-      sort: 'latest'
-    },
-    realtimeUnsub: null
+  const ICONS = {
+    search:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    x:           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    refresh:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',
+    'x-circle':  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    briefcase:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+    plus:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    check:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    'map-pin':   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+    book:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    star:        '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    'star-empty':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
   };
 
-  var DEFAULTS = {
-    pageSize: 12
-  };
-
-  /* ============================================================
-     3. READ URL STATE
-     ============================================================ */
-
-  function readUrlState() {
-    try {
-      var params = new URLSearchParams(window.location.search);
-
-      var q = params.get('q');
-      if (q) state.filters.search = String(q).trim();
-
-      var cat = params.get('category');
-      if (cat) state.filters.category = String(cat).trim();
-
-      var gov = params.get('gov');
-      if (gov) state.filters.governorate = String(gov).trim();
-
-      var sort = params.get('sort');
-      if (sort && ['latest', 'rating', 'name'].indexOf(sort) !== -1) {
-        state.filters.sort = sort;
-      }
-
-      var page = parseInt(params.get('page'), 10);
-      if (isFinite(page) && page > 0) state.page = page;
-    } catch (e) {}
-  }
-
-  /* ============================================================
-     4. WRITE URL STATE
-     ============================================================ */
-
-  function writeUrlState() {
-    try {
-      var url = new URL(window.location.href);
-
-      if (state.filters.search) url.searchParams.set('q', state.filters.search);
-      else url.searchParams.delete('q');
-
-      if (state.filters.category) url.searchParams.set('category', state.filters.category);
-      else url.searchParams.delete('category');
-
-      if (state.filters.governorate) url.searchParams.set('gov', state.filters.governorate);
-      else url.searchParams.delete('gov');
-
-      if (state.filters.sort && state.filters.sort !== 'latest') {
-        url.searchParams.set('sort', state.filters.sort);
-      } else {
-        url.searchParams.delete('sort');
-      }
-
-      if (state.page > 1) url.searchParams.set('page', String(state.page));
-      else url.searchParams.delete('page');
-
-      window.history.replaceState({}, '', url.toString());
-    } catch (e) {}
-  }
-
-  /* ============================================================
-     5. FETCH — ACADEMIES
-     ============================================================ */
-
-  function fetchAcademies() {
-    var sb = getSb();
-    if (!sb) {
-      return Promise.reject(new Error(getLabel('errors.network', 'تعذر الاتصال بالخادم')));
-    }
-
-    return sb.from('academies')
-      .select('id, name, description, logo_url, cover_url, category_id, governorate_id, city, status, is_deleted, rating_avg, rating_count, is_rating_visible, created_at, approved_at')
-      .eq('status', 'approved')
-      .eq('is_deleted', false)
-      .order('created_at', { ascending: false })
-      .then(function (res) {
-        if (res.error) throw new Error(res.error.message);
-        return res.data || [];
-      });
-  }
-
-  function fetchCategories() {
-    var sb = getSb();
-    if (!sb) return Promise.resolve([]);
-
-    return sb.from('academy_categories')
-      .select('id, name_ar')
-      .eq('is_active', true)
-      .order('order_index', { ascending: true })
-      .then(function (res) {
-        if (res.error) return [];
-        return res.data || [];
-      })
-      .catch(function () { return []; });
-  }
-
-  function fetchGovernorates() {
-    var sb = getSb();
-    if (!sb) return Promise.resolve([]);
-
-    return sb.from('governorates')
-      .select('id, name_ar, code')
-      .eq('is_active', true)
-      .order('order_index', { ascending: true })
-      .then(function (res) {
-        if (res.error) return [];
-        return res.data || [];
-      })
-      .catch(function () { return []; });
-  }
-
-  /* ============================================================
-     6. POPULATE FILTERS
-     ============================================================ */
-
-  function populateCategoryFilter() {
-    var select = $('filterCategory');
-    if (!select) return;
-
-    // Keep first option ("كل التصنيفات")
-    var firstOption = select.querySelector('option');
-    select.innerHTML = '';
-
-    if (firstOption) select.appendChild(firstOption);
-    else {
-      var allOpt = document.createElement('option');
-      allOpt.value = '';
-      allOpt.textContent = getLabel('academies.filter.all_categories', 'كل التصنيفات');
-      select.appendChild(allOpt);
-    }
-
-    state.categories.forEach(function (cat) {
-      var opt = document.createElement('option');
-      opt.value = String(cat.id);
-      opt.textContent = cat.name_ar || 'تصنيف';
-      select.appendChild(opt);
+  function fillIcons() {
+    if (window.ITWSIcons && typeof window.ITWSIcons.hydrate === 'function') return;
+    document.querySelectorAll('[data-icon]').forEach((el) => {
+      if (el.innerHTML.trim()) return;
+      const key = el.getAttribute('data-icon');
+      if (ICONS[key]) el.innerHTML = ICONS[key];
     });
-
-    if (state.filters.category) {
-      select.value = String(state.filters.category);
-    }
-  }
-
-  function populateGovernorateFilter() {
-    var select = $('filterGovernorate');
-    if (!select) return;
-
-    var firstOption = select.querySelector('option');
-    select.innerHTML = '';
-
-    if (firstOption) select.appendChild(firstOption);
-    else {
-      var allOpt = document.createElement('option');
-      allOpt.value = '';
-      allOpt.textContent = getLabel('academies.filter.all_governorates', 'كل المحافظات');
-      select.appendChild(allOpt);
-    }
-
-    state.governorates.forEach(function (gov) {
-      var opt = document.createElement('option');
-      opt.value = String(gov.id);
-      opt.textContent = gov.name_ar || 'محافظة';
-      select.appendChild(opt);
-    });
-
-    if (state.filters.governorate) {
-      select.value = String(state.filters.governorate);
-    }
   }
 
   /* ============================================================
-     7. APPLY FILTERS + SORT
+     DATA: defensive field access
      ============================================================ */
-
-  function applyFilters() {
-    var search = (state.filters.search || '').toLowerCase().trim();
-    var catId = state.filters.category ? parseInt(state.filters.category, 10) : null;
-    var govId = state.filters.governorate ? parseInt(state.filters.governorate, 10) : null;
-
-    var result = state.academies.filter(function (a) {
-      // Search
-      if (search) {
-        var haystack = ((a.name || '') + ' ' + (a.description || '') + ' ' + (a.city || '')).toLowerCase();
-        if (haystack.indexOf(search) === -1) return false;
-      }
-
-      // Category
-      if (catId && a.category_id !== catId) return false;
-
-      // Governorate
-      if (govId && a.governorate_id !== govId) return false;
-
+  function isApproved(a) {
+    if (!a) return false;
+    if (a.status === 'approved' || a.status === 'active') return true;
+    if (a.is_verified === true || a.verified === true || a.is_approved === true) return true;
+    if (a.status === undefined && a.is_verified === undefined && a.verified === undefined) {
       return true;
-    });
-
-    // Sort
-    var sort = state.filters.sort || 'latest';
-    if (sort === 'rating') {
-      result.sort(function (a, b) {
-        var ra = Number(a.rating_avg) || 0;
-        var rb = Number(b.rating_avg) || 0;
-        if (rb !== ra) return rb - ra;
-        return (Number(b.rating_count) || 0) - (Number(a.rating_count) || 0);
-      });
-    } else if (sort === 'name') {
-      result.sort(function (a, b) {
-        return String(a.name || '').localeCompare(String(b.name || ''), 'ar');
-      });
-    } else {
-      // latest
-      result.sort(function (a, b) {
-        var da = new Date(a.approved_at || a.created_at || 0).getTime();
-        var db = new Date(b.approved_at || b.created_at || 0).getTime();
-        return db - da;
-      });
     }
+    return false;
+  }
 
-    state.filtered = result;
+  function isVerified(a) {
+    return a.is_verified === true || a.verified === true || a.status === 'approved';
+  }
 
-    // Reset page if out of range
-    var maxPage = Math.max(1, Math.ceil(result.length / state.pageSize));
-    if (state.page > maxPage) state.page = maxPage;
+  function getRating(a) {
+    return num(a.rating_avg ?? a.rating ?? a.average_rating ?? 0);
+  }
+
+  function getRatingCount(a) {
+    return num(a.rating_count ?? a.reviews_count ?? a.total_ratings ?? 0);
+  }
+
+  function getBranchesCount(a) {
+    if (typeof a.branches_count === 'number') return a.branches_count;
+    if (Array.isArray(a.branches)) return a.branches.length;
+    return 0;
+  }
+
+  function getCoursesCount(a) {
+    if (typeof a.courses_count === 'number') return a.courses_count;
+    if (Array.isArray(a.courses)) return a.courses.length;
+    return 0;
+  }
+
+  function getName(a) {
+    return a.name || a.name_ar || a.title || 'أكاديمية';
+  }
+
+  function getCategory(a) {
+    const c = a.category || a.category_name || '';
+    if (Array.isArray(c)) return c[0] || '';
+    return String(c);
+  }
+
+  function getGovernorate(a) {
+    return a.governorate || a.city || a.region || '';
   }
 
   /* ============================================================
-     8. RENDER CARDS
+     FETCH
      ============================================================ */
-
-  function renderStars(ratingAvg, ratingCount) {
-    var rating = Number(ratingAvg) || 0;
-    if (rating > 5) rating = 5;
-    if (rating < 0) rating = 0;
-
-    var count = Number(ratingCount) || 0;
-    var fullStars = Math.floor(rating);
-    var hasHalf = (rating - fullStars) >= 0.5;
-    var emptyStars = 5 - fullStars - (hasHalf ? 1 : 0);
-
-    var html = '<span class="academy-dir-card-stars" aria-hidden="true">';
-    for (var i = 0; i < fullStars; i++) {
-      html += icon('star-filled', 13);
+  async function fetchAcademies() {
+    if (!supabase || typeof supabase.from !== 'function') {
+      throw new Error('Supabase client not available');
     }
-    if (hasHalf) {
-      // Approximate half with full star — can be refined
-      html += icon('star-filled', 13);
-      emptyStars = 5 - fullStars - 1;
-    }
-    for (var j = 0; j < emptyStars; j++) {
-      html += icon('star', 13).replace('class="', 'class="star-empty ');
-    }
-    html += '</span>';
 
-    var displayRating = rating.toFixed(1);
-    html += '<span class="academy-dir-card-rating-count">'
-      + '<strong>' + escapeHtml(displayRating) + '</strong>'
-      + ' (' + count + ')</span>';
+    const { data, error } = await supabase
+      .from('academies')
+      .select('*')
+      .limit(500);
 
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  }
+
+  /* ============================================================
+     FILTER / SORT
+     ============================================================ */
+  function applyFilters() {
+    const q = state.search.trim().toLowerCase();
+    let list = state.all.filter(isApproved);
+
+    if (q) {
+      list = list.filter((a) => {
+        const name = String(getName(a)).toLowerCase();
+        return name.includes(q);
+      });
+    }
+
+    if (state.category) {
+      list = list.filter((a) => {
+        const c = a.category || a.category_name || '';
+        if (Array.isArray(c)) return c.includes(state.category);
+        return String(c) === state.category;
+      });
+    }
+
+    if (state.governorate) {
+      list = list.filter((a) => getGovernorate(a) === state.governorate);
+    }
+
+    const sorters = {
+      latest: (a, b) => {
+        const at = Date.parse(a.created_at || 0) || 0;
+        const bt = Date.parse(b.created_at || 0) || 0;
+        return bt - at;
+      },
+      rating: (a, b) => getRating(b) - getRating(a),
+      name: (a, b) => String(getName(a)).toLowerCase().localeCompare(String(getName(b)).toLowerCase(), 'ar'),
+    };
+    list.sort(sorters[state.sort] || sorters.latest);
+
+    state.filtered = list;
+
+    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    if (state.page > totalPages) state.page = totalPages;
+    if (state.page < 1) state.page = 1;
+  }
+
+  /* ============================================================
+     VIEW STATES
+     ============================================================ */
+  function showOnly(which) {
+    if (els.loader) els.loader.hidden = which !== 'loading';
+    if (els.error) els.error.hidden = which !== 'error';
+    if (els.empty) els.empty.hidden = which !== 'empty';
+    if (els.grid) els.grid.hidden = which !== 'grid';
+  }
+
+  function showLoading() { showOnly('loading'); }
+  function showError(msg) {
+    if (els.errorText && msg) els.errorText.textContent = msg;
+    showOnly('error');
+  }
+  function showEmpty() { showOnly('empty'); }
+  function showGrid() { showOnly('grid'); }
+
+  /* ============================================================
+     CARD RENDERING
+     ============================================================ */
+  function renderStars(rating) {
+    const full = Math.floor(rating);
+    const hasHalf = rating - full >= 0.5;
+    let html = '';
+    for (let i = 0; i < 5; i++) {
+      if (i < full || (i === full && hasHalf)) {
+        html += `<span class="star-full">${ICONS.star}</span>`;
+      } else {
+        html += `<span class="star-empty">${ICONS['star-empty']}</span>`;
+      }
+    }
     return html;
   }
 
-  function renderCard(academy) {
-    var logoHtml = '';
-    if (academy.logo_url) {
-      logoHtml = '<img src="' + escapeHtml(academy.logo_url) + '" alt="" loading="lazy" onerror="this.parentNode.textContent=\'' + escapeHtml((academy.name || 'أ').charAt(0)) + '\';">';
-    } else {
-      logoHtml = escapeHtml((academy.name || 'أ').charAt(0));
-    }
+  function renderCard(a) {
+    const name = getName(a);
+    const category = getCategory(a);
+    const desc = a.description || a.short_description || '';
+    const logoUrl = safeUrl(a.logo_url || a.logo || '');
+    const rating = getRating(a);
+    const ratingCount = getRatingCount(a);
+    const branches = getBranchesCount(a);
+    const courses = getCoursesCount(a);
+    const verified = isVerified(a);
 
-    var categoryName = '';
-    if (academy.category_id) {
-      var cat = state.categories.find(function (c) { return c.id === academy.category_id; });
-      if (cat) categoryName = cat.name_ar || '';
-    }
+    const initial = String(name).trim().charAt(0) || 'أ';
+    const logoHtml = logoUrl
+      ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.onerror=null;this.style.display='none';this.parentElement.textContent='${escapeHtml(initial)}'">`
+      : escapeHtml(initial);
 
-    var govName = '';
-    if (academy.governorate_id) {
-      var gov = state.governorates.find(function (g) { return g.id === academy.governorate_id; });
-      if (gov) govName = gov.name_ar || '';
-    }
+    const id = encodeURIComponent(a.id || '');
 
-    var city = academy.city || '';
-    var location = govName && city ? (govName + ' — ' + city) : (govName || city || '');
+    const badge = verified
+      ? `<div class="academy-dir-card-badge">${ICONS.check}<span>معتمدة</span></div>`
+      : '';
 
-    var metaHtml = '';
-    if (location) {
-      metaHtml += '<span class="academy-dir-card-meta-item">'
-        + icon('map-pin', 14)
-        + '<span>' + escapeHtml(location) + '</span>'
-        + '</span>';
-    }
+    const catHtml = category
+      ? `<div class="academy-dir-card-category">${ICONS.briefcase}<span>${escapeHtml(category)}</span></div>`
+      : '';
 
-    var ratingHtml = '';
-    if (academy.is_rating_visible !== false && (Number(academy.rating_count) > 0)) {
-      ratingHtml = '<div class="academy-dir-card-rating">'
-        + renderStars(academy.rating_avg, academy.rating_count)
-        + '</div>';
-    }
+    const ratingHtml = rating > 0
+      ? `<div class="academy-dir-card-rating">
+          <div class="academy-dir-card-stars">${renderStars(rating)}</div>
+          <div class="academy-dir-card-rating-count">
+            <strong>${rating.toFixed(1)}</strong>${ratingCount > 0 ? ` (${ratingCount})` : ''}
+          </div>
+        </div>`
+      : '';
 
-    var badgeHtml = '<span class="academy-dir-card-badge">'
-      + icon('check-circle', 11)
-      + '<span>' + escapeHtml(getLabel('academies.card.verified', 'معتمدة')) + '</span>'
-      + '</span>';
+    const branchesHtml = branches > 0
+      ? `<div class="academy-dir-card-meta-item">${ICONS['map-pin']}<span>${branches} فرع</span></div>`
+      : '';
 
-    return ''
-      + '<a href="' + escapeHtml(resolve('academy-details.html?id=' + encodeURIComponent(academy.id))) + '" '
-      +   'class="academy-dir-card" role="listitem" '
-      +   'aria-label="' + escapeHtml(academy.name || '') + '">'
-      +   badgeHtml
-      +   '<div class="academy-dir-card-header">'
-      +     '<div class="academy-dir-card-logo">' + logoHtml + '</div>'
-      +     '<div class="academy-dir-card-info">'
-      +       '<h3 class="academy-dir-card-name">' + escapeHtml(academy.name || '') + '</h3>'
-      +       (categoryName ? '<div class="academy-dir-card-category">' + icon('tag', 12) + '<span>' + escapeHtml(categoryName) + '</span></div>' : '')
-      +     '</div>'
-      +   '</div>'
-      +   (academy.description ? '<p class="academy-dir-card-desc">' + escapeHtml(academy.description) + '</p>' : '<p class="academy-dir-card-desc"></p>')
-      +   '<div class="academy-dir-card-meta">'
-      +     metaHtml
-      +     ratingHtml
-      +   '</div>'
-      + '</a>';
+    const coursesHtml = courses > 0
+      ? `<div class="academy-dir-card-meta-item">${ICONS.book}<span>${courses} دورة</span></div>`
+      : '';
+
+    const metaHtml = (branchesHtml || coursesHtml || ratingHtml)
+      ? `<div class="academy-dir-card-meta">${branchesHtml}${coursesHtml}${ratingHtml}</div>`
+      : '';
+
+    return `
+      <a href="academy.html?id=${id}" class="academy-dir-card" role="listitem">
+        ${badge}
+        <div class="academy-dir-card-header">
+          <div class="academy-dir-card-logo">${logoHtml}</div>
+          <div class="academy-dir-card-info">
+            <h3 class="academy-dir-card-name">${escapeHtml(name)}</h3>
+            ${catHtml}
+          </div>
+        </div>
+        ${desc ? `<p class="academy-dir-card-desc">${escapeHtml(desc)}</p>` : ''}
+        ${metaHtml}
+      </a>
+    `;
   }
 
-  /* ============================================================
-     9. RENDER GRID + PAGINATION
-     ============================================================ */
-
   function renderGrid() {
-    var grid = $('academiesGrid');
-    if (!grid) return;
+    if (!els.grid) return;
 
-    var total = state.filtered.length;
-    var start = (state.page - 1) * state.pageSize;
-    var end = start + state.pageSize;
-    var pageItems = state.filtered.slice(start, end);
+    const start = (state.page - 1) * PAGE_SIZE;
+    const slice = state.filtered.slice(start, start + PAGE_SIZE);
 
-    if (total === 0) {
-      grid.innerHTML = '';
+    if (slice.length === 0) {
+      els.grid.innerHTML = '';
+      showEmpty();
       return;
     }
 
-    grid.innerHTML = pageItems.map(renderCard).join('');
+    els.grid.innerHTML = slice.map(renderCard).join('');
+    showGrid();
   }
 
-  function computePageNumbers(current, total) {
-    if (total <= 7) {
-      var all = [];
-      for (var i = 1; i <= total; i++) all.push(i);
-      return all;
-    }
-    var result = [1];
-    if (current > 3) result.push('...');
-    var start = Math.max(2, current - 1);
-    var end = Math.min(total - 1, current + 1);
-    for (var j = start; j <= end; j++) result.push(j);
-    if (current < total - 2) result.push('...');
-    result.push(total);
-    return result;
+  /* ============================================================
+     PAGINATION
+     ============================================================ */
+  function getPageRange(current, total) {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const pages = [1];
+    if (current > 3) pages.push('...');
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (current < total - 2) pages.push('...');
+    pages.push(total);
+    return pages;
   }
 
   function renderPagination() {
-    var el = $('academiesPagination');
-    if (!el) return;
+    if (!els.pagination) return;
 
-    var total = state.filtered.length;
-    var totalPages = Math.max(1, Math.ceil(total / state.pageSize));
-
-    if (total === 0) {
-      el.innerHTML = '';
+    const totalPages = Math.ceil(state.filtered.length / PAGE_SIZE);
+    if (totalPages <= 1) {
+      els.pagination.innerHTML = '';
       return;
     }
 
-    var prevDisabled = state.page <= 1;
-    var nextDisabled = state.page >= totalPages;
+    const cur = state.page;
+    const pages = getPageRange(cur, totalPages);
+    const html = [];
 
-    var html = '<button type="button" class="academies-page-btn" data-page="prev" '
-      + (prevDisabled ? 'disabled' : '')
-      + ' aria-label="' + escapeHtml(getLabel('common.previous', 'السابق')) + '">'
-      + icon('chevron-right', 16)
-      + '</button>';
+    html.push(
+      `<button type="button" class="academies-page-btn" data-page="${cur - 1}" ${cur === 1 ? 'disabled' : ''} aria-label="السابق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>`
+    );
 
-    computePageNumbers(state.page, totalPages).forEach(function (p) {
+    pages.forEach((p) => {
       if (p === '...') {
-        html += '<span class="academies-page-ellipsis">…</span>';
+        html.push(`<span class="academies-page-ellipsis">…</span>`);
       } else {
-        html += '<button type="button" class="academies-page-btn'
-          + (p === state.page ? ' is-active' : '')
-          + '" data-page="' + p + '">' + p + '</button>';
+        html.push(
+          `<button type="button" class="academies-page-btn ${p === cur ? 'is-active' : ''}" data-page="${p}">${p}</button>`
+        );
       }
     });
 
-    html += '<button type="button" class="academies-page-btn" data-page="next" '
-      + (nextDisabled ? 'disabled' : '')
-      + ' aria-label="' + escapeHtml(getLabel('common.next', 'التالي')) + '">'
-      + icon('chevron-left', 16)
-      + '</button>';
+    html.push(
+      `<button type="button" class="academies-page-btn" data-page="${cur + 1}" ${cur === totalPages ? 'disabled' : ''} aria-label="التالي">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>`
+    );
 
-    el.innerHTML = html;
-
-    // Bind pagination
-    el.querySelectorAll('[data-page]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (btn.disabled) return;
-        var target = btn.getAttribute('data-page');
-        if (target === 'prev') state.page = Math.max(1, state.page - 1);
-        else if (target === 'next') state.page = Math.min(totalPages, state.page + 1);
-        else state.page = parseInt(target, 10);
-        writeUrlState();
-        renderGrid();
-        renderPagination();
-        // Scroll to grid top
-        try {
-          grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } catch (e) {}
-      });
-    });
+    els.pagination.innerHTML = html.join('');
   }
 
   /* ============================================================
-     10. RENDER COUNTER + CLEAR BTN
+     ACTIVE FILTER CHIPS
      ============================================================ */
-
-  function renderCounters() {
-    var count = $('academiesFiltersCount');
-    if (count) {
-      var total = state.filtered.length;
-      var totalAll = state.academies.length;
-      var text;
-      if (total === totalAll) {
-        text = getLabel('academies.filters.count_all', 'عرض {n} أكاديمية').replace('{n}', String(total));
-      } else {
-        text = getLabel('academies.filters.count_filtered', 'عرض {n} من {total} أكاديمية')
-          .replace('{n}', String(total))
-          .replace('{total}', String(totalAll));
-      }
-      count.textContent = text;
-    }
-
-    var clearBtn = $('clearFiltersBtn');
-    if (clearBtn) {
-      var hasFilters = !!(
-        state.filters.search ||
-        state.filters.category ||
-        state.filters.governorate ||
-        (state.filters.sort && state.filters.sort !== 'latest')
-      );
-      if (hasFilters) clearBtn.removeAttribute('hidden');
-      else clearBtn.setAttribute('hidden', '');
-    }
-  }
-
-  /* ============================================================
-     11. RENDER ACTIVE FILTERS CHIPS
-     ============================================================ */
-
   function renderActiveFilters() {
-    var container = $('academiesActiveFilters');
-    if (!container) return;
+    if (!els.activeFilters) return;
 
-    var chips = [];
-
-    if (state.filters.search) {
-      chips.push({
-        type: 'search',
-        label: getLabel('academies.chip.search', 'بحث') + ': ' + state.filters.search
-      });
-    }
-
-    if (state.filters.category) {
-      var cat = state.categories.find(function (c) { return String(c.id) === String(state.filters.category); });
-      chips.push({
-        type: 'category',
-        label: cat ? cat.name_ar : state.filters.category
-      });
-    }
-
-    if (state.filters.governorate) {
-      var gov = state.governorates.find(function (g) { return String(g.id) === String(state.filters.governorate); });
-      chips.push({
-        type: 'governorate',
-        label: gov ? gov.name_ar : state.filters.governorate
-      });
-    }
-
-    if (state.filters.sort && state.filters.sort !== 'latest') {
-      var sortLabel = state.filters.sort === 'rating'
-        ? getLabel('academies.sort.rating', 'الأعلى تقييماً')
-        : getLabel('academies.sort.name', 'الأبجدي');
-      chips.push({ type: 'sort', label: sortLabel });
-    }
+    const chips = [];
+    if (state.search)      chips.push({ type: 'search', label: `بحث: ${state.search}` });
+    if (state.category)    chips.push({ type: 'category', label: state.category });
+    if (state.governorate) chips.push({ type: 'governorate', label: state.governorate });
 
     if (chips.length === 0) {
-      container.setAttribute('hidden', '');
-      container.innerHTML = '';
+      els.activeFilters.hidden = true;
+      els.activeFilters.innerHTML = '';
       return;
     }
 
-    container.innerHTML = chips.map(function (c) {
-      return '<span class="chip" data-filter-type="' + escapeHtml(c.type) + '">'
-        + '<span>' + escapeHtml(c.label) + '</span>'
-        + '<button type="button" data-clear="' + escapeHtml(c.type) + '" '
-        + 'aria-label="' + escapeHtml(getLabel('common.remove', 'إزالة')) + '">'
-        + icon('x', 12)
-        + '</button>'
-        + '</span>';
-    }).join('');
-
-    container.removeAttribute('hidden');
-
-    // Bind chips clear buttons
-    container.querySelectorAll('[data-clear]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var type = btn.getAttribute('data-clear');
-        if (type === 'search') {
-          state.filters.search = '';
-          var input = $('academiesSearchInput');
-          if (input) input.value = '';
-        } else if (type === 'category') {
-          state.filters.category = '';
-          var catSel = $('filterCategory');
-          if (catSel) catSel.value = '';
-        } else if (type === 'governorate') {
-          state.filters.governorate = '';
-          var govSel = $('filterGovernorate');
-          if (govSel) govSel.value = '';
-        } else if (type === 'sort') {
-          state.filters.sort = 'latest';
-          var sortSel = $('filterSort');
-          if (sortSel) sortSel.value = 'latest';
-        }
-        state.page = 1;
-        writeUrlState();
-        applyFilters();
-        renderGrid();
-        renderPagination();
-        renderCounters();
-        renderActiveFilters();
-        updateStates();
-      });
-    });
+    els.activeFilters.hidden = false;
+    els.activeFilters.innerHTML = chips.map((c) => `
+      <span class="chip">
+        <span>${escapeHtml(c.label)}</span>
+        <button type="button" data-clear-filter="${c.type}" aria-label="إزالة">
+          ${ICONS.x}
+        </button>
+      </span>
+    `).join('');
   }
 
   /* ============================================================
-     12. UPDATE VISIBILITY STATES
+     COUNTS + CLEAR BUTTON
      ============================================================ */
-
-  function updateStates() {
-    var loader = $('academiesLoader');
-    var errorEl = $('academiesError');
-    var emptyEl = $('academiesEmpty');
-    var grid = $('academiesGrid');
-    var pag = $('academiesPagination');
-    var filters = $('academiesFilters');
-
-    if (state.loading) {
-      if (loader) loader.classList.add('is-visible');
-      if (errorEl) errorEl.classList.remove('is-visible');
-      if (emptyEl) emptyEl.classList.remove('is-visible');
-      if (grid) grid.style.display = 'none';
-      if (pag) pag.style.display = 'none';
-      return;
+  function renderCounts() {
+    if (els.filtersCount) {
+      const total = state.filtered.length;
+      const text = total === 1 ? 'أكاديمية واحدة' : `${total} أكاديمية`;
+      els.filtersCount.innerHTML = `إجمالي: <strong>${escapeHtml(text)}</strong>`;
     }
 
-    if (loader) loader.classList.remove('is-visible');
-
-    if (state.error) {
-      if (errorEl) errorEl.classList.add('is-visible');
-      if (emptyEl) emptyEl.classList.remove('is-visible');
-      if (grid) grid.style.display = 'none';
-      if (pag) pag.style.display = 'none';
-      return;
+    if (els.clearBtn) {
+      const has = !!(state.search || state.category || state.governorate);
+      els.clearBtn.hidden = !has;
     }
-
-    if (errorEl) errorEl.classList.remove('is-visible');
-
-    if (state.filtered.length === 0) {
-      // Empty state
-      if (emptyEl) emptyEl.classList.add('is-visible');
-
-      // Customize empty text based on filters
-      var emptyText = $('academiesEmptyText');
-      if (emptyText) {
-        var hasFilters = !!(
-          state.filters.search ||
-          state.filters.category ||
-          state.filters.governorate
-        );
-        if (hasFilters) {
-          emptyText.textContent = getLabel('academies.empty.filtered',
-            'لم يتم العثور على أكاديميات مطابقة لبحثك. جرّب مسح الفلاتر');
-        } else {
-          emptyText.textContent = getLabel('academies.empty.none',
-            'لم تتم إضافة أي أكاديميات معتمدة بعد');
-        }
-      }
-
-      if (grid) grid.style.display = 'none';
-      if (pag) pag.style.display = 'none';
-      return;
-    }
-
-    // Has results
-    if (emptyEl) emptyEl.classList.remove('is-visible');
-    if (grid) grid.style.display = '';
-    if (pag) pag.style.display = '';
   }
 
   /* ============================================================
-     13. FULL REFRESH PIPELINE
+     FILTER DROPDOWNS
      ============================================================ */
+  function populateSelect(select, values, placeholder) {
+    if (!select) return;
+    const current = select.value;
+    const opts = [`<option value="">${escapeHtml(placeholder)}</option>`];
+    values.forEach((v) => opts.push(`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`));
+    select.innerHTML = opts.join('');
+    if (current && values.includes(current)) select.value = current;
+  }
 
-  function refreshRendering() {
+  function populateFilters() {
+    const approved = state.all.filter(isApproved);
+
+    const categories = [...new Set(
+      approved.map((a) => getCategory(a)).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'ar'));
+
+    const governorates = [...new Set(
+      approved.map((a) => getGovernorate(a)).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'ar'));
+
+    populateSelect(els.filterCategory, categories, 'كل التصنيفات');
+    populateSelect(els.filterGovernorate, governorates, 'كل المحافظات');
+
+    if (state.category && categories.includes(state.category) && els.filterCategory) {
+      els.filterCategory.value = state.category;
+    }
+    if (state.governorate && governorates.includes(state.governorate) && els.filterGovernorate) {
+      els.filterGovernorate.value = state.governorate;
+    }
+  }
+
+  /* ============================================================
+     URL SYNC
+     ============================================================ */
+  function readURL() {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      state.search      = p.get('q') || '';
+      state.category    = p.get('category') || '';
+      state.governorate = p.get('gov') || '';
+      state.sort        = p.get('sort') || 'latest';
+      state.page        = Math.max(1, parseInt(p.get('page') || '1', 10) || 1);
+    } catch (e) { /* noop */ }
+  }
+
+  function writeURL() {
+    try {
+      const p = new URLSearchParams();
+      if (state.search)                            p.set('q', state.search);
+      if (state.category)                          p.set('category', state.category);
+      if (state.governorate)                       p.set('gov', state.governorate);
+      if (state.sort && state.sort !== 'latest')   p.set('sort', state.sort);
+      if (state.page > 1)                          p.set('page', String(state.page));
+      const qs = p.toString();
+      const url = window.location.pathname + (qs ? '?' + qs : '');
+      window.history.replaceState(null, '', url);
+    } catch (e) { /* noop */ }
+  }
+
+  /* ============================================================
+     MAIN RENDER
+     ============================================================ */
+  function renderAll() {
+    if (state.loading) return;
     applyFilters();
     renderGrid();
     renderPagination();
-    renderCounters();
     renderActiveFilters();
-    updateStates();
+    renderCounts();
   }
 
-  function loadData(initialLoad) {
-    state.loading = true;
-    state.error = null;
-    updateStates();
-
-    var promises = [fetchAcademies()];
-
-    if (initialLoad) {
-      promises.push(fetchCategories());
-      promises.push(fetchGovernorates());
-    } else {
-      promises.push(Promise.resolve(state.categories));
-      promises.push(Promise.resolve(state.governorates));
+  /* ============================================================
+     EVENTS
+     ============================================================ */
+  function bindEvents() {
+    if (els.searchInput) {
+      els.searchInput.value = state.search;
+      const onSearch = debounce(() => {
+        state.search = els.searchInput.value || '';
+        state.page = 1;
+        renderAll();
+        writeURL();
+      }, 250);
+      els.searchInput.addEventListener('input', onSearch);
     }
 
-    Promise.all(promises)
-      .then(function (results) {
-        state.academies = results[0] || [];
-        state.categories = results[1] || [];
-        state.governorates = results[2] || [];
+    if (els.filterCategory) {
+      els.filterCategory.addEventListener('change', () => {
+        state.category = els.filterCategory.value || '';
+        state.page = 1;
+        renderAll();
+        writeURL();
+      });
+    }
 
-        if (initialLoad) {
-          populateCategoryFilter();
-          populateGovernorateFilter();
+    if (els.filterGovernorate) {
+      els.filterGovernorate.addEventListener('change', () => {
+        state.governorate = els.filterGovernorate.value || '';
+        state.page = 1;
+        renderAll();
+        writeURL();
+      });
+    }
+
+    if (els.filterSort) {
+      els.filterSort.value = state.sort;
+      els.filterSort.addEventListener('change', () => {
+        state.sort = els.filterSort.value || 'latest';
+        state.page = 1;
+        renderAll();
+        writeURL();
+      });
+    }
+
+    if (els.clearBtn) {
+      els.clearBtn.addEventListener('click', () => {
+        state.search = '';
+        state.category = '';
+        state.governorate = '';
+        state.page = 1;
+        if (els.searchInput) els.searchInput.value = '';
+        if (els.filterCategory) els.filterCategory.value = '';
+        if (els.filterGovernorate) els.filterGovernorate.value = '';
+        renderAll();
+        writeURL();
+      });
+    }
+
+    if (els.activeFilters) {
+      els.activeFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-clear-filter]');
+        if (!btn) return;
+        const type = btn.getAttribute('data-clear-filter');
+        if (type === 'search')      { state.search = '';      if (els.searchInput) els.searchInput.value = ''; }
+        if (type === 'category')    { state.category = '';    if (els.filterCategory) els.filterCategory.value = ''; }
+        if (type === 'governorate') { state.governorate = ''; if (els.filterGovernorate) els.filterGovernorate.value = ''; }
+        state.page = 1;
+        renderAll();
+        writeURL();
+      });
+    }
+
+    if (els.pagination) {
+      els.pagination.addEventListener('click', (e) => {
+        const btn = e.target.closest('.academies-page-btn');
+        if (!btn || btn.disabled) return;
+        const page = parseInt(btn.getAttribute('data-page'), 10);
+        if (!Number.isFinite(page)) return;
+        state.page = page;
+        renderAll();
+        writeURL();
+        if (els.grid) {
+          const y = els.grid.getBoundingClientRect().top + window.scrollY - 80;
+          window.scrollTo({ top: y, behavior: 'smooth' });
         }
-
-        state.loading = false;
-        refreshRendering();
-
-        dispatchEvent('itws:academies-loaded', {
-          count: state.academies.length
-        });
-
-        log('debug', 'Loaded academies', {
-          count: state.academies.length,
-          filtered: state.filtered.length
-        });
-      })
-      .catch(function (err) {
-        state.loading = false;
-        state.error = (err && err.message) || getLabel('errors.network', 'تعذر الاتصال بالخادم');
-        updateStates();
-
-        var errorText = $('errorText');
-        if (errorText) errorText.textContent = state.error;
-
-        log('error', 'Load failed', err);
-      });
-  }
-
-  /* ============================================================
-     14. BIND FILTERS
-     ============================================================ */
-
-  function bindFilters() {
-    // Search
-    var searchInput = $('academiesSearchInput');
-    if (searchInput) {
-      if (state.filters.search) searchInput.value = state.filters.search;
-
-      var debouncedSearch = debounce(function (value) {
-        state.filters.search = value;
-        state.page = 1;
-        writeUrlState();
-        refreshRendering();
-      }, 350);
-
-      searchInput.addEventListener('input', function (e) {
-        debouncedSearch(e.target.value || '');
       });
     }
 
-    // Category
-    var catSelect = $('filterCategory');
-    if (catSelect) {
-      catSelect.addEventListener('change', function (e) {
-        state.filters.category = e.target.value || '';
-        state.page = 1;
-        writeUrlState();
-        refreshRendering();
-      });
-    }
-
-    // Governorate
-    var govSelect = $('filterGovernorate');
-    if (govSelect) {
-      govSelect.addEventListener('change', function (e) {
-        state.filters.governorate = e.target.value || '';
-        state.page = 1;
-        writeUrlState();
-        refreshRendering();
-      });
-    }
-
-    // Sort
-    var sortSelect = $('filterSort');
-    if (sortSelect) {
-      sortSelect.value = state.filters.sort || 'latest';
-      sortSelect.addEventListener('change', function (e) {
-        state.filters.sort = e.target.value || 'latest';
-        state.page = 1;
-        writeUrlState();
-        refreshRendering();
-      });
-    }
-
-    // Clear filters
-    var clearBtn = $('clearFiltersBtn');
-    if (clearBtn) {
-      clearBtn.addEventListener('click', function () {
-        state.filters.search = '';
-        state.filters.category = '';
-        state.filters.governorate = '';
-        state.filters.sort = 'latest';
-        state.page = 1;
-
-        if (searchInput) searchInput.value = '';
-        if (catSelect) catSelect.value = '';
-        if (govSelect) govSelect.value = '';
-        if (sortSelect) sortSelect.value = 'latest';
-
-        writeUrlState();
-        refreshRendering();
-      });
-    }
-
-    // Retry
-    var retryBtn = $('retryBtn');
-    if (retryBtn) {
-      retryBtn.addEventListener('click', function () {
-        loadData(true);
-      });
+    if (els.retryBtn) {
+      els.retryBtn.addEventListener('click', () => init());
     }
   }
 
   /* ============================================================
-     15. REALTIME
+     SETTINGS-DRIVEN CONTENT
      ============================================================ */
-
-  function setupRealtime() {
-    if (!window.Realtime || typeof window.Realtime.subscribe !== 'function') {
-      return;
-    }
-
-    try {
-      state.realtimeUnsub = window.Realtime.subscribe(
-        'academies',
-        function () {
-          // Re-fetch on any change (debounced by realtime.js)
-          loadData(false);
-        },
-        { debounce: 800, events: ['INSERT', 'UPDATE', 'DELETE'] }
-      );
-    } catch (e) {
-      log('error', 'Realtime subscribe failed', e);
-    }
-  }
-
-  function cleanupRealtime() {
-    if (state.realtimeUnsub) {
-      try { state.realtimeUnsub(); } catch (e) {}
-      state.realtimeUnsub = null;
-    }
-  }
-
-  /* ============================================================
-     16. PAGE SIZE FROM SETTINGS
-     ============================================================ */
-
-  function readPageSize() {
-    var size = parseInt(getSetting('behavior.pagination_public_size', DEFAULTS.pageSize), 10);
-    if (!isFinite(size) || size < 3) size = DEFAULTS.pageSize;
-    if (size > 50) size = 50;
-    state.pageSize = size;
-  }
-
-  /* ============================================================
-     17. INIT
-     ============================================================ */
-
-  function init() {
-    if (state._initialized) return;
-    state._initialized = true;
-
-    log('debug', 'Academies page initializing');
-
-    readPageSize();
-    readUrlState();
-    bindFilters();
-    loadData(true);
-    setupRealtime();
-
-    // Cleanup
-    if (typeof window.addEventListener === 'function') {
-      window.addEventListener('beforeunload', cleanupRealtime);
-    }
-
-    log('debug', 'Academies page ready');
-  }
-
-  /* ============================================================
-     18. EXPORT
-     ============================================================ */
-
-  window.AcademiesPage = {
-    _initialized: true,
-    init: init,
-    refresh: function () { return loadData(false); },
-    getState: function () {
-      return {
-        loading: state.loading,
-        error: state.error,
-        total: state.academies.length,
-        filtered: state.filtered.length,
-        page: state.page,
-        pageSize: state.pageSize,
-        filters: {
-          search: state.filters.search,
-          category: state.filters.category,
-          governorate: state.filters.governorate,
-          sort: state.filters.sort
-        }
-      };
-    },
-    setFilter: function (type, value) {
-      if (type === 'search' || type === 'category' || type === 'governorate' || type === 'sort') {
-        state.filters[type] = value || '';
-        state.page = 1;
-        writeUrlState();
-        refreshRendering();
+  function fillDynamicLabels() {
+    document.querySelectorAll('[data-dynamic]').forEach((el) => {
+      if (el.textContent.trim()) return;
+      const key = el.getAttribute('data-dynamic');
+      const short = key.replace(/^academies_/, '');
+      const candidates = [
+        `academies.${short}`,
+        `academies.${key}`,
+        `pages.${key}`,
+        key,
+      ];
+      for (const k of candidates) {
+        const v = getSetting(k);
+        if (v) { el.textContent = v; return; }
       }
-    },
-    clearFilters: function () {
-      state.filters.search = '';
-      state.filters.category = '';
-      state.filters.governorate = '';
-      state.filters.sort = 'latest';
-      state.page = 1;
-      writeUrlState();
-      refreshRendering();
-    }
-  };
-
-  // Boot
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+    });
   }
 
-  /* ============================================================
-     19. DEBUG
-     ============================================================ */
+  function fillFooter() {
+    const siteName = getSetting('app_identity.union_name', '');
+    const copyright = getSetting('footer.copyright_text')
+      || (siteName ? `© ${new Date().getFullYear()} ${siteName} — جميع الحقوق محفوظة` : '');
 
-  var cfg = window.ITWS_CONFIG || {};
-  if (cfg.DEBUG) {
-    try {
-      console.log('%c[AcademiesPage]', 'color: #F59E0B; font-weight: bold;', 'Module ready');
-    } catch (e) {}
+    document.querySelectorAll('[data-home="footer-copyright"]').forEach((el) => {
+      if (el.textContent.trim()) return;
+      if (copyright) el.textContent = copyright;
+    });
+
+    const presName = getSetting('app_identity.president_name', '');
+    const presLabel = getSetting('app_identity.president_label', 'النقيب العام:');
+
+    document.querySelectorAll('[data-home="footer-president-wrap"]').forEach((wrap) => {
+      if (!presName) { wrap.hidden = true; return; }
+      wrap.hidden = false;
+      const lbl = wrap.querySelector('[data-home="footer-president-label"]');
+      const nm  = wrap.querySelector('[data-home="footer-president-name"]');
+      if (lbl) lbl.textContent = presLabel;
+      if (nm)  nm.textContent = presName;
+    });
   }
 
-})();
+  function applyPageTitle() {
+    const siteName  = getSetting('app_identity.union_name',
