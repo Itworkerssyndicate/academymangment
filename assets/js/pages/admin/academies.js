@@ -1,7 +1,7 @@
 
 /* ============================================================
    ITWS PLATFORM
-   ADMIN ACADEMIES — STABLE VERSION
+   ADMIN ACADEMIES — DATABASE COMPATIBLE VERSION
    Path: assets/js/pages/admin/academies.js
    ============================================================ */
 
@@ -46,6 +46,7 @@
 
   function escapeHtml(value) {
     if (value == null) return '';
+
     return String(value)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -84,9 +85,12 @@
 
   function debug() {
     if (window.ITWS_CONFIG && window.ITWS_CONFIG.DEBUG) {
-      console.log.apply(console, ['[AdminAcademies]'].concat(
-        Array.prototype.slice.call(arguments)
-      ));
+      console.log.apply(
+        console,
+        ['[AdminAcademies]'].concat(
+          Array.prototype.slice.call(arguments)
+        )
+      );
     }
   }
 
@@ -106,11 +110,17 @@
   }
 
   function hasPermission(permission) {
-    if (window.Permissions && typeof window.Permissions.can === 'function') {
+    if (
+      window.Permissions &&
+      typeof window.Permissions.can === 'function'
+    ) {
       return window.Permissions.can(permission);
     }
 
-    if (window.AuthGuard && typeof window.AuthGuard.getUser === 'function') {
+    if (
+      window.AuthGuard &&
+      typeof window.AuthGuard.getUser === 'function'
+    ) {
       var user = window.AuthGuard.getUser();
 
       return !!user &&
@@ -121,14 +131,27 @@
   }
 
   function withTimeout(promise, message) {
+    var timer;
+
     return Promise.race([
       promise,
       new Promise(function (_, reject) {
-        setTimeout(function () {
-          reject(new Error(message || 'انتهت مهلة الاتصال بقاعدة البيانات'));
+        timer = setTimeout(function () {
+          reject(new Error(
+            message || 'انتهت مهلة الاتصال بقاعدة البيانات'
+          ));
         }, REQUEST_TIMEOUT);
       })
-    ]);
+    ]).then(
+      function (result) {
+        clearTimeout(timer);
+        return result;
+      },
+      function (error) {
+        clearTimeout(timer);
+        throw error;
+      }
+    );
   }
 
   function showLoader(show) {
@@ -155,9 +178,7 @@
     var grid = $('academiesGrid');
     var empty = $('adminEmpty');
 
-    if (grid) {
-      grid.style.display = 'none';
-    }
+    if (grid) grid.style.display = 'none';
 
     if (empty) {
       empty.classList.add('show');
@@ -174,44 +195,35 @@
 
     console.error('[AdminAcademies] Load error:', message);
 
-    toast('تعذر تحميل بيانات الأكاديميات. راجع تفاصيل الخطأ.', 'error');
+    toast('تعذر تحميل بيانات الأكاديميات: ' + message, 'error');
   }
 
   /* ============================================================
      2. DATABASE QUERIES
+     يعتمد على الأعمدة الفعلية الموجودة في قاعدة البيانات
      ============================================================ */
-
-  function loadCategories(client) {
-    return client
-      .from('academy_categories')
-      .select('*')
-      .then(function (res) {
-        if (res.error) {
-          console.warn('[AdminAcademies] Categories:', res.error.message);
-          return [];
-        }
-
-        return res.data || [];
-      });
-  }
 
   function loadAcademies(client) {
     return client
       .from('academies')
       .select(
-        'id,name,license_number,tax_number,category_id,logo_url,status,is_deleted,created_at,approved_at,owner_name,email,phone'
+        'id,name,name_en,category,governorate,city,address,' +
+        'phone,email,website,logo_url,description,owner_id,' +
+        'status,accreditation_status,accreditation_issued_at,' +
+        'accreditation_expires_at,accreditation_number,' +
+        'accreditation_scope,is_public,created_at,updated_at'
       )
-      .eq('is_deleted', false)
       .order('created_at', { ascending: false })
       .then(function (res) {
         if (res.error) throw res.error;
-
         return res.data || [];
       });
   }
 
   function loadBranches(client, academies) {
-    if (!academies.length) return Promise.resolve({});
+    if (!academies.length) {
+      return Promise.resolve({});
+    }
 
     var ids = academies.map(function (academy) {
       return academy.id;
@@ -219,11 +231,14 @@
 
     return client
       .from('academy_branches')
-      .select('id,academy_id,governorate')
+      .select('id,academy_id,name,governorate,address,phone,is_active')
       .in('academy_id', ids)
       .then(function (res) {
         if (res.error) {
-          console.warn('[AdminAcademies] Branches:', res.error.message);
+          console.warn(
+            '[AdminAcademies] Branches:',
+            res.error.message
+          );
           return {};
         }
 
@@ -245,11 +260,13 @@
     return client
       .from('certificates')
       .select('academy_id')
-      .eq('is_active', true)
-      .eq('issuer_type', 'academy')
+      .not('academy_id', 'is', null)
       .then(function (res) {
         if (res.error) {
-          console.warn('[AdminAcademies] Certificates:', res.error.message);
+          console.warn(
+            '[AdminAcademies] Certificates:',
+            res.error.message
+          );
           return {};
         }
 
@@ -267,20 +284,21 @@
   }
 
   /* ============================================================
-     3. DATA INITIALIZATION
+     3. LOAD ALL DATA
      ============================================================ */
 
   function loadAllData() {
     var client = getClient();
 
-    if (!client) {
-      throw new Error(
-        'Supabase client غير متاح. راجع تحميل supabase-client.js'
-      );
+    if (!client || typeof client.from !== 'function') {
+      showError('اتصال Supabase غير متاح.');
+      return Promise.resolve();
     }
 
-    showLoader(true);
+    if (state.loading) return Promise.resolve();
+
     state.loading = true;
+    showLoader(true);
 
     return withTimeout(
       loadAcademies(client),
@@ -290,41 +308,60 @@
         state.allAcademies = academies;
 
         return Promise.all([
-          loadCategories(client),
           loadBranches(client, academies),
           loadCertificatesCounts(client)
         ]);
       })
       .then(function (results) {
-        state.allCategories = results[0] || [];
+        var branches = results[0] || {};
 
-        var branches = results[1] || {};
-
-        state.certificatesCounts = results[2] || {};
+        state.certificatesCounts = results[1] || {};
 
         state.allAcademies.forEach(function (academy) {
           academy.branches = branches[academy.id] || [];
         });
+
+        // استخراج التصنيفات من عمود category الفعلي
+        var categoryMap = {};
+
+        state.allAcademies.forEach(function (academy) {
+          var category = academy.category;
+
+          if (category) {
+            categoryMap[String(category)] = true;
+          }
+        });
+
+        state.allCategories = Object.keys(categoryMap)
+          .sort()
+          .map(function (name) {
+            return {
+              id: name,
+              name: name
+            };
+          });
 
         populateFilters();
         updateMiniStats();
         applyFilters();
         render();
 
-        state.loading = false;
-
-        debug('Loaded successfully:', state.allAcademies.length);
+        debug('Loaded successfully:', {
+          academies: state.allAcademies.length,
+          categories: state.allCategories.length
+        });
       })
       .catch(function (error) {
-        state.loading = false;
-
         showError(
           error && error.message
             ? error.message
-            : 'حدث خطأ غير معروف أثناء تحميل البيانات'
+            : 'حدث خطأ غير معروف'
         );
 
         debug('Database error:', error);
+      })
+      .finally(function () {
+        state.loading = false;
       });
   }
 
@@ -343,9 +380,12 @@
           return;
         }
 
-        if (attempts >= 50) {
+        if (attempts >= 100) {
           clearInterval(timer);
-          reject(new Error('لم يتم تهيئة اتصال Supabase خلال 5 ثوانٍ'));
+
+          reject(new Error(
+            'لم يتم تهيئة اتصال Supabase خلال 10 ثوانٍ'
+          ));
         }
       }, 100);
     });
@@ -361,13 +401,14 @@
     if (catFilter) {
       var current = catFilter.value;
 
-      catFilter.innerHTML = '<option value="">كل التصنيفات</option>';
+      catFilter.innerHTML =
+        '<option value="">كل التصنيفات</option>';
 
       state.allCategories.forEach(function (category) {
         catFilter.insertAdjacentHTML(
           'beforeend',
           '<option value="' + escapeHtml(category.id) + '">' +
-          escapeHtml(category.name || 'بدون اسم') +
+          escapeHtml(category.name) +
           '</option>'
         );
       });
@@ -378,6 +419,10 @@
     var governorates = {};
 
     state.allAcademies.forEach(function (academy) {
+      if (academy.governorate) {
+        governorates[academy.governorate] = true;
+      }
+
       (academy.branches || []).forEach(function (branch) {
         if (branch.governorate) {
           governorates[branch.governorate] = true;
@@ -392,7 +437,8 @@
     if (govFilter) {
       var selected = govFilter.value;
 
-      govFilter.innerHTML = '<option value="">كل المحافظات</option>';
+      govFilter.innerHTML =
+        '<option value="">كل المحافظات</option>';
 
       state.allGovernorates.forEach(function (name) {
         govFilter.insertAdjacentHTML(
@@ -409,42 +455,51 @@
 
   function applyFilters() {
     var filters = state.filters;
-
     var search = filters.search.trim().toLowerCase();
 
     var result = state.allAcademies.filter(function (academy) {
       if (search) {
         var values = [
           academy.name,
-          academy.license_number,
-          academy.tax_number,
-          academy.owner_name,
+          academy.name_en,
+          academy.accreditation_number,
+          academy.owner_id,
           academy.email,
-          academy.phone
+          academy.phone,
+          academy.category,
+          academy.governorate,
+          academy.city
         ];
 
         var found = values.some(function (value) {
-          return String(value || '').toLowerCase().indexOf(search) !== -1;
+          return String(value || '')
+            .toLowerCase()
+            .indexOf(search) !== -1;
         });
 
         if (!found) return false;
       }
 
-      if (filters.status && academy.status !== filters.status) {
+      if (
+        filters.status &&
+        academy.status !== filters.status
+      ) {
         return false;
       }
 
       if (
         filters.category &&
-        String(academy.category_id) !== String(filters.category)
+        String(academy.category || '') !== String(filters.category)
       ) {
         return false;
       }
 
       if (filters.governorate) {
-        var foundGovernorate = (academy.branches || []).some(function (branch) {
-          return branch.governorate === filters.governorate;
-        });
+        var foundGovernorate =
+          academy.governorate === filters.governorate ||
+          (academy.branches || []).some(function (branch) {
+            return branch.governorate === filters.governorate;
+          });
 
         if (!foundGovernorate) return false;
       }
@@ -455,17 +510,22 @@
     result.sort(function (a, b) {
       switch (filters.sort) {
         case 'oldest':
-          return new Date(a.created_at) - new Date(b.created_at);
+          return new Date(a.created_at) -
+            new Date(b.created_at);
 
         case 'name':
-          return (a.name || '').localeCompare(b.name || '', 'ar');
+          return (a.name || '').localeCompare(
+            b.name || '',
+            'ar'
+          );
 
         case 'certs':
           return (state.certificatesCounts[b.id] || 0) -
             (state.certificatesCounts[a.id] || 0);
 
         default:
-          return new Date(b.created_at) - new Date(a.created_at);
+          return new Date(b.created_at) -
+            new Date(a.created_at);
       }
     });
 
@@ -474,11 +534,20 @@
   }
 
   function syncFilters() {
-    state.filters.search = ($('searchInput') || {}).value || '';
-    state.filters.status = ($('statusFilter') || {}).value || '';
-    state.filters.category = ($('categoryFilter') || {}).value || '';
-    state.filters.governorate = ($('governorateFilter') || {}).value || '';
-    state.filters.sort = ($('sortFilter') || {}).value || 'newest';
+    state.filters.search =
+      ($('searchInput') || {}).value || '';
+
+    state.filters.status =
+      ($('statusFilter') || {}).value || '';
+
+    state.filters.category =
+      ($('categoryFilter') || {}).value || '';
+
+    state.filters.governorate =
+      ($('governorateFilter') || {}).value || '';
+
+    state.filters.sort =
+      ($('sortFilter') || {}).value || 'newest';
   }
 
   function applyAndRender() {
@@ -521,20 +590,19 @@
   function updateMiniStats() {
     var academies = state.allAcademies;
 
-    var approved = academies.filter(function (a) {
-      return a.status === 'approved';
+    var approved = academies.filter(function (academy) {
+      return academy.status === 'approved';
     }).length;
 
-    var pending = academies.filter(function (a) {
-      return a.status === 'pending';
+    var pending = academies.filter(function (academy) {
+      return academy.status === 'pending';
     }).length;
 
-    var certificates = Object.keys(state.certificatesCounts).reduce(
-      function (sum, id) {
-        return sum + state.certificatesCounts[id];
-      },
-      0
-    );
+    var certificates = Object.keys(
+      state.certificatesCounts
+    ).reduce(function (sum, id) {
+      return sum + state.certificatesCounts[id];
+    }, 0);
 
     setText('miniTotal', formatNumber(academies.length));
     setText('miniApproved', formatNumber(approved));
@@ -543,21 +611,26 @@
   }
 
   /* ============================================================
-     6. CARD RENDERING
+     6. ACADEMY CARD
      ============================================================ */
 
   function renderAcademyCard(academy) {
-    var initial = escapeHtml((academy.name || '?').charAt(0));
+    var initial = escapeHtml(
+      (academy.name || '?').charAt(0)
+    );
 
-    var logo = academy.logo_url
-      ? '<img src="' + escapeHtml(academy.logo_url) +
-        '" alt="" loading="lazy" onerror="this.parentNode.textContent=\'' +
-        initial.replace(/'/g, '&#039;') + '\'">'
-      : initial;
+    var logo = initial;
 
-    var category = state.allCategories.find(function (item) {
-      return String(item.id) === String(academy.category_id);
-    });
+    if (academy.logo_url) {
+      logo =
+        '<img src="' + escapeHtml(academy.logo_url) +
+        '" alt="' + escapeHtml(academy.name || '') +
+        '" loading="lazy" onerror="' +
+        'this.style.display=\'none\';' +
+        'this.parentNode.textContent=\'' +
+        initial.replace(/'/g, '&#039;') +
+        '\';">';
+    }
 
     var statusMap = {
       approved: ['معتمدة', 'approved'],
@@ -567,41 +640,49 @@
       expired: ['منتهية', 'suspended']
     };
 
-    var status = statusMap[academy.status] || ['غير محددة', 'suspended'];
+    var status = statusMap[academy.status] ||
+      [academy.status || 'غير محددة', 'suspended'];
 
-    var certificates = state.certificatesCounts[academy.id] || 0;
+    var certificates =
+      state.certificatesCounts[academy.id] || 0;
+
     var branches = academy.branches || [];
 
     var actions = '';
 
     actions +=
-      '<button class="admin-action-btn" data-action="view" data-id="' +
+      '<button type="button" class="admin-action-btn" ' +
+      'data-action="view" data-id="' +
       escapeHtml(academy.id) + '">عرض</button>';
 
     if (hasPermission('academy.edit')) {
       actions +=
-        '<button class="admin-action-btn primary" data-action="edit" data-id="' +
+        '<button type="button" class="admin-action-btn primary" ' +
+        'data-action="edit" data-id="' +
         escapeHtml(academy.id) + '">تعديل</button>';
     }
 
-    if (hasPermission('academy.approve') && academy.status === 'pending') {
+    if (
+      hasPermission('academy.approve') &&
+      academy.status === 'pending'
+    ) {
       actions +=
-        '<button class="admin-action-btn success" data-action="approve" data-id="' +
+        '<button type="button" class="admin-action-btn success" ' +
+        'data-action="approve" data-id="' +
         escapeHtml(academy.id) + '">اعتماد</button>';
     }
 
-    if (hasPermission('academy.delete')) {
-      actions +=
-        '<button class="admin-action-btn danger" data-action="delete" data-id="' +
-        escapeHtml(academy.id) + '">حذف</button>';
-    }
+    // الحذف غير متاح حالياً لعدم وجود أعمدة حذف في قاعدة البيانات.
 
     return `
-      <div class="admin-academy-card" data-academy-id="${escapeHtml(academy.id)}">
+      <div class="admin-academy-card"
+           data-academy-id="${escapeHtml(academy.id)}">
 
         <div class="admin-academy-header">
 
-          <div class="admin-academy-logo">${logo}</div>
+          <div class="admin-academy-logo">
+            ${logo}
+          </div>
 
           <div class="admin-academy-info">
             <div class="admin-academy-name">
@@ -609,12 +690,12 @@
             </div>
 
             <div class="admin-academy-license">
-              ${escapeHtml(academy.license_number || '—')}
+              ${escapeHtml(academy.accreditation_number || '—')}
             </div>
           </div>
 
           <span class="admin-status-badge ${status[1]}">
-            ${status[0]}
+            ${escapeHtml(status[0])}
           </span>
 
         </div>
@@ -622,28 +703,36 @@
         <div class="admin-academy-body">
 
           <div class="admin-academy-info-item">
-            <div class="admin-academy-info-label">التصنيف</div>
+            <div class="admin-academy-info-label">
+              التصنيف
+            </div>
             <div class="admin-academy-info-value">
-              ${escapeHtml(category ? category.name : '—')}
+              ${escapeHtml(academy.category || '—')}
             </div>
           </div>
 
           <div class="admin-academy-info-item">
-            <div class="admin-academy-info-label">البطاقة الضريبية</div>
-            <div class="admin-academy-info-value mono">
-              ${escapeHtml(academy.tax_number || '—')}
+            <div class="admin-academy-info-label">
+              المحافظة
+            </div>
+            <div class="admin-academy-info-value">
+              ${escapeHtml(academy.governorate || '—')}
             </div>
           </div>
 
           <div class="admin-academy-info-item">
-            <div class="admin-academy-info-label">الفروع</div>
+            <div class="admin-academy-info-label">
+              الفروع
+            </div>
             <div class="admin-academy-info-value">
               ${formatNumber(branches.length)} فرع
             </div>
           </div>
 
           <div class="admin-academy-info-item">
-            <div class="admin-academy-info-label">الشهادات</div>
+            <div class="admin-academy-info-label">
+              الشهادات
+            </div>
             <div class="admin-academy-info-value">
               ${formatNumber(certificates)} شهادة
             </div>
@@ -677,7 +766,12 @@
     var toolbar = $('resultsToolbar');
     var pagination = $('pagination');
 
-    if (!grid) return;
+    if (!grid) {
+      console.error(
+        '[AdminAcademies] academiesGrid element not found'
+      );
+      return;
+    }
 
     showLoader(false);
 
@@ -702,7 +796,9 @@
 
         if (description) {
           description.textContent =
-            'لا توجد نتائج مطابقة لمعايير البحث الحالية.';
+            state.allAcademies.length
+              ? 'لا توجد نتائج مطابقة لمعايير البحث الحالية.'
+              : 'لا توجد أكاديميات مسجلة حتى الآن.';
         }
       }
 
@@ -732,7 +828,6 @@
     grid.style.display = 'grid';
 
     bindCardActions();
-
     renderPagination(total);
   }
 
@@ -745,36 +840,49 @@
 
     if (!grid) return;
 
-    grid.querySelectorAll('[data-action]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var action = button.dataset.action;
-        var id = button.dataset.id;
+    grid.querySelectorAll('[data-action]').forEach(
+      function (button) {
+        button.addEventListener('click', function () {
+          var action = button.getAttribute('data-action');
+          var id = button.getAttribute('data-id');
 
-        if (!id) return;
+          if (!id) return;
 
-        if (action === 'view') {
-          window.location.href = resolve(
-            'admin/academy-details.html?id=' + encodeURIComponent(id)
-          );
-        }
+          if (action === 'view') {
+            window.location.href = resolve(
+              'admin/academy-details.html?id=' +
+              encodeURIComponent(id)
+            );
+          }
 
-        if (action === 'edit') {
-          if (!hasPermission('academy.edit')) return;
-          window.location.href = resolve(
-            'admin/academy-edit.html?id=' + encodeURIComponent(id)
-          );
-        }
+          if (action === 'edit') {
+            if (!hasPermission('academy.edit')) {
+              toast('غير مصرح لك بالتعديل', 'error');
+              return;
+            }
 
-        if (action === 'approve') approveAcademy(id);
+            window.location.href = resolve(
+              'admin/academy-edit.html?id=' +
+              encodeURIComponent(id)
+            );
+          }
 
-        if (action === 'delete') deleteAcademy(id);
-      });
-    });
+          if (action === 'approve') {
+            approveAcademy(id);
+          }
+        });
+      }
+    );
   }
 
   function confirmAction(options) {
-    if (window.Modal && typeof window.Modal.confirm === 'function') {
-      return Promise.resolve(window.Modal.confirm(options));
+    if (
+      window.Modal &&
+      typeof window.Modal.confirm === 'function'
+    ) {
+      return Promise.resolve(
+        window.Modal.confirm(options)
+      );
     }
 
     return Promise.resolve(
@@ -800,7 +908,9 @@
       description: description,
       details: details || {}
     }).then(function (res) {
-      if (res.error) debug('Activity log:', res.error.message);
+      if (res.error) {
+        debug('Activity log:', res.error.message);
+      }
     }).catch(function () {});
   }
 
@@ -818,7 +928,8 @@
 
     confirmAction({
       title: 'اعتماد أكاديمية',
-      message: 'هل تريد اعتماد أكاديمية ' + academy.name + '؟',
+      message:
+        'هل تريد اعتماد أكاديمية ' + academy.name + '؟',
       confirmText: 'اعتماد',
       cancelText: 'إلغاء',
       icon: 'success'
@@ -830,18 +941,32 @@
   function performApproval(academy) {
     var client = getClient();
 
-    if (!client) return;
+    if (!client) {
+      toast('اتصال قاعدة البيانات غير متاح', 'error');
+      return;
+    }
 
-    var year = new Date().getFullYear();
+    var issuedAt = new Date().toISOString();
 
-    var license = 'NTI-' + year + '-' +
-      Math.floor(100 + Math.random() * 900);
+    // الاحتفاظ بالرقم الحالي إن وجد.
+    // الرقم الجديد يجب أن يصدر وفق نظام الترقيم المعتمد.
+    var accreditationNumber =
+      academy.accreditation_number;
+
+    if (!accreditationNumber) {
+      toast(
+        'لا يوجد رقم اعتماد للأكاديمية. يجب إصدار الرقم وفق نظام الترقيم المعتمد أولاً.',
+        'error'
+      );
+      return;
+    }
 
     client.from('academies')
       .update({
         status: 'approved',
-        approved_at: new Date().toISOString(),
-        license_number: license
+        accreditation_status: 'approved',
+        accreditation_issued_at: issuedAt,
+        updated_at: issuedAt
       })
       .eq('id', academy.id)
       .select('id')
@@ -849,18 +974,21 @@
         if (res.error) throw res.error;
 
         if (!res.data || !res.data.length) {
-          throw new Error('لم يتم تحديث السجل. راجع صلاحيات قاعدة البيانات.');
+          throw new Error(
+            'لم يتم تحديث السجل. راجع صلاحيات قاعدة البيانات.'
+          );
         }
 
-        toast('تم اعتماد الأكاديمية بنجاح', 'success');
-
         academy.status = 'approved';
-        academy.license_number = license;
-        academy.approved_at = new Date().toISOString();
+        academy.accreditation_status = 'approved';
+        academy.accreditation_issued_at = issuedAt;
+        academy.updated_at = issuedAt;
 
         updateMiniStats();
         applyFilters();
         render();
+
+        toast('تم اعتماد الأكاديمية بنجاح', 'success');
 
         logActivity(
           'approve_academy',
@@ -869,68 +997,11 @@
         );
       })
       .catch(function (error) {
-        toast('فشل الاعتماد: ' + error.message, 'error');
+        toast(
+          'فشل الاعتماد: ' + error.message,
+          'error'
+        );
       });
-  }
-
-  function deleteAcademy(id) {
-    if (!hasPermission('academy.delete')) {
-      toast('غير مصرح لك بحذف الأكاديميات', 'error');
-      return;
-    }
-
-    var academy = state.allAcademies.find(function (item) {
-      return String(item.id) === String(id);
-    });
-
-    if (!academy) return;
-
-    confirmAction({
-      title: 'حذف أكاديمية',
-      message: 'هل تريد حذف أكاديمية ' + academy.name + '؟',
-      confirmText: 'حذف',
-      cancelText: 'إلغاء',
-      icon: 'error',
-      danger: true
-    }).then(function (confirmed) {
-      if (!confirmed) return;
-
-      var client = getClient();
-
-      client.from('academies')
-        .update({
-          is_deleted: true,
-          deleted_at: new Date().toISOString()
-        })
-        .eq('id', id)
-        .select('id')
-        .then(function (res) {
-          if (res.error) throw res.error;
-
-          if (!res.data || !res.data.length) {
-            throw new Error('لم يتم حذف السجل. راجع صلاحيات قاعدة البيانات.');
-          }
-
-          state.allAcademies = state.allAcademies.filter(function (item) {
-            return String(item.id) !== String(id);
-          });
-
-          updateMiniStats();
-          applyFilters();
-          render();
-
-          toast('تم حذف الأكاديمية بنجاح', 'success');
-
-          logActivity(
-            'delete_academy',
-            'حذف أكاديمية: ' + academy.name,
-            { academy_id: id }
-          );
-        })
-        .catch(function (error) {
-          toast('فشل الحذف: ' + error.message, 'error');
-        });
-    });
   }
 
   /* ============================================================
@@ -953,6 +1024,7 @@
     container.style.display = 'flex';
 
     var html = '';
+    var previous = 0;
 
     for (var i = 1; i <= totalPages; i++) {
       if (
@@ -960,28 +1032,43 @@
         i === totalPages ||
         Math.abs(i - state.currentPage) <= 1
       ) {
+        if (previous && i - previous > 1) {
+          html += '<span class="admin-page-dots">...</span>';
+        }
+
         html +=
           '<button type="button" class="admin-page-btn ' +
           (i === state.currentPage ? 'active' : '') +
-          '" data-page="' + i + '">' + i + '</button>';
+          '" data-page="' + i + '">' +
+          i +
+          '</button>';
+
+        previous = i;
       }
     }
 
     numbers.innerHTML = html;
 
-    numbers.querySelectorAll('[data-page]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        state.currentPage = Number(button.dataset.page);
-        render();
-        scrollToTop();
-      });
-    });
+    numbers.querySelectorAll('[data-page]').forEach(
+      function (button) {
+        button.addEventListener('click', function () {
+          state.currentPage = Number(button.dataset.page);
+          render();
+          scrollToTop();
+        });
+      }
+    );
 
     var prev = $('prevBtn');
     var next = $('nextBtn');
 
-    if (prev) prev.disabled = state.currentPage <= 1;
-    if (next) next.disabled = state.currentPage >= totalPages;
+    if (prev) {
+      prev.disabled = state.currentPage <= 1;
+    }
+
+    if (next) {
+      next.disabled = state.currentPage >= totalPages;
+    }
   }
 
   function scrollToTop() {
@@ -1007,12 +1094,12 @@
     if (search) {
       search.addEventListener('input', function () {
         clearTimeout(timer);
-
         timer = setTimeout(applyAndRender, 250);
       });
 
       search.addEventListener('keydown', function (event) {
         if (event.key === 'Enter') {
+          event.preventDefault();
           clearTimeout(timer);
           applyAndRender();
         }
@@ -1085,8 +1172,11 @@
         return loadAllData();
       })
       .catch(function (error) {
-        state.loading = false;
-        showError(error.message);
+        showError(
+          error && error.message
+            ? error.message
+            : 'تعذر الاتصال بقاعدة البيانات'
+        );
       });
 
     debug('Initialized');
