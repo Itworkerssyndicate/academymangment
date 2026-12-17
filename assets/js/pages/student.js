@@ -1,34 +1,82 @@
-// ============================================
-// [25/50] ITWS Platform - Student Page Logic
-// Path: assets/js/pages/student.js
-// ============================================
-// يدعم فصل النقابة عن الأكاديميات (issuer_type)
-// بدون إيموجي
-// مسارات نسبية
-// ============================================
-
+/* ============================================================
+   STUDENT.JS — Student certificates + CV generator
+   ------------------------------------------------------------
+   - Search by national ID (14 digits)
+   - Fetch student + certificates (defensive against schema)
+   - Render profile + stats + certificate list
+   - Generate ATS-friendly CV (print to PDF) with syndicate seal
+   - Empty state when student exists but has no certs
+   - No URL sync (national ID is PII — kept in memory only)
+   ============================================================ */
 (function () {
   'use strict';
 
-  if (window.StudentPage && window.StudentPage.initialized) return;
+  const supabase =
+    window.SupabaseClient ||
+    window.supabaseClient ||
+    window.supabase ||
+    window.sb;
 
-  var state = {
-    currentNationalId: null,
-    certificates: [],
-    academies: {},
-    branches: {},
-    studentName: '',
-    initialized: false,
-    loading: false
+  const $ = (id) => document.getElementById(id);
+
+  /* ============================================================
+     GRADES
+     ============================================================ */
+  const GRADES = {
+    excellent:   { cls: 'excellent', label: 'ممتاز',     rank: 5 },
+    'very-good': { cls: 'very-good', label: 'جيد جداً',  rank: 4 },
+    very_good:   { cls: 'very-good', label: 'جيد جداً',  rank: 4 },
+    good:        { cls: 'good',      label: 'جيد',       rank: 3 },
+    pass:        { cls: 'pass',      label: 'مقبول',     rank: 2 },
+    accepted:    { cls: 'pass',      label: 'مقبول',     rank: 2 },
+    fail:        { cls: 'fail',      label: 'راسب',      rank: 1 },
+    failed:      { cls: 'fail',      label: 'راسب',      rank: 1 },
   };
 
-  function $(id) { return document.getElementById(id); }
+  /* ============================================================
+     ICONS
+     ============================================================ */
+  const ICONS = {
+    'x-circle': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    certificate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+    'file-text':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    share:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
+    download:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    eye:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+    user:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    id:          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="10" x2="10" y2="10"/><line x1="6" y1="14" x2="14" y2="14"/><circle cx="17" cy="10" r="2"/></svg>',
+    email:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>',
+    phone:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    refresh:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',
+  };
 
-  function setText(id, t) {
-    var el = $(id);
-    if (el) el.textContent = t;
+  function fillIcons() {
+    if (window.ITWSIcons && typeof window.ITWSIcons.hydrate === 'function') return;
+    document.querySelectorAll('[data-icon]').forEach((el) => {
+      if (el.innerHTML.trim()) return;
+      const k = el.getAttribute('data-icon');
+      if (ICONS[k]) el.innerHTML = ICONS[k];
+    });
   }
 
+  /* ============================================================
+     ELEMENTS
+     ============================================================ */
+  const els = {
+    form: $('studentForm'),
+    input: $('nationalIdInput'),
+    btn: $('studentBtn'),
+    loader: $('studentLoader'),
+    error: $('studentError'),
+    errorTitle: $('errorTitle'),
+    errorText: $('errorText'),
+    result: $('studentResult'),
+    info: $('studentInfo'),
+  };
+
+  /* ============================================================
+     HELPERS
+     ============================================================ */
   function escapeHtml(s) {
     if (s == null) return '';
     return String(s)
@@ -36,706 +84,791 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
+      .replace(/'/g, '&#39;');
   }
 
-  function formatDate(date, opts) {
-    if (!date) return '—';
+  function safeUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    const v = url.trim();
+    if (/^(https?:\/\/|\/|\.{0,2}\/)/i.test(v)) return v;
+    if (/^data:image\/(png|jpe?g|webp|svg\+xml|gif);base64,/i.test(v)) return v;
+    return '';
+  }
+
+  function getSetting(key, fallback) {
     try {
-      var d = date instanceof Date ? date : new Date(date);
-      if (isNaN(d.getTime())) return '—';
-      return d.toLocaleDateString('ar-EG', opts || {
+      if (window.AppSettings && typeof window.AppSettings.get === 'function') {
+        const v = window.AppSettings.get(key);
+        if (v !== undefined && v !== null && v !== '') return v;
+      }
+    } catch (e) { /* noop */ }
+    return fallback;
+  }
+
+  function formatDate(value, opts) {
+    if (!value) return '';
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('ar-EG', opts || {
         year: 'numeric', month: 'long', day: 'numeric'
-      });
+      }).format(d);
     } catch (e) {
-      return '—';
+      return d.toLocaleDateString('ar-EG');
     }
   }
 
-  function getSetting(p, f) {
-    if (window.AppSettings && window.AppSettings.get) {
-      return window.AppSettings.get(p, f);
-    }
-    if (window.ITWS_SETTINGS_DEFAULTS) {
-      var parts = p.split('.');
-      var value = window.ITWS_SETTINGS_DEFAULTS;
-      for (var i = 0; i < parts.length; i++) {
-        if (value && typeof value === 'object') value = value[parts[i]];
-        else { value = undefined; break; }
-      }
-      if (value !== undefined) return value;
-    }
-    return f;
+  function maskNationalId(nid) {
+    if (!nid) return '';
+    const s = String(nid);
+    if (s.length < 4) return s;
+    return '••••••••••' + s.slice(-4);
   }
 
-  function toast(msg, type) {
-    if (window.Utils && window.Utils.showToast) {
-      window.Utils.showToast(msg, type || 'info');
-    } else if (type === 'error') {
-      alert(msg);
-    }
+  function isValidNationalId(v) {
+    return /^\d{14}$/.test(String(v || '').trim());
   }
 
-  function logDebug() {
-    if (window.ITWS_CONFIG && window.ITWS_CONFIG.DEBUG) {
-      console.log.apply(console, ['[StudentPage]'].concat(Array.prototype.slice.call(arguments)));
-    }
-  }
-
-  function resolve(path) {
-    if (!path) return '#';
-    if (window.resolveUrl) return window.resolveUrl(path);
-    var base = (window.ITWS_CONFIG && window.ITWS_CONFIG.BASE_PATH) || '';
-    return base + String(path).replace(/^\.?\//, '');
-  }
-
-  function gradeClass(grade) {
-    if (!grade) return '';
-    var g = String(grade).toUpperCase().replace(/[+-]/g, '');
-    if (g === 'A') return 'excellent';
-    if (g === 'B') return 'very-good';
-    if (g === 'C') return 'good';
-    if (g === 'D') return 'pass';
-    return 'fail';
-  }
-
-  function gradeRank(grade) {
-    if (!grade) return 0;
-    var g = String(grade).toUpperCase().replace(/[+-]/g, '');
-    if (g === 'A') return 5;
-    if (g === 'B') return 4;
-    if (g === 'C') return 3;
-    if (g === 'D') return 2;
-    return 1;
-  }
-
-  function getBestGrade(certs) {
-    if (!certs || certs.length === 0) return '—';
-    var best = certs[0].grade;
-    var bestRank = gradeRank(best);
-    for (var i = 1; i < certs.length; i++) {
-      var rank = gradeRank(certs[i].grade);
-      if (rank > bestRank) {
-        best = certs[i].grade;
-        bestRank = rank;
-      }
-    }
-    return best || '—';
-  }
-
-  function applyDynamicContent() {
-    setText('footerCopyright', getSetting('app_identity.footer_text', '© 2026 نقابة تكنولوجيا المعلومات والبرمجيات'));
-    setText('footerPresidentLabel', getSetting('app_identity.president_label', 'النقيب العام:'));
-    setText('footerPresidentName', getSetting('app_identity.president_name', 'المحاسب / محمود جميل'));
-  }
-
-  function loadCertificates(nationalId) {
-    if (!window.sb) {
-      return Promise.reject(new Error('Supabase not available'));
-    }
-
-    return window.sb
-      .from('certificates')
-      .select('*')
-      .eq('student_national_id', nationalId)
-      .eq('is_active', true)
-      .order('issued_at', { ascending: false });
-  }
-
-  // ✅ تحميل بيانات الأكاديميات فقط (النقابة مش هتكون في الجدول)
-  function loadAcademiesDetails(certs) {
-    if (!certs || certs.length === 0) return Promise.resolve();
-
-    var academyIds = [];
-    var branchIds = [];
-
-    certs.forEach(function (c) {
-      // ✅ نضيف بس اللي عنده academy_id (شهادة من أكاديمية)
-      if (c.academy_id && academyIds.indexOf(c.academy_id) === -1) academyIds.push(c.academy_id);
-      if (c.branch_id && branchIds.indexOf(c.branch_id) === -1) branchIds.push(c.branch_id);
-    });
-
-    var promises = [];
-
-    if (academyIds.length > 0) {
-      promises.push(
-        window.sb
-          .from('academies')
-          .select('id, name, license_number, logo_url, category_id, academy_type')
-          .in('id', academyIds)
-          .then(function (res) {
-            if (res.data) {
-              res.data.forEach(function (a) {
-                state.academies[a.id] = a;
-              });
-            }
-          })
-          .catch(function () {})
-      );
-    } else {
-      promises.push(Promise.resolve());
-    }
-
-    if (branchIds.length > 0) {
-      promises.push(
-        window.sb
-          .from('academy_branches')
-          .select('id, governorate, address')
-          .in('id', branchIds)
-          .then(function (res) {
-            if (res.data) {
-              res.data.forEach(function (b) {
-                state.branches[b.id] = b;
-              });
-            }
-          })
-          .catch(function () {})
-      );
-    } else {
-      promises.push(Promise.resolve());
-    }
-
-    return Promise.all(promises);
-  }
-
-  function logSearch(nationalId, count) {
-    if (!window.sb) return;
-
-    window.sb.from('search_logs').insert({
-      search_type: 'student',
-      search_value: nationalId,
-      result_count: count,
-      user_agent: navigator.userAgent.substring(0, 200)
-    }).catch(function () {});
-  }
-
-  function renderResult(nationalId) {
-    var container = $('studentResult');
-    if (!container) return;
-
-    var certs = state.certificates;
-    var studentName = state.studentName || 'متدرب';
-    var initial = escapeHtml(studentName.charAt(0));
-
-    var totalCerts = certs.length;
-    var totalIssuers = {};
-    var unionCount = 0;
-    var academyCount = 0;
-
-    certs.forEach(function (c) {
-      var isUnion = c.issuer_type === 'union' || !c.academy_id;
-      if (isUnion) {
-        unionCount++;
-        totalIssuers['__union__'] = true;
-      } else {
-        academyCount++;
-        var key = c.academy_id || c.academy_name || 'unknown';
-        totalIssuers[key] = true;
-      }
-    });
-
-    var issuersCount = Object.keys(totalIssuers).length;
-    var bestGrade = getBestGrade(certs);
-    var maskedId = '•••• •••• •••• ' + escapeHtml(String(nationalId).slice(-4));
-
-    // ✅ بناء قائمة الشهادات مع مراعاة النوع
-    var certsHtml = certs.map(function (cert) {
-      var academy = cert.academy_id ? state.academies[cert.academy_id] : null;
-      var branch = cert.branch_id ? state.branches[cert.branch_id] : null;
-
-      // ✅ تحديد نوع الجهة
-      var isUnion = cert.issuer_type === 'union' || !cert.academy_id;
-
-      var issuerLabel, issuerName, branchLabel, branchName;
-
-      if (isUnion) {
-        issuerLabel = 'الجهة المُصدرة';
-        issuerName = 'نقابة تكنولوجيا المعلومات';
-        branchLabel = null;
-        branchName = null;
-      } else {
-        issuerLabel = 'الأكاديمية';
-        issuerName = academy ? academy.name : (cert.academy_name || '—');
-        branchLabel = 'الفرع';
-        branchName = branch ? branch.governorate : (cert.branch_name || '—');
-      }
-
-      var gradeCls = gradeClass(cert.grade);
-      var issuedDate = formatDate(cert.issued_at);
-      var courseHours = cert.course_hours ? cert.course_hours + ' ساعة' : '—';
-
-      return '' +
-        '<div class="cert-item">' +
-          '<div class="cert-item-icon">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-              '<circle cx="12" cy="8" r="7"></circle>' +
-              '<polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>' +
-            '</svg>' +
-          '</div>' +
-          '<div class="cert-item-main">' +
-            '<h3 class="cert-item-course">' + escapeHtml(cert.course_name || 'دورة تدريبية') + '</h3>' +
-            '<div class="cert-item-code">' + escapeHtml(cert.certificate_code || '—') + '</div>' +
-          '</div>' +
-          '<div class="cert-item-details">' +
-            '<div class="cert-item-detail">' +
-              '<span class="cert-item-detail-label">' + issuerLabel + '</span>' +
-              '<span class="cert-item-detail-value">' + escapeHtml(issuerName) + '</span>' +
-            '</div>' +
-            (branchName
-              ? '<div class="cert-item-detail">' +
-                  '<span class="cert-item-detail-label">' + branchLabel + '</span>' +
-                  '<span class="cert-item-detail-value">' + escapeHtml(branchName) + '</span>' +
-                '</div>'
-              : '') +
-            '<div class="cert-item-detail">' +
-              '<span class="cert-item-detail-label">الساعات</span>' +
-              '<span class="cert-item-detail-value">' + escapeHtml(courseHours) + '</span>' +
-            '</div>' +
-            '<div class="cert-item-detail">' +
-              '<span class="cert-item-detail-label">التقدير</span>' +
-              '<span class="cert-item-detail-value">' +
-                '<span class="cert-grade ' + gradeCls + '">' + escapeHtml(cert.grade || '—') + '</span>' +
-              '</span>' +
-            '</div>' +
-            '<div class="cert-item-detail">' +
-              '<span class="cert-item-detail-label">تاريخ الإصدار</span>' +
-              '<span class="cert-item-detail-value">' + issuedDate + '</span>' +
-            '</div>' +
-          '</div>' +
-          '<div class="cert-item-actions">' +
-            '<a href="' + resolve('verify.html?code=' + encodeURIComponent(cert.certificate_code)) + '" class="cert-action-btn">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>' +
-                '<circle cx="12" cy="12" r="3"></circle>' +
-              '</svg>' +
-              '<span>عرض</span>' +
-            '</a>' +
-            '<button class="cert-action-btn" onclick="StudentPage.printCertificate(\'' + escapeHtml(cert.certificate_code) + '\')" type="button">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                '<polyline points="6 9 6 2 18 2 18 9"></polyline>' +
-                '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>' +
-                '<rect x="6" y="14" width="12" height="8"></rect>' +
-              '</svg>' +
-              '<span>طباعة</span>' +
-            '</button>' +
-          '</div>' +
-        '</div>';
-    }).join('');
-
-    var html = '' +
-      '<div class="profile-card">' +
-        '<div class="profile-header">' +
-          '<div class="profile-avatar">' + initial + '</div>' +
-          '<div class="profile-info">' +
-            '<h2 class="profile-name">' + escapeHtml(studentName) + '</h2>' +
-            '<div class="profile-meta">' +
-              '<div class="profile-meta-item">' +
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">' +
-                  '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>' +
-                  '<path d="M7 11V7a5 5 0 0 1 10 0v4"></path>' +
-                '</svg>' +
-                '<span class="mono">' + maskedId + '</span>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="profile-actions">' +
-            '<button class="profile-btn primary" onclick="StudentPage.downloadCV()" type="button">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
-                '<polyline points="7 10 12 15 17 10"></polyline>' +
-                '<line x1="12" y1="15" x2="12" y2="3"></line>' +
-              '</svg>' +
-              '<span>تحميل السيرة الذاتية</span>' +
-            '</button>' +
-            '<button class="profile-btn" onclick="StudentPage.sharePage()" type="button">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                '<circle cx="18" cy="5" r="3"></circle>' +
-                '<circle cx="6" cy="12" r="3"></circle>' +
-                '<circle cx="18" cy="19" r="3"></circle>' +
-                '<line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>' +
-                '<line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>' +
-              '</svg>' +
-              '<span>مشاركة الصفحة</span>' +
-            '</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="profile-stats">' +
-          '<div class="profile-stat">' +
-            '<div class="profile-stat-value">' + totalCerts + '</div>' +
-            '<div class="profile-stat-label">شهادة معتمدة</div>' +
-          '</div>' +
-          '<div class="profile-stat">' +
-            '<div class="profile-stat-value">' + issuersCount + '</div>' +
-            '<div class="profile-stat-label">جهة مُصدرة</div>' +
-          '</div>' +
-          '<div class="profile-stat">' +
-            '<div class="profile-stat-value">' + escapeHtml(bestGrade) + '</div>' +
-            '<div class="profile-stat-label">أعلى تقدير</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="certificates-section">' +
-        '<div class="certificates-header">' +
-          '<h2 class="certificates-title">الشهادات المعتمدة</h2>' +
-          '<span class="certificates-count">' + totalCerts + ' شهادة</span>' +
-        '</div>' +
-        '<div class="certificates-list">' + certsHtml + '</div>' +
-      '</div>';
-
-    container.innerHTML = html;
-    container.classList.add('show');
-
-    var error = $('studentError');
-    if (error) error.classList.remove('show');
-
-    setTimeout(function () {
-      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 100);
-  }
-
-  function showError(title, text) {
-    var error = $('studentError');
-    if (!error) return;
-
-    setText('errorTitle', title);
-    setText('errorText', text);
-    error.classList.add('show');
-
-    var result = $('studentResult');
-    if (result) result.classList.remove('show');
-  }
-
-  function performSearch(nationalId) {
-    if (!nationalId) {
-      toast('أدخل الرقم القومي', 'error');
-      return;
-    }
-
-    if (!/^\d{14}$/.test(nationalId)) {
-      toast('الرقم القومي يجب أن يكون 14 رقماً', 'error');
-      return;
-    }
-
-    if (state.loading) return;
-    state.loading = true;
-
-    var loader = $('studentLoader');
-    var error = $('studentError');
-    var result = $('studentResult');
-    var btn = $('studentBtn');
-
-    if (loader) loader.classList.add('show');
-    if (error) error.classList.remove('show');
-    if (result) result.classList.remove('show');
-    if (btn) { btn.disabled = true; btn.textContent = 'جاري البحث...'; }
-
-    state.certificates = [];
-    state.academies = {};
-    state.branches = {};
-    state.studentName = '';
-
-    loadCertificates(nationalId)
-      .then(function (res) {
-        if (res.error) throw new Error(res.error.message);
-        var certs = res.data || [];
-
-        if (certs.length === 0) {
-          if (loader) loader.classList.remove('show');
-          if (btn) { btn.disabled = false; btn.textContent = 'بحث'; }
-          showError('لم يتم العثور على شهادات', 'لا توجد شهادات مسجلة بهذا الرقم القومي. تواصل مع الجهة المُصدرة.');
-          logSearch(nationalId, 0);
-          state.loading = false;
-          return;
-        }
-
-        state.certificates = certs;
-        state.studentName = certs[0].student_name || 'متدرب';
-        state.currentNationalId = nationalId;
-
-        return loadAcademiesDetails(certs).then(function () {
-          if (loader) loader.classList.remove('show');
-          if (btn) { btn.disabled = false; btn.textContent = 'بحث'; }
-          renderResult(nationalId);
-          logSearch(nationalId, certs.length);
-          state.loading = false;
-        });
-      })
-      .catch(function (err) {
-        if (loader) loader.classList.remove('show');
-        if (btn) { btn.disabled = false; btn.textContent = 'بحث'; }
-        showError('حدث خطأ', err.message || 'يرجى المحاولة مرة أخرى');
-        toast('حدث خطأ في البحث', 'error');
-        state.loading = false;
-      });
-  }
-
-  function printCertificate(code) {
-    if (!code) return;
-    var url = resolve('verify.html?code=' + encodeURIComponent(code) + '&print=1');
-    window.open(url, '_blank');
-  }
-
-  function downloadCV() {
-    if (!state.certificates || state.certificates.length === 0) {
-      toast('لا توجد شهادات لإنشاء السيرة الذاتية', 'error');
-      return;
-    }
-
-    if (getSetting('features.enable_ai_cv', true) === false) {
-      toast('ميزة السيرة الذاتية غير متاحة حالياً', 'info');
-      return;
-    }
-
-    toast('جاري تجهيز السيرة الذاتية...', 'info');
-
-    if (window.html2pdf) {
-      generateCVWithHtml2Pdf();
-    } else {
-      generateCVFallback();
-    }
-  }
-
-  function generateCVWithHtml2Pdf() {
-    var cvHtml = buildCVHtml();
-
-    var tempDiv = document.createElement('div');
-    tempDiv.innerHTML = cvHtml;
-    tempDiv.style.position = 'absolute';
-    tempDiv.style.left = '-9999px';
-    tempDiv.style.top = '0';
-    tempDiv.style.width = '800px';
-    tempDiv.style.background = '#fff';
-    tempDiv.style.color = '#000';
-    document.body.appendChild(tempDiv);
-
-    var element = tempDiv.querySelector('.cv-paper');
-
-    var opt = {
-      margin: 0,
-      filename: 'CV-' + (state.studentName || 'student').replace(/\s+/g, '-') + '.pdf',
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
-
-    window.html2pdf().set(opt).from(element).save()
-      .then(function () {
-        document.body.removeChild(tempDiv);
-        toast('تم تحميل السيرة الذاتية بنجاح', 'success');
-      })
-      .catch(function (err) {
-        document.body.removeChild(tempDiv);
-        toast('حدث خطأ في تحميل السيرة الذاتية', 'error');
-        logDebug('CV error:', err.message);
-      });
-  }
-
-  function buildCVHtml() {
-    var certs = state.certificates;
-    var studentName = state.studentName || 'متدرب';
-    var unionName = getSetting('app_identity.union_name', 'نقابة تكنولوجيا المعلومات والبرمجيات');
-    var committeeName = getSetting('app_identity.committee_name', 'لجنة التحول الرقمي والتدريب');
-    var presidentName = getSetting('app_identity.president_name', 'المحاسب / محمود جميل');
-    var logoUrl = getSetting('app_identity.logo_url', null);
-    var nationalId = state.currentNationalId || '';
-    var maskedId = nationalId ? '•••• •••• •••• ' + String(nationalId).slice(-4) : '';
-    var issueDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-
-    var logoHtml = logoUrl
-      ? '<img src="' + escapeHtml(logoUrl) + '" style="width:64px;height:64px;object-fit:contain;border-radius:50%;border:2px solid #CE1126;padding:4px;background:#fff;" crossorigin="anonymous">'
-      : '<div style="width:64px;height:64px;border-radius:50%;background:#CE1126;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;">نت</div>';
-
-    var certsRows = certs.map(function (c, i) {
-      var isUnion = c.issuer_type === 'union' || !c.academy_id;
-      var issuerName;
-
-      if (isUnion) {
-        issuerName = 'نقابة تكنولوجيا المعلومات';
-      } else {
-        var academy = c.academy_id ? state.academies[c.academy_id] : null;
-        issuerName = academy ? academy.name : (c.academy_name || '—');
-      }
-
-      var issuedDate = formatDate(c.issued_at);
-
-      return '' +
-        '<tr style="border-bottom:1px solid #e5e5e5;">' +
-          '<td style="padding:10px 8px;font-size:11px;color:#666;text-align:center;">' + (i + 1) + '</td>' +
-          '<td style="padding:10px 8px;font-size:12px;color:#000;font-weight:600;">' + escapeHtml(c.course_name || '—') + '</td>' +
-          '<td style="padding:10px 8px;font-size:11px;color:#333;">' + escapeHtml(issuerName) + '</td>' +
-          '<td style="padding:10px 8px;font-size:11px;color:#333;text-align:center;">' + escapeHtml(c.course_hours ? c.course_hours + ' س' : '—') + '</td>' +
-          '<td style="padding:10px 8px;font-size:12px;color:#CE1126;font-weight:700;text-align:center;">' + escapeHtml(c.grade || '—') + '</td>' +
-          '<td style="padding:10px 8px;font-size:11px;color:#666;text-align:center;">' + escapeHtml(issuedDate) + '</td>' +
-        '</tr>';
-    }).join('');
-
-    return '' +
-      '<div class="cv-paper" style="width:210mm;min-height:297mm;background:#fff;color:#1a1a1a;font-family:Cairo,sans-serif;direction:rtl;padding:20mm 18mm;box-sizing:border-box;position:relative;">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #CE1126;padding-bottom:16px;margin-bottom:24px;">' +
-          '<div style="display:flex;align-items:center;gap:14px;">' +
-            logoHtml +
-            '<div>' +
-              '<div style="font-size:18px;font-weight:800;color:#CE1126;line-height:1.3;">' + escapeHtml(unionName) + '</div>' +
-              '<div style="font-size:12px;color:#666;margin-top:4px;">' + escapeHtml(committeeName) + '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div style="text-align:left;">' +
-            '<div style="font-size:11px;color:#666;">' + issueDate + '</div>' +
-            '<div style="font-size:10px;color:#999;margin-top:2px;">سيرة ذاتية معتمدة</div>' +
-          '</div>' +
-        '</div>' +
-
-        '<div style="background:#f8f8f8;border-right:4px solid #CE1126;padding:16px 20px;margin-bottom:24px;">' +
-          '<div style="font-size:24px;font-weight:800;color:#1a1a1a;margin-bottom:6px;">' + escapeHtml(studentName) + '</div>' +
-          '<div style="font-size:12px;color:#666;">الرقم القومي: ' + maskedId + '</div>' +
-          '<div style="font-size:12px;color:#666;margin-top:4px;">عدد الشهادات المعتمدة: <strong style="color:#CE1126;">' + certs.length + '</strong></div>' +
-        '</div>' +
-
-        '<div style="margin-bottom:24px;">' +
-          '<div style="font-size:14px;font-weight:700;color:#CE1126;border-bottom:2px solid #CE1126;padding-bottom:6px;margin-bottom:12px;">الملخص المهني</div>' +
-          '<p style="font-size:12px;color:#333;line-height:1.8;margin:0;">' +
-            'حاصل على ' + certs.length + ' شهادة تدريبية معتمدة من جهات معتمدة رسمياً من ' + escapeHtml(unionName) + '. ' +
-            'جميع الشهادات موثقة رسمياً ومُتحقق منها إلكترونياً.' +
-          '</p>' +
-        '</div>' +
-
-        '<div style="margin-bottom:24px;">' +
-          '<div style="font-size:14px;font-weight:700;color:#CE1126;border-bottom:2px solid #CE1126;padding-bottom:6px;margin-bottom:12px;">الشهادات التدريبية</div>' +
-          '<table style="width:100%;border-collapse:collapse;">' +
-            '<thead>' +
-              '<tr style="background:#CE1126;color:#fff;">' +
-                '<th style="padding:8px;font-size:10px;font-weight:700;text-align:center;">#</th>' +
-                '<th style="padding:8px;font-size:10px;font-weight:700;text-align:right;">اسم الدورة</th>' +
-                '<th style="padding:8px;font-size:10px;font-weight:700;text-align:right;">الجهة المُصدرة</th>' +
-                '<th style="padding:8px;font-size:10px;font-weight:700;text-align:center;">الساعات</th>' +
-                '<th style="padding:8px;font-size:10px;font-weight:700;text-align:center;">التقدير</th>' +
-                '<th style="padding:8px;font-size:10px;font-weight:700;text-align:center;">التاريخ</th>' +
-              '</tr>' +
-            '</thead>' +
-            '<tbody>' + certsRows + '</tbody>' +
-          '</table>' +
-        '</div>' +
-
-        '<div style="position:absolute;bottom:18mm;left:18mm;right:18mm;border-top:2px solid #CE1126;padding-top:12px;display:flex;justify-content:space-between;align-items:center;">' +
-          '<div>' +
-            '<div style="font-size:10px;color:#666;">النقيب العام</div>' +
-            '<div style="font-size:12px;font-weight:700;color:#1a1a1a;margin-top:2px;">' + escapeHtml(presidentName) + '</div>' +
-          '</div>' +
-          '<div style="text-align:left;">' +
-            '<div style="font-size:10px;color:#666;">للتحقق من صحة الشهادات</div>' +
-            '<div style="font-size:11px;color:#CE1126;font-weight:700;margin-top:2px;">verify.itws.eg</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-  }
-
-  function generateCVFallback() {
-    var html = '<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>CV - ' + escapeHtml(state.studentName) + '</title>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">' +
-      '<style>body{margin:0;background:#fff;font-family:Cairo,sans-serif;}@media print{@page{margin:0;size:A4;}.cv-paper{margin:0!important;box-shadow:none!important;}}</style>' +
-      '</head><body>' + buildCVHtml() + '</body></html>';
-
-    var win = window.open('', '_blank');
-    if (!win) {
-      toast('الرجاء السماح بالنوافذ المنبثقة', 'error');
-      return;
-    }
-    win.document.write(html);
-    win.document.close();
-
-    win.onload = function () {
-      setTimeout(function () {
-        win.print();
-      }, 500);
-    };
-  }
-
-  function sharePage() {
-    if (!state.currentNationalId) return;
-    var url = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(state.currentNationalId);
-
-    if (navigator.share) {
-      navigator.share({
-        title: 'شهادات المتدرب - ' + (state.studentName || ''),
-        text: 'شهادات معتمدة من نقابة تكنولوجيا المعلومات',
-        url: url
-      }).catch(function () {});
-    } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () {
-        toast('تم نسخ الرابط', 'success');
-      }).catch(function () {
-        prompt('انسخ الرابط:', url);
-      });
-    } else {
-      prompt('انسخ الرابط:', url);
-    }
-  }
-
-  function handleSubmit(e) {
-    if (e) e.preventDefault();
-    var input = $('nationalIdInput');
-    var value = input ? input.value.trim() : '';
-    if (!value) {
-      toast('أدخل الرقم القومي', 'error');
-      if (input) input.focus();
-      return false;
-    }
-    performSearch(value);
-    return false;
-  }
-
-  function init() {
-    if (state.initialized) return;
-    state.initialized = true;
-
-    applyDynamicContent();
-
-    var form = $('studentForm');
-    if (form) form.addEventListener('submit', handleSubmit);
-
-    var input = $('nationalIdInput');
-    if (input) {
-      input.addEventListener('input', function () {
-        this.value = this.value.replace(/[^0-9]/g, '').substring(0, 14);
-      });
-
-      input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          handleSubmit();
-        }
-      });
-    }
-
-    if (window.AppSettings && window.AppSettings.onChange) {
-      window.AppSettings.onChange(function (cache, key) {
-        if (!key || key === 'app_identity') applyDynamicContent();
-      });
-    }
-
-    var params = new URLSearchParams(window.location.search);
-    var id = params.get('id') || params.get('nationalId');
-    if (id && /^\d{14}$/.test(id)) {
-      if (input) input.value = id;
-      setTimeout(function () { performSearch(id); }, 400);
-    }
-
-    logDebug('Student page initialized');
-  }
-
-  window.StudentPage = {
-    initialized: true,
-    init: init,
-    performSearch: performSearch,
-    downloadCV: downloadCV,
-    sharePage: sharePage,
-    printCertificate: printCertificate
+  function show(el) { if (el) el.removeAttribute('hidden'); }
+  function hide(el) { if (el) el.setAttribute('hidden', ''); }
+
+  /* ============================================================
+     STATE
+     ============================================================ */
+  const state = {
+    loading: false,
+    queried: false,
+    student: null,
+    certificates: [],
+    nationalId: '',
   };
+
+  /* ============================================================
+     VIEW STATE
+     ============================================================ */
+  function setView(mode) {
+    // modes: 'initial' | 'loading' | 'error' | 'result'
+    hide(els.loader);
+    hide(els.error);
+    hide(els.result);
+    show(els.info);
+
+    if (mode === 'loading') {
+      show(els.loader);
+      hide(els.info);
+    } else if (mode === 'error') {
+      show(els.error);
+      hide(els.info);
+    } else if (mode === 'result') {
+      show(els.result);
+      hide(els.info);
+    }
+    // 'initial' → info visible, everything else hidden
+  }
+
+  /* ============================================================
+     FETCH
+     ============================================================ */
+  function getStudentsTable() {
+    return getSetting('student.students_table', 'students');
+  }
+  function getCertificatesTable() {
+    return getSetting('student.certificates_table', 'certificates');
+  }
+
+  async function fetchStudent(nationalId) {
+    if (!supabase || typeof supabase.from !== 'function') return null;
+
+    const table = getStudentsTable();
+    const { data, error } = await supabase
+      .from(table)
+      .select('*')
+      .eq('national_id', nationalId)
+      .maybeSingle();
+
+    if (error && error.code !== 'PGRST116') throw error;
+    return data || null;
+  }
+
+  async function fetchCertificates(nationalId, studentId) {
+    if (!supabase || typeof supabase.from !== 'function') return [];
+
+    const table = getCertificatesTable();
+    let query = supabase.from(table).select('*');
+
+    if (studentId) {
+      query = query.or(`student_id.eq.${studentId},national_id.eq.${nationalId}`);
+    } else {
+      query = query.eq('national_id', nationalId);
+    }
+
+    const { data, error } = await query.order('issued_at', { ascending: false });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  }
+
+  /* ============================================================
+     FIELD ACCESSORS (defensive)
+     ============================================================ */
+  function getStudentName(s) {
+    if (!s) return '';
+    return s.full_name || s.name || s.student_name || '';
+  }
+
+  function getCertCode(c) {
+    return c.certificate_code || c.code || c.cert_code || '';
+  }
+  function getCertCourse(c) {
+    return c.course_name || c.course || c.title || c.training_course || '';
+  }
+  function getCertAcademy(c) {
+    return c.academy_name || c.academy || c.provider || '';
+  }
+  function getCertDate(c) {
+    return c.issued_at || c.issue_date || c.date || c.created_at || null;
+  }
+  function getCertGrade(c) {
+    const raw = String(c.grade || c.result || c.score || '').toLowerCase().trim();
+    return GRADES[raw] || null;
+  }
+  function getCertHours(c) {
+    const h = c.hours || c.training_hours || c.duration_hours || c.duration;
+    const n = Number(h);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+  function getCertStatus(c) {
+    const s = String(c.status || 'verified').toLowerCase();
+    if (s === 'verified' || s === 'active' || s === 'issued') return 'verified';
+    if (s === 'pending' || s === 'processing') return 'pending';
+    if (s === 'revoked' || s === 'cancelled' || s === 'invalid') return 'revoked';
+    return 'verified';
+  }
+
+  /* ============================================================
+     STATS
+     ============================================================ */
+  function computeStats(certs) {
+    const total = certs.length;
+    let hours = 0;
+    let gradeSum = 0;
+    let gradeCount = 0;
+
+    certs.forEach((c) => {
+      hours += getCertHours(c);
+      const g = getCertGrade(c);
+      if (g) { gradeSum += g.rank; gradeCount++; }
+    });
+
+    const avgRank = gradeCount > 0 ? gradeSum / gradeCount : 0;
+    let avgLabel = '—';
+    if (avgRank >= 4.5) avgLabel = 'ممتاز';
+    else if (avgRank >= 3.5) avgLabel = 'جيد جداً';
+    else if (avgRank >= 2.5) avgLabel = 'جيد';
+    else if (avgRank >= 1.5) avgLabel = 'مقبول';
+
+    return { total, hours, avgLabel };
+  }
+
+  /* ============================================================
+     RENDER — PROFILE CARD
+     ============================================================ */
+  function renderProfile(student, certs) {
+    const name = getStudentName(student) || 'متدرب';
+    const nid = student.national_id || state.nationalId;
+    const initial = String(name).trim().charAt(0) || 'م';
+    const avatarUrl = safeUrl(student.avatar_url || student.photo_url || '');
+    const email = student.email || student.contact_email || '';
+    const phone = student.phone || student.contact_phone || '';
+
+    const avatarHtml = avatarUrl
+      ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" onerror="this.style.display='none';this.parentElement.textContent='${escapeHtml(initial)}'">`
+      : escapeHtml(initial);
+
+    const meta = [];
+    if (nid)   meta.push(`<span class="profile-meta-item">${ICONS.id}<span>${escapeHtml(maskNationalId(nid))}</span></span>`);
+    if (email) meta.push(`<span class="profile-meta-item">${ICONS.email}<span>${escapeHtml(email)}</span></span>`);
+    if (phone) meta.push(`<span class="profile-meta-item">${ICONS.phone}<span>${escapeHtml(phone)}</span></span>`);
+
+    const stats = computeStats(certs);
+
+    return `
+      <div class="profile-card">
+        <div class="profile-header">
+          <div class="profile-avatar">${avatarHtml}</div>
+          <div class="profile-info">
+            <h2 class="profile-name">${escapeHtml(name)}</h2>
+            <div class="profile-meta">${meta.join('')}</div>
+          </div>
+          <div class="profile-actions">
+            <button type="button" class="profile-btn primary" id="downloadCVBtn">
+              ${ICONS.download}
+              <span>تحميل السيرة الذاتية</span>
+            </button>
+          </div>
+        </div>
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <div class="profile-stat-value">${stats.total}</div>
+            <div class="profile-stat-label">إجمالي الشهادات</div>
+          </div>
+          <div class="profile-stat">
+            <div class="profile-stat-value">${stats.hours}</div>
+            <div class="profile-stat-label">ساعة تدريب</div>
+          </div>
+          <div class="profile-stat">
+            <div class="profile-stat-value">${escapeHtml(stats.avgLabel)}</div>
+            <div class="profile-stat-label">متوسط التقييم</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /* ============================================================
+     RENDER — CERTIFICATE ITEM
+     ============================================================ */
+  function renderCertItem(c) {
+    const code = getCertCode(c);
+    const course = getCertCourse(c);
+    const academy = getCertAcademy(c);
+    const date = getCertDate(c);
+    const grade = getCertGrade(c);
+    const hours = getCertHours(c);
+    const status = getCertStatus(c);
+
+    const gradeHtml = grade
+      ? `<span class="cert-grade ${grade.cls}">${escapeHtml(grade.label)}</span>`
+      : '';
+
+    const dateHtml = date
+      ? `<div class="cert-item-detail">
+          <span class="cert-item-detail-label">تاريخ الإصدار</span>
+          <span class="cert-item-detail-value">${escapeHtml(formatDate(date))}</span>
+        </div>`
+      : '';
+
+    const hoursHtml = hours > 0
+      ? `<div class="cert-item-detail">
+          <span class="cert-item-detail-label">عدد الساعات</span>
+          <span class="cert-item-detail-value">${hours} ساعة</span>
+        </div>`
+      : '';
+
+    const academyHtml = academy
+      ? `<div class="cert-item-detail">
+          <span class="cert-item-detail-label">الأكاديمية</span>
+          <span class="cert-item-detail-value">${escapeHtml(academy)}</span>
+        </div>`
+      : '';
+
+    const verifyUrl = code
+      ? `verify.html?code=${encodeURIComponent(code)}`
+      : '';
+
+    const viewBtn = verifyUrl
+      ? `<a class="cert-action-btn" href="${escapeHtml(verifyUrl)}">
+          ${ICONS.eye}
+          <span>عرض</span>
+        </a>`
+      : '';
+
+    const statusBadge = status !== 'verified'
+      ? `<div class="cert-item-detail">
+          <span class="cert-item-detail-label">الحالة</span>
+          <span class="cert-item-detail-value">${status === 'pending' ? 'قيد المراجعة' : 'ملغاة'}</span>
+        </div>`
+      : '';
+
+    return `
+      <div class="cert-item">
+        <div class="cert-item-icon">${ICONS.certificate}</div>
+        <div class="cert-item-main">
+          <h3 class="cert-item-course">${escapeHtml(course || 'شهادة تدريبية')}</h3>
+          ${code ? `<div class="cert-item-code" dir="ltr">${escapeHtml(code)}</div>` : ''}
+        </div>
+        <div class="cert-item-details">
+          ${academyHtml}
+          ${dateHtml}
+          ${hoursHtml}
+          ${statusBadge}
+          ${gradeHtml ? `<div class="cert-item-detail"><span class="cert-item-detail-label">التقييم</span>${gradeHtml}</div>` : ''}
+        </div>
+        <div class="cert-item-actions">
+          ${viewBtn}
+        </div>
+      </div>
+    `;
+  }
+
+  /* ============================================================
+     RENDER — RESULT
+     ============================================================ */
+  function renderResult(student, certs) {
+    if (!els.result) return;
+
+    if (certs.length === 0) {
+      els.result.innerHTML = `
+        ${renderProfile(student, certs)}
+        <div class="student-empty">
+          <div class="student-empty-icon">${ICONS.certificate}</div>
+          <h3 class="student-empty-title">لا توجد شهادات بعد</h3>
+          <p class="student-empty-text">
+            لم يتم العثور على شهادات مسجلة بهذا الرقم القومي. إذا أكملت تدريباً مؤخراً فقد تستغرق الشهادة بعض الوقت للظهور.
+          </p>
+        </div>
+      `;
+    } else {
+      els.result.innerHTML = `
+        ${renderProfile(student, certs)}
+        <div class="certificates-section">
+          <div class="certificates-header">
+            <h2 class="certificates-title">
+              ${ICONS.certificate}
+              <span>الشهادات التدريبية</span>
+            </h2>
+            <span class="certificates-count">${certs.length} ${certs.length === 1 ? 'شهادة' : 'شهادات'}</span>
+          </div>
+          <div class="certificates-list">
+            ${certs.map(renderCertItem).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Bind CV button
+    const cvBtn = document.getElementById('downloadCVBtn');
+    if (cvBtn) {
+      cvBtn.addEventListener('click', () => openCV(student, certs));
+    }
+  }
+
+  /* ============================================================
+     CV GENERATOR (ATS-friendly + syndicate seal)
+     ============================================================ */
+  function buildCVHTML(student, certs) {
+    const siteName = getSetting('app_identity.union_name', 'نقابة تكنولوجيا المعلومات والبرمجيات');
+    const siteNameEn = getSetting('site_name_en', 'IT WORKERS SYNDICATE');
+    const logoUrl = safeUrl(getSetting('app_identity.logo_url', ''));
+    const presName = getSetting('app_identity.president_name', '');
+    const presLabel = getSetting('app_identity.president_label', 'النقيب العام');
+    const verifyBase = getSetting('accreditation.verify_base_url', '');
+
+    const name = getStudentName(student) || 'متدرب';
+    const nid = student.national_id || state.nationalId;
+    const email = student.email || student.contact_email || '';
+    const phone = student.phone || student.contact_phone || '';
+
+    // Header
+    const logoHtml = logoUrl
+      ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(siteName)}" class="cv-logo">`
+      : `<div class="cv-logo cv-logo-fallback">${escapeHtml(siteName.charAt(0))}</div>`;
+
+    // Certificates
+    const certsHtml = certs.map((c) => {
+      const code = getCertCode(c);
+      const course = getCertCourse(c);
+      const academy = getCertAcademy(c);
+      const date = getCertDate(c);
+      const grade = getCertGrade(c);
+      const hours = getCertHours(c);
+      const verifyUrl = code
+        ? (verifyBase ? `${verifyBase}?code=${encodeURIComponent(code)}` : `verify.html?code=${encodeURIComponent(code)}`)
+        : '';
+
+      const metaParts = [];
+      if (academy) metaParts.push(`<strong>${escapeHtml(academy)}</strong>`);
+      if (date)    metaParts.push(escapeHtml(formatDate(date)));
+      if (hours)   metaParts.push(`${hours} ساعة`);
+      if (grade)   metaParts.push(`التقييم: ${escapeHtml(grade.label)}`);
+
+      return `
+        <div class="cv-cert">
+          <h3 class="cv-cert-title">${escapeHtml(course || 'شهادة تدريبية')}</h3>
+          <div class="cv-cert-code">رقم الشهادة: <code>${escapeHtml(code)}</code></div>
+          <div class="cv-cert-meta">${metaParts.join(' &nbsp;·&nbsp; ')}</div>
+          ${verifyUrl ? `<div class="cv-cert-verify">للتحقق: <span class="cv-url">${escapeHtml(verifyUrl)}</span></div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const contactParts = [];
+    if (email) contactParts.push(`<span>${escapeHtml(email)}</span>`);
+    if (phone) contactParts.push(`<span>${escapeHtml(phone)}</span>`);
+
+    const now = new Date();
+    const dateText = formatDate(now);
+
+    return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>السيرة الذاتية — ${escapeHtml(name)}</title>
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<style>
+  * { box-sizing: border-box; }
+  @page { size: A4; margin: 15mm; }
+  body {
+    font-family: 'Cairo', 'Tahoma', 'Arial', sans-serif;
+    color: #1f2937;
+    background: #fff;
+    margin: 0;
+    padding: 24px;
+    line-height: 1.6;
+    font-size: 12pt;
+  }
+  .cv-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 2px solid #0A1628;
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+  }
+  .cv-logo {
+    width: 60px; height: 60px;
+    object-fit: contain;
+  }
+  .cv-logo-fallback {
+    display: flex; align-items: center; justify-content: center;
+    background: #0A1628; color: #D4AF37;
+    font-size: 28px; font-weight: 900;
+    border-radius: 8px;
+  }
+  .cv-syndicate {
+    text-align: end;
+  }
+  .cv-syndicate-name {
+    font-size: 14pt; font-weight: 800; color: #0A1628;
+  }
+  .cv-syndicate-en {
+    font-size: 9pt; color: #6b7280; letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .cv-section { margin-bottom: 24px; }
+  .cv-section-title {
+    font-size: 14pt; font-weight: 800; color: #0A1628;
+    border-bottom: 1px solid #D4AF37;
+    padding-bottom: 4px;
+    margin: 0 0 12px;
+  }
+  .cv-name {
+    font-size: 20pt; font-weight: 900; color: #0A1628;
+    margin: 0 0 4px;
+  }
+  .cv-contact {
+    font-size: 10pt; color: #4b5563;
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .cv-contact span::before { content: '· '; color: #D4AF37; }
+  .cv-contact span:first-child::before { content: ''; }
+  .cv-summary {
+    font-size: 11pt; color: #374151;
+    background: #f9fafb;
+    padding: 12px 16px;
+    border-inline-start: 3px solid #D4AF37;
+  }
+  .cv-cert {
+    padding: 12px 0;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .cv-cert:last-child { border-bottom: none; }
+  .cv-cert-title {
+    font-size: 12pt; font-weight: 700; color: #111827;
+    margin: 0 0 4px;
+  }
+  .cv-cert-code {
+    font-size: 10pt; color: #4b5563;
+    margin-bottom: 4px;
+  }
+  .cv-cert-code code {
+    font-family: 'Courier New', monospace;
+    background: #f3f4f6;
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: #0A1628;
+    font-weight: 700;
+    direction: ltr;
+    display: inline-block;
+  }
+  .cv-cert-meta {
+    font-size: 10pt; color: #374151;
+    margin-bottom: 4px;
+  }
+  .cv-cert-verify {
+    font-size: 9pt; color: #6b7280;
+  }
+  .cv-cert-verify .cv-url {
+    font-family: 'Courier New', monospace;
+    direction: ltr;
+    display: inline-block;
+    word-break: break-all;
+  }
+  .cv-footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 2px solid #0A1628;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .cv-stamp {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 110px; height: 110px;
+    border: 3px double #D4AF37;
+    border-radius: 50%;
+    color: #0A1628;
+    text-align: center;
+    line-height: 1.2;
+    font-weight: 800;
+    padding: 8px;
+    transform: rotate(-15deg);
+  }
+  .cv-stamp-text {
+    font-size: 10pt;
+  }
+  .cv-stamp-sub {
+    font-size: 7pt;
+    color: #6b7280;
+    margin-top: 4px;
+  }
+  .cv-signature {
+    text-align: center;
+  }
+  .cv-signature-name {
+    font-size: 11pt; font-weight: 700; color: #0A1628;
+    border-top: 1px solid #111827;
+    padding-top: 4px;
+    margin-top: 4px;
+  }
+  .cv-signature-label {
+    font-size: 9pt; color: #6b7280;
+  }
+  .cv-issued-date {
+    font-size: 9pt; color: #6b7280;
+    text-align: center;
+    margin-top: 8px;
+  }
+  .cv-print-btn {
+    position: fixed; top: 12px; left: 12px;
+    padding: 10px 18px;
+    background: #0A1628; color: #D4AF37;
+    border: none; border-radius: 6px;
+    font-family: inherit; font-size: 12pt; font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 1000;
+  }
+  .cv-print-btn:hover { background: #1e293b; }
+  @media print {
+    .cv-print-btn { display: none !important; }
+    body { padding: 0; font-size: 11pt; }
+  }
+</style>
+</head>
+<body>
+
+<button class="cv-print-btn" onclick="window.print()">🖨 طباعة / حفظ PDF</button>
+
+<div class="cv-header">
+  ${logoHtml}
+  <div class="cv-syndicate">
+    <div class="cv-syndicate-name">${escapeHtml(siteName)}</div>
+    <div class="cv-syndicate-en">${escapeHtml(siteNameEn)}</div>
+  </div>
+</div>
+
+<div class="cv-section">
+  <h1 class="cv-name">${escapeHtml(name)}</h1>
+  <div class="cv-contact">${contactParts.join('')}</div>
+</div>
+
+<div class="cv-section">
+  <div class="cv-summary">
+    متدرب معتمد لدى ${escapeHtml(siteName)} — ${certs.length} ${certs.length === 1 ? 'شهادة' : 'شهادات'} تدريبية موثقة إلكترونياً.
+  </div>
+</div>
+
+<div class="cv-section">
+  <h2 class="cv-section-title">الشهادات التدريبية</h2>
+  ${certsHtml || '<p style="color:#6b7280;">لا توجد شهادات مسجلة بعد.</p>'}
+</div>
+
+<div class="cv-footer">
+  <div class="cv-stamp">
+    <div class="cv-stamp-text">معتمد من النقابة</div>
+    <div class="cv-stamp-sub">${escapeHtml(siteNameEn)}</div>
+  </div>
+  <div class="cv-signature">
+    <div class="cv-signature-label">${escapeHtml(presLabel)}</div>
+    <div class="cv-signature-name">${escapeHtml(presName || '_______________')}</div>
+  </div>
+</div>
+
+<div class="cv-issued-date">صدر بتاريخ: ${escapeHtml(dateText)}</div>
+
+<script>
+  window.addEventListener('load', function () {
+    setTimeout(function () { window.print(); }, 300);
+  });
+<\/script>
+
+</body>
+</html>`;
+  }
+
+  function openCV(student, certs) {
+    try {
+      const html = buildCVHTML(student, certs);
+      const w = window.open('', '_blank', 'width=900,height=1000,noopener,noreferrer');
+      if (!w) {
+        // Popup blocked
+        if (window.ITWSToast && typeof window.ITWSToast.error === 'function') {
+          window.ITWSToast.error('يرجى السماح بالنوافذ المنبثقة لتحميل السيرة الذاتية');
+        } else {
+          alert('يرجى السماح بالنوافذ المنبثقة لتحميل السيرة الذاتية');
+        }
+        return;
+      }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+    } catch (err) {
+      console.error('[student] CV open failed:', err);
+      if (window.ITWSToast && typeof window.ITWSToast.error === 'function') {
+        window.ITWSToast.error('تعذر فتح السيرة الذاتية');
+      }
+    }
+  }
+
+  /* ============================================================
+     SEARCH
+     ============================================================ */
+  async function handleSearch(rawId) {
+    const nid = String(rawId || '').trim();
+
+    if (!nid) return;
+
+    if (!isValidNationalId(nid)) {
+      if (els.errorTitle) els.errorTitle.textContent = 'رقم قومي غير صحيح';
+      if (els.errorText) els.errorText.textContent = 'الرقم القومي يجب أن يكون 14 رقماً.';
+      setView('error');
+      return;
+    }
+
+    state.nationalId = nid;
+    state.queried = true;
+    setView('loading');
+
+    try {
+      // 1) Find student
+      const student = await fetchStudent(nid);
+
+      // 2) Fetch certificates (by student_id if found, else by national_id)
+      const certs = await fetchCertificates(nid, student ? (student.id || student.student_id) : null);
+
+      if (!student && certs.length === 0) {
+        if (els.errorTitle) els.errorTitle.textContent = 'لم يتم العثور على بيانات';
+        if (els.errorText) els.errorText.textContent = 'تأكد من الرقم القومي، أو تواصل مع الأكاديمية المسؤولة.';
+        setView('error');
+        return;
+      }
+
+      // 3) Use fallback student object if no student record but certs exist
+      const studentObj = student || {
+        national_id: nid,
+        name: 'متدرب',
+      };
+
+      state.student = studentObj;
+      state.certificates = certs;
+
+      renderResult(studentObj, certs);
+      setView('result');
+    } catch (err) {
+      console.error('[student] search failed:', err);
+      if (els.errorTitle) els.errorTitle.textContent = 'خطأ في الاتصال';
+      if (els.errorText) els.errorText.textContent = 'تعذر البحث في الوقت الحالي. تحقق من اتصالك وحاول مرة أخرى.';
+      setView('error');
+    }
+  }
+
+  /* ============================================================
+     EVENTS
+     ============================================================ */
+  function bindEvents() {
+    if (els.form) {
+      els.form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleSearch(els.input ? els.input.value : '');
+      });
+    }
+
+    // Only allow digits in the input
+    if (els.input) {
+      els.input.addEventListener('input', () => {
+        els.input.value = els.input.value.replace(/\D+/g, '').slice(0, 14);
+      });
+    }
+  }
+
+  /* ============================================================
+     SETTINGS-DRIVEN
+     ============================================================ */
+  function fillFooter() {
+    const siteName = getSetting('app_identity.union_name', '');
+    const copyright = getSetting('footer.copyright_text')
+      || (siteName ? `© ${new Date().getFullYear()} ${siteName} — جميع الحقوق محفوظة` : '');
+
+    const c = $('footerCopyright');
+    if (c && !c.textContent.trim() && copyright) c.textContent = copyright;
+
+    const presName = getSetting('app_identity.president_name', '');
+    const presLabel = getSetting('app_identity.president_label', 'النقيب العام');
+
+    const l = $('footerPresidentLabel');
+    if (l && !l.textContent.trim() && presLabel) l.textContent = presLabel + ':';
+
+    const n = $('footerPresidentName');
+    if (n && !n.textContent.trim() && presName) n.textContent = presName;
+  }
+
+  function applyPageTitle() {
+    const siteName  = getSetting('app_identity.union_name',
+                       getSetting('site_name', 'نقابة تكنولوجيا المعلومات والبرمجيات'));
+    const pageTitle = getSetting('pages.student.title', 'صفحة المتدرب');
+    document.title = `${pageTitle} | ${siteName}`;
+  }
+
+  function applyAll() {
+    applyPageTitle();
+    fillFooter();
+  }
+
+  /* ============================================================
+     INIT
+     ============================================================ */
+  function init() {
+    fillIcons();
+    applyAll();
+    bindEvents();
+    setView('initial');
+
+    if (window.AppSettings && typeof window.AppSettings.onChange === 'function') {
+      try { window.AppSettings.onChange(() => applyAll()); } catch (e) { /* noop */ }
+    }
+    setTimeout(applyAll, 800);
+    setTimeout(applyAll, 2000);
+  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
   }
-
 })();
