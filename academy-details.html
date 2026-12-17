@@ -8,6 +8,7 @@
   <meta name="description" content="تفاصيل الأكاديمية المعتمدة — الفروع، الكورسات، التقييمات">
   <meta name="theme-color" content="#0A0E14">
   <meta name="color-scheme" content="dark light">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
   
   <meta property="og:type" content="website">
   <meta property="og:image" content="assets/images/logo.svg">
@@ -18,7 +19,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   
-  <!-- ═══ Core Scripts (Head) ═══ -->
   <script src="assets/js/settings-defaults.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/themes-data.js"></script>
@@ -26,26 +26,20 @@
   <script src="assets/js/app-settings.js"></script>
   <script src="assets/js/labels.js"></script>
   
-  <!-- ═══ Core CSS ═══ -->
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/layout.css">
   <link rel="stylesheet" href="assets/css/pages.css">
   
-  <!-- ═══ Academy Details-Specific CSS ═══ -->
   <style>
-    /* ============================================================
-       ACADEMY DETAILS PAGE
-       (Hero + Loading + Error + Empty + CTA from pages.css)
-       ============================================================ */
+    [hidden] { display: none !important; }
     
     body {
       background: var(--bg);
       margin: 0;
     }
     
-    /* ═══ STATE VISIBILITY ═══ */
     #academyResult { display: none; }
     #academyResult.show,
     #academyResult:not([hidden]) {
@@ -63,21 +57,15 @@
     #academyNotFound.show,
     #academyNotFound:not([hidden]) { display: flex; }
     
-    /* ═══ MAIN WRAPPER ═══ */
-    
     .academy-main {
       max-width: 1000px;
       margin-inline: auto;
       padding: clamp(24px, 4vw, 40px) clamp(16px, 3vw, 24px) clamp(48px, 7vw, 72px);
     }
     
-    /* ═══ HERO (compact) ═══ */
-    
     .academy-hero {
       padding: clamp(32px, 5vw, 56px) clamp(16px, 3vw, 24px) clamp(24px, 4vw, 40px);
     }
-    
-    /* ═══ PROFILE CARD ═══ */
     
     .academy-profile-card {
       background: var(--surface);
@@ -101,11 +89,7 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(
-        to bottom,
-        transparent 40%,
-        rgba(0, 0, 0, 0.4) 100%
-      );
+      background: linear-gradient(to bottom, transparent 40%, rgba(0, 0, 0, 0.4) 100%);
     }
     
     .academy-profile-body {
@@ -130,7 +114,7 @@
       height: clamp(72px, 12vw, 96px);
       border-radius: var(--radius-2xl, 18px);
       background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-      color: var(--primary-text);
+      color: var(--primary-text, #fff);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -186,29 +170,15 @@
       line-height: 1.4;
     }
     
-    .academy-profile-badge svg {
-      width: 13px;
-      height: 13px;
-    }
+    .academy-profile-badge svg { width: 13px; height: 13px; }
     
-    .academy-profile-category {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    
-    .academy-profile-category svg {
-      width: 14px;
-      height: 14px;
-      color: var(--text-muted);
-    }
-    
+    .academy-profile-category,
     .academy-profile-location {
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
-    
+    .academy-profile-category svg,
     .academy-profile-location svg {
       width: 14px;
       height: 14px;
@@ -227,20 +197,13 @@
       color: var(--warning);
       line-height: 1.4;
     }
-    
-    .academy-profile-rating svg {
-      width: 14px;
-      height: 14px;
-      fill: currentColor;
-    }
-    
+    .academy-profile-rating svg { width: 14px; height: 14px; fill: currentColor; }
     .academy-profile-rating-count {
       color: var(--text-muted);
       font-weight: var(--fw-medium, 500);
       font-size: 11px;
     }
     
-    /* Actions */
     .academy-profile-actions {
       display: flex;
       gap: 10px;
@@ -275,29 +238,18 @@
     .academy-action-btn.primary {
       background: var(--primary);
       border-color: var(--primary);
-      color: var(--primary-text);
+      color: var(--primary-text, #fff);
     }
-    
     .academy-action-btn.primary:hover {
       background: var(--primary-hover);
       border-color: var(--primary-hover);
-      color: var(--primary-text);
+      color: var(--primary-text, #fff);
     }
     
-    .academy-action-btn svg {
-      width: 16px;
-      height: 16px;
-    }
+    .academy-action-btn svg { width: 16px; height: 16px; }
     
-    /* ═══ SECTIONS ═══ */
-    
-    .academy-section {
-      margin-bottom: clamp(20px, 3vw, 28px);
-    }
-    
-    .academy-section[hidden] {
-      display: none;
-    }
+    .academy-section { margin-bottom: clamp(20px, 3vw, 28px); }
+    .academy-section[hidden] { display: none; }
     
     .academy-section-title {
       display: flex;
@@ -309,15 +261,12 @@
       margin: 0 0 16px;
       line-height: 1.3;
     }
-    
     .academy-section-title svg {
-      width: 22px;
-      height: 22px;
+      width: 22px; height: 22px;
       color: var(--primary);
       flex-shrink: 0;
     }
     
-    /* Description */
     .academy-description {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -329,12 +278,8 @@
       white-space: pre-wrap;
       word-wrap: break-word;
     }
+    .academy-description:empty { display: none; }
     
-    .academy-description:empty {
-      display: none;
-    }
-    
-    /* Contact Grid */
     .academy-contact-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
@@ -353,15 +298,13 @@
       color: inherit;
       transition: all 0.15s ease;
     }
-    
     .academy-contact-item:hover {
       border-color: var(--primary);
       background: var(--surface-hover);
     }
     
     .academy-contact-icon {
-      width: 36px;
-      height: 36px;
+      width: 36px; height: 36px;
       border-radius: var(--radius-lg, 10px);
       background: var(--primary-soft);
       color: var(--primary);
@@ -370,16 +313,9 @@
       justify-content: center;
       flex-shrink: 0;
     }
+    .academy-contact-icon svg { width: 18px; height: 18px; }
     
-    .academy-contact-icon svg {
-      width: 18px;
-      height: 18px;
-    }
-    
-    .academy-contact-info {
-      flex: 1;
-      min-width: 0;
-    }
+    .academy-contact-info { flex: 1; min-width: 0; }
     
     .academy-contact-label {
       font-size: 10px;
@@ -396,8 +332,6 @@
       word-break: break-word;
       line-height: 1.4;
     }
-    
-    /* ═══ BRANCHES ═══ */
     
     .academy-branches-grid {
       display: grid;
@@ -416,11 +350,7 @@
       transition: all 0.15s ease;
       position: relative;
     }
-    
-    .academy-branch-card:hover {
-      border-color: var(--border-strong);
-    }
-    
+    .academy-branch-card:hover { border-color: var(--border-strong); }
     .academy-branch-card.main {
       border-color: var(--primary);
       background: linear-gradient(135deg, var(--primary-soft), var(--surface));
@@ -433,8 +363,7 @@
     }
     
     .academy-branch-icon {
-      width: 32px;
-      height: 32px;
+      width: 32px; height: 32px;
       border-radius: var(--radius-md, 8px);
       background: var(--primary-soft);
       color: var(--primary);
@@ -443,11 +372,7 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    
-    .academy-branch-icon svg {
-      width: 16px;
-      height: 16px;
-    }
+    .academy-branch-icon svg { width: 16px; height: 16px; }
     
     .academy-branch-name {
       font-size: var(--fs-base, 14px);
@@ -462,7 +387,7 @@
       font-weight: var(--fw-bold, 700);
       padding: 2px 8px;
       background: var(--primary);
-      color: var(--primary-text);
+      color: var(--primary-text, #fff);
       border-radius: var(--radius-full);
       margin-inline-start: auto;
       line-height: 1.3;
@@ -476,15 +401,11 @@
       color: var(--text-muted);
       line-height: 1.5;
     }
-    
     .academy-branch-detail svg {
-      width: 12px;
-      height: 12px;
+      width: 12px; height: 12px;
       margin-top: 2px;
       flex-shrink: 0;
     }
-    
-    /* ═══ COURSES ═══ */
     
     .academy-courses-grid {
       display: grid;
@@ -501,14 +422,10 @@
       gap: 12px;
       transition: all 0.15s ease;
     }
-    
-    .academy-course-card:hover {
-      border-color: var(--primary);
-    }
+    .academy-course-card:hover { border-color: var(--primary); }
     
     .academy-course-icon {
-      width: 40px;
-      height: 40px;
+      width: 40px; height: 40px;
       border-radius: var(--radius-lg, 10px);
       background: var(--primary-soft);
       color: var(--primary);
@@ -517,16 +434,9 @@
       justify-content: center;
       flex-shrink: 0;
     }
+    .academy-course-icon svg { width: 20px; height: 20px; }
     
-    .academy-course-icon svg {
-      width: 20px;
-      height: 20px;
-    }
-    
-    .academy-course-body {
-      flex: 1;
-      min-width: 0;
-    }
+    .academy-course-body { flex: 1; min-width: 0; }
     
     .academy-course-title {
       font-size: var(--fs-base, 14px);
@@ -555,20 +465,15 @@
       font-size: 11px;
       color: var(--text-secondary);
     }
-    
     .academy-course-meta-item {
       display: inline-flex;
       align-items: center;
       gap: 4px;
     }
-    
     .academy-course-meta-item svg {
-      width: 12px;
-      height: 12px;
+      width: 12px; height: 12px;
       color: var(--text-muted);
     }
-    
-    /* ═══ REVIEWS ═══ */
     
     .academy-reviews-summary {
       background: var(--surface);
@@ -580,7 +485,6 @@
       grid-template-columns: 1fr;
       gap: 20px;
     }
-    
     @media (min-width: 640px) {
       .academy-reviews-summary {
         grid-template-columns: auto 1fr;
@@ -588,9 +492,7 @@
       }
     }
     
-    .academy-rating-big {
-      text-align: center;
-    }
+    .academy-rating-big { text-align: center; }
     
     .academy-rating-value {
       font-size: clamp(36px, 6vw, 48px);
@@ -607,14 +509,11 @@
       gap: 2px;
       margin-bottom: 6px;
     }
-    
     .academy-rating-stars-lg svg {
-      width: 18px;
-      height: 18px;
+      width: 18px; height: 18px;
       color: var(--warning);
       fill: var(--warning);
     }
-    
     .academy-rating-stars-lg .star-empty {
       color: var(--border-strong);
       fill: none;
@@ -671,7 +570,6 @@
       font-variant-numeric: tabular-nums;
     }
     
-    /* Reviews list */
     .academy-reviews-list {
       display: flex;
       flex-direction: column;
@@ -694,11 +592,10 @@
     }
     
     .academy-review-avatar {
-      width: 36px;
-      height: 36px;
+      width: 36px; height: 36px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-      color: var(--primary-text);
+      color: var(--primary-text, #fff);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -707,10 +604,7 @@
       flex-shrink: 0;
     }
     
-    .academy-review-info {
-      flex: 1;
-      min-width: 0;
-    }
+    .academy-review-info { flex: 1; min-width: 0; }
     
     .academy-review-author {
       font-size: var(--fs-sm, 13px);
@@ -725,14 +619,11 @@
       align-items: center;
       gap: 1px;
     }
-    
     .academy-review-stars svg {
-      width: 12px;
-      height: 12px;
+      width: 12px; height: 12px;
       color: var(--warning);
       fill: var(--warning);
     }
-    
     .academy-review-stars .star-empty {
       color: var(--border-strong);
       fill: none;
@@ -764,14 +655,13 @@
       border-radius: var(--radius-xl, 12px);
     }
     
-    /* Add review button */
     .academy-add-review-btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 12px 24px;
       background: var(--primary);
-      color: var(--primary-text);
+      color: var(--primary-text, #fff);
       border: none;
       border-radius: var(--radius-lg, 10px);
       font-family: inherit;
@@ -781,22 +671,13 @@
       transition: all 0.15s ease;
       min-height: 44px;
     }
-    
     .academy-add-review-btn:hover {
       background: var(--primary-hover);
       transform: translateY(-1px);
     }
+    .academy-add-review-btn[hidden] { display: none; }
+    .academy-add-review-btn svg { width: 16px; height: 16px; }
     
-    .academy-add-review-btn[hidden] {
-      display: none;
-    }
-    
-    .academy-add-review-btn svg {
-      width: 16px;
-      height: 16px;
-    }
-    
-    /* ═══ NOSCRIPT ═══ */
     .noscript-banner {
       padding: 16px 20px;
       background: var(--error-soft, #fef2f2);
@@ -808,25 +689,14 @@
       font-weight: 600;
     }
     
-    /* ═══ RESPONSIVE ═══ */
     @media (max-width: 640px) {
       .academy-profile-header {
         flex-direction: column;
         align-items: flex-start;
       }
-      
-      .academy-profile-info {
-        width: 100%;
-      }
-      
-      .academy-profile-actions {
-        width: 100%;
-      }
-      
-      .academy-action-btn {
-        flex: 1;
-        justify-content: center;
-      }
+      .academy-profile-info { width: 100%; }
+      .academy-profile-actions { width: 100%; }
+      .academy-action-btn { flex: 1; justify-content: center; }
     }
     
     @media (prefers-reduced-motion: reduce) {
@@ -834,9 +704,7 @@
       .academy-course-card:hover,
       .academy-contact-item:hover,
       .academy-action-btn:hover,
-      .academy-add-review-btn:hover {
-        transform: none !important;
-      }
+      .academy-add-review-btn:hover { transform: none !important; }
     }
     
     @media print {
@@ -845,10 +713,7 @@
       .academy-add-review-btn,
       .page-cta,
       #headerContainer,
-      .theme-fab-wrap {
-        display: none !important;
-      }
-      
+      .theme-fab-wrap { display: none !important; }
       .academy-profile-card,
       .academy-section > div {
         box-shadow: none !important;
@@ -869,7 +734,6 @@
 
     <div id="headerContainer"></div>
 
-    <!-- ═══ HERO ═══ -->
     <section class="page-hero academy-hero">
       <div class="page-hero-inner">
         <div class="page-hero-badge" data-dynamic="academy_details_badge">أكاديمية معتمدة</div>
@@ -879,17 +743,14 @@
       </div>
     </section>
 
-    <!-- ═══ MAIN ═══ -->
     <main class="academy-main">
 
-      <!-- LOADING -->
       <div class="page-loading" id="academyLoader" role="status" aria-live="polite" aria-busy="true">
         <div class="page-loading-spinner" aria-hidden="true"></div>
         <div class="page-loading-text" data-label="academy_details.loading">جاري تحميل بيانات الأكاديمية...</div>
       </div>
 
-      <!-- ERROR -->
-      <div class="page-error" id="academyError" role="alert" aria-live="assertive">
+      <div class="page-error" id="academyError" role="alert" aria-live="assertive" hidden>
         <div class="page-error-icon" aria-hidden="true">
           <span data-icon="x-circle"></span>
         </div>
@@ -904,8 +765,7 @@
         </button>
       </div>
 
-      <!-- NOT FOUND -->
-      <div class="page-empty" id="academyNotFound">
+      <div class="page-empty" id="academyNotFound" hidden>
         <div class="page-empty-icon" aria-hidden="true">
           <span data-icon="alert-circle"></span>
         </div>
@@ -919,12 +779,10 @@
         </a>
       </div>
 
-      <!-- RESULT -->
-      <div id="academyResult" role="region" aria-live="polite" aria-label="بيانات الأكاديمية"></div>
+      <div id="academyResult" role="region" aria-live="polite" aria-label="بيانات الأكاديمية" hidden></div>
 
     </main>
 
-    <!-- ═══ CTA ═══ -->
     <section class="page-cta" id="academyCTA" hidden>
       <div class="page-cta-inner">
         <h2 class="page-cta-title" data-label="academy_details.cta.title">هل حصلت على شهادة من هذه الأكاديمية؟</h2>
@@ -942,7 +800,6 @@
       </div>
     </section>
 
-    <!-- ═══ FOOTER ═══ -->
     <footer class="home-footer">
       <div class="home-footer-inner">
         <div class="home-footer-bottom" style="padding-top: 24px; border-top: none;">
@@ -957,8 +814,6 @@
 
   </div>
 
-  <!-- ═══ SCRIPTS (Body end) ═══ -->
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/utils.js"></script>
@@ -972,6 +827,8 @@
   <script src="assets/js/ui/modal.js"></script>
   <script src="assets/js/ui/toast.js"></script>
   <script src="assets/js/ui/dropdown.js"></script>
+
+  <script src="assets/js/background.js"></script>
 
   <script src="assets/js/pages/academy-details.js"></script>
 
