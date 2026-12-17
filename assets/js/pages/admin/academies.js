@@ -65,7 +65,7 @@
     realtimeConnected: false,
     settingsReady: false,
     user: null,
-    formMode: 'add' // add | edit
+    formMode: 'add'
   };
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -135,7 +135,6 @@
     document.title = 'إدارة الأكاديميات | ' + b.name;
     updateFavicon(b.logo);
 
-    // تحديث لوجو الـ boot loader
     var bootLogo = $('#bootLoaderLogo');
     if (bootLogo) {
       if (b.logo) {
@@ -290,12 +289,12 @@
       var client = getClient();
       if (client && client.auth && client.auth.signOut) {
         client.auth.signOut().then(function () {
-          window.location.href = '../login.html';
+          window.location.href = 'login.html';
         }).catch(function () {
-          window.location.href = '../login.html';
+          window.location.href = 'login.html';
         });
       } else {
-        window.location.href = '../login.html';
+        window.location.href = 'login.html';
       }
     });
   }
@@ -736,7 +735,7 @@
     var logo = a.logo_url
       ? '<img class="academy-logo" src="' + escapeHTML(a.logo_url) +
         '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
-      : '<div class="academy-placeholder">' + 
+      : '<div class="academy-placeholder">' +
         escapeHTML((a.name || 'ITWS').substring(0, 2)) + '</div>';
 
     var canApprove = normalize(status) === 'pending' && can('academies.approve');
@@ -974,7 +973,6 @@
     title.textContent = mode === 'edit' ? 'تعديل أكاديمية' : 'إضافة أكاديمية';
     $('#academyFormId').value = id || '';
 
-    // reset
     ['fName','fNameEn','fCategory','fGov','fCity','fAddress',
      'fPhone','fEmail','fWebsite','fLogo','fDesc','fAccredNum'].forEach(function (id) {
       var el = document.getElementById(id);
@@ -984,7 +982,6 @@
     if (mode === 'edit' && id) {
       var a = findAcademy(id);
       if (!a) return;
-      // لو super admin و في pending_edit، اعرض القيم المعلقة
       var src = a;
       if (isSuperAdmin() && a.pending_edit && a.pending_edit.changes) {
         src = Object.assign({}, a, a.pending_edit.changes);
@@ -1087,7 +1084,6 @@
         var user = u || {};
 
         if (isSuperAdmin()) {
-          // تطبيق مباشر
           var direct = Object.assign({}, data, { updated_at: now });
           if (academy.pending_edit) direct.pending_edit = null;
           return client.from(TABLES.academies)
@@ -1099,7 +1095,6 @@
               return loadAllData(true);
             });
         } else {
-          // أدمن → طلب تعديل معلق
           var pending = {
             changes: data,
             requested_by: user.id || null,
@@ -1364,9 +1359,6 @@
           (key.indexOf('identity') !== -1 || key.indexOf('branding') !== -1));
       if (relevant) {
         applyBranding();
-        if (window.Header && typeof window.Header.render === 'function') {
-          try { window.Header.render(); } catch (e) {}
-        }
       }
     });
   }
@@ -1417,14 +1409,12 @@
     waitForSettings().then(function () {
       applyBranding();
       subscribeSettings();
-      // إعادة عرض اللودر بعد ما اللوجو يجهز
       if (!state.initialized) showLoader('جاري تحميل الأكاديميات...');
       return loadAllData(true);
     }).then(function () {
       state.starting = false;
       subscribeRealtime();
       renderUserBadge();
-      // تأكيد نهائي للهوية
       setTimeout(applyBranding, 800);
     }).catch(function (err) {
       state.starting = false;
@@ -1435,18 +1425,15 @@
   function start() {
     if (state.initialized || state.starting) return;
 
-    // UI الأساسية
     bindSidebarToggle();
     bindLogout();
     renderUserBadge();
     renderSlider();
 
-    // الجلوال (لو الإعدادات جاهزة)
     if (window.AppSettings && typeof window.AppSettings.get === 'function') {
       applyBranding();
     }
 
-    // تحديث الـ boot loader logo
     var b = getBranding();
     if (b.logo) {
       var bl = $('#bootLoaderLogo');
@@ -1456,7 +1443,6 @@
       }
     }
 
-    // إخفاء الـ boot loader بعد فترة قصيرة
     setTimeout(function () {
       var bl = $('#themeBootLoader');
       if (bl) bl.classList.add('hidden');
