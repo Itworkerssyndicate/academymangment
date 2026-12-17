@@ -3,449 +3,589 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#176b9b">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0A0E14">
+  <meta name="robots" content="noindex, nofollow">
+
   <title>إدارة الأكاديميات | ITWS</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <link rel="icon" href="../favicon.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --primary:#176b9b;
-      --primary-dark:#124e75;
-      --primary-light:#eaf4fa;
-      --bg:#f4f7fb;
-      --surface:#fff;
-      --text:#243449;
-      --muted:#8290a3;
-      --border:#e7edf3;
-      --success:#168354;
-      --warning:#b7791f;
-      --danger:#c24141;
-      --radius:15px;
-      --shadow:0 5px 22px rgba(25,55,85,.045);
+      --bg: #0a0e14;
+      --surface: #111823;
+      --surface-2: #151f2d;
+      --border: rgba(255,255,255,.08);
+      --text: #f1f5f9;
+      --muted: #91a0b4;
+      --primary: #48a9e8;
+      --primary-dark: #1675b8;
+      --success: #27c58b;
+      --warning: #f0b44d;
+      --danger: #ef6464;
+      --radius: 18px;
     }
 
-    * { box-sizing:border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
-      margin:0;
-      background:var(--bg);
-      color:var(--text);
-      font-family:'Cairo',sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 85% 0%, rgba(31,120,180,.14), transparent 35%),
+        radial-gradient(ellipse at 0% 80%, rgba(20,80,130,.10), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Cairo", sans-serif;
     }
 
-    button,input,select { font:inherit; }
-    button { cursor:pointer; }
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
 
     .page {
-      max-width:1500px;
-      margin:auto;
-      padding:28px;
+      width: min(1500px, 100%);
+      margin: auto;
+      padding: 30px;
     }
 
-    .page-header {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      flex-wrap:wrap;
-      gap:18px;
-      margin-bottom:25px;
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px 22px;
+      margin-bottom: 30px;
+      background: rgba(17,24,35,.88);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(14px);
     }
 
-    .page-title h1 {
-      margin:0 0 5px;
-      font-size:25px;
-      font-weight:800;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
-    .page-title p {
-      margin:0;
-      color:var(--muted);
-      font-size:13px;
+    .brand-logo {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #1b83c3, #12446d);
+      box-shadow: 0 8px 25px rgba(36,143,205,.2);
+      color: white;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -1px;
     }
 
-    .btn {
-      border:0;
-      border-radius:10px;
-      padding:10px 17px;
-      font-weight:700;
-      font-size:13px;
+    .brand-info h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
     }
 
-    .btn-primary {
-      background:var(--primary);
-      color:#fff;
+    .brand-info p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 12px;
     }
 
-    .btn-primary:hover { background:var(--primary-dark); }
-
-    .btn-light {
-      background:#fff;
-      color:var(--text);
-      border:1px solid var(--border);
+    .topbar-label {
+      color: var(--muted);
+      font-size: 13px;
     }
 
-    .stats {
-      display:grid;
-      grid-template-columns:repeat(4,minmax(0,1fr));
-      gap:15px;
-      margin-bottom:20px;
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 32px;
+      margin-bottom: 25px;
+      border: 1px solid rgba(72,169,232,.19);
+      border-radius: 24px;
+      background: linear-gradient(115deg, rgba(20,73,111,.5), rgba(17,24,35,.95) 65%);
+    }
+
+    .hero::after {
+      content: "ITWS";
+      position: absolute;
+      left: 25px;
+      top: 0;
+      font-size: 110px;
+      font-weight: 900;
+      color: rgba(255,255,255,.025);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 30px;
+      background: rgba(72,169,232,.12);
+      color: #7dcaff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hero h1 {
+      margin: 15px 0 7px;
+      font-size: clamp(23px, 3vw, 32px);
+      font-weight: 900;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #a8b8ca;
+      font-size: 14px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      margin: 28px 0 16px;
+    }
+
+    .section-heading h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .section-heading span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 15px;
     }
 
     .stat-card {
-      background:#fff;
-      padding:19px;
-      border:1px solid var(--border);
-      border-radius:var(--radius);
-      box-shadow:var(--shadow);
+      position: relative;
+      overflow: hidden;
+      padding: 20px;
+      min-height: 125px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: linear-gradient(145deg, #151f2d, #101720);
+    }
+
+    .stat-card::after {
+      content: "";
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      left: -35px;
+      bottom: -45px;
+      border-radius: 50%;
+      background: rgba(72,169,232,.08);
     }
 
     .stat-label {
-      color:var(--muted);
-      font-size:12px;
-      font-weight:600;
+      color: var(--muted);
+      font-size: 13px;
     }
 
     .stat-value {
-      display:block;
-      font-size:27px;
-      font-weight:800;
-      color:var(--primary-dark);
-      margin-top:7px;
+      margin-top: 8px;
+      font-size: 30px;
+      font-weight: 900;
+      color: white;
+    }
+
+    .stat-icon {
+      position: absolute;
+      left: 18px;
+      top: 20px;
+      width: 37px;
+      height: 37px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: rgba(72,169,232,.12);
+      color: #71c4fa;
+      font-size: 18px;
     }
 
     .toolbar {
-      background:#fff;
-      border:1px solid var(--border);
-      border-radius:var(--radius);
-      padding:15px;
-      display:grid;
-      grid-template-columns:minmax(200px,2fr) repeat(3,minmax(130px,1fr)) auto;
-      gap:10px;
-      margin-bottom:20px;
-      box-shadow:var(--shadow);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 17px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
     }
 
-    .field {
-      width:100%;
-      min-width:0;
-      height:43px;
-      padding:0 12px;
-      border:1px solid var(--border);
-      border-radius:9px;
-      outline:none;
-      background:#fff;
-      color:var(--text);
-      font-size:12px;
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
     }
 
-    .field:focus {
-      border-color:var(--primary);
-      box-shadow:0 0 0 3px rgba(23,107,155,.08);
+    .search-box input,
+    .toolbar select {
+      width: 100%;
+      height: 46px;
+      padding: 0 15px;
+      color: var(--text);
+      outline: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #0c131d;
+      transition: .2s;
     }
 
-    .results-header {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      margin:15px 0;
-      font-size:13px;
+    .search-box input:focus,
+    .toolbar select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(72,169,232,.1);
     }
 
-    .results-header strong { font-size:15px; }
-
-    .academies-grid {
-      display:grid;
-      grid-template-columns:repeat(auto-fill,minmax(285px,1fr));
-      gap:16px;
+    .toolbar select {
+      width: auto;
+      min-width: 160px;
     }
 
-    .academy-card {
-      background:#fff;
-      border:1px solid var(--border);
-      border-radius:var(--radius);
-      padding:19px;
-      box-shadow:var(--shadow);
-      transition:.2s;
-      min-width:0;
+    .toolbar select option {
+      background: #111823;
     }
 
-    .academy-card:hover {
-      transform:translateY(-3px);
-      box-shadow:0 10px 28px rgba(25,55,85,.09);
+    .btn {
+      min-height: 44px;
+      padding: 0 19px;
+      border: 0;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      transition: .2s;
     }
 
-    .academy-head {
-      display:flex;
-      align-items:center;
-      gap:12px;
-      margin-bottom:14px;
+    .btn-primary {
+      color: white;
+      background: linear-gradient(135deg, #2698d8, #17669f);
+      box-shadow: 0 6px 18px rgba(35,139,200,.17);
     }
 
-    .academy-logo,.academy-placeholder {
-      width:57px;
-      height:57px;
-      flex-shrink:0;
-      border-radius:12px;
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 9px 22px rgba(35,139,200,.25);
     }
 
-    .academy-logo {
-      object-fit:contain;
-      border:1px solid var(--border);
-      background:#fff;
-      padding:5px;
+    .btn-secondary {
+      color: #dce8f4;
+      background: #202c3b;
+      border: 1px solid var(--border);
     }
 
-    .academy-placeholder {
-      display:grid;
-      place-items:center;
-      background:var(--primary-light);
-      color:var(--primary);
-      font-weight:800;
-      font-size:19px;
+    .btn-secondary:hover {
+      background: #29394d;
     }
 
-    .academy-name {
-      font-size:15px;
-      font-weight:800;
-      margin:0 0 3px;
-      overflow-wrap:anywhere;
+    /* منطقة الأكاديميات التي يتحكم بها ملف academies.js */
+    #academiesRoot {
+      min-height: 250px;
+      color: var(--text);
     }
 
-    .academy-en {
-      font-size:11px;
-      color:var(--muted);
-      direction:ltr;
-      text-align:right;
+    #academiesRoot .academies-grid,
+    #academiesRoot .academy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 17px;
     }
 
-    .status {
-      display:inline-flex;
-      padding:4px 11px;
-      border-radius:20px;
-      font-size:11px;
-      font-weight:700;
-      background:#edf1f5;
-      color:#66758a;
+    #academiesRoot .academy-card {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: linear-gradient(145deg, #151f2d, #101720);
+      transition: .25s;
     }
 
-    .status.approved,.status.active {
-      color:var(--success);
-      background:#e7f6ee;
+    #academiesRoot .academy-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(72,169,232,.4);
+      box-shadow: 0 14px 35px rgba(0,0,0,.2);
     }
 
-    .status.pending {
-      color:var(--warning);
-      background:#fff5df;
+    #academiesRoot button {
+      transition: .2s;
     }
 
-    .status.suspended,.status.rejected {
-      color:var(--danger);
-      background:#fff0f0;
+    #academiesRoot input,
+    #academiesRoot select {
+      color: var(--text);
+      background: #0c131d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
     }
 
-    .academy-details {
-      border-top:1px solid var(--border);
-      margin-top:14px;
-      padding-top:13px;
-      display:grid;
-      gap:9px;
+    #academiesRoot .academy-name,
+    #academiesRoot h3,
+    #academiesRoot h4 {
+      color: var(--text);
     }
 
-    .detail-row {
-      display:flex;
-      justify-content:space-between;
-      gap:10px;
-      font-size:12px;
+    #academiesRoot .muted,
+    #academiesRoot small {
+      color: var(--muted);
     }
 
-    .detail-row span:first-child { color:var(--muted); }
-
-    .detail-row span:last-child {
-      text-align:left;
-      overflow-wrap:anywhere;
-      font-weight:600;
+    /* نافذة التفاصيل */
+    #academyModal {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0,0,0,.75);
+      backdrop-filter: blur(8px);
     }
 
-    .academy-actions {
-      display:flex;
-      flex-wrap:wrap;
-      gap:8px;
-      border-top:1px solid var(--border);
-      padding-top:13px;
-      margin-top:14px;
+    #academyModal.show,
+    #academyModal.active,
+    #academyModal[aria-hidden="false"] {
+      display: flex;
     }
 
-    .action-btn {
-      border:0;
-      border-radius:8px;
-      padding:7px 12px;
-      background:var(--primary-light);
-      color:var(--primary-dark);
-      font-size:11px;
-      font-weight:700;
+    #academyModalContent {
+      width: min(850px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 25px;
+      border: 1px solid rgba(72,169,232,.2);
+      border-radius: 22px;
+      background: #111a26;
+      box-shadow: 0 25px 80px rgba(0,0,0,.45);
     }
 
-    .action-btn.approve {
-      color:var(--success);
-      background:#e7f6ee;
+    #closeAcademyModal {
+      cursor: pointer;
     }
 
-    .action-btn:disabled { opacity:.5; cursor:not-allowed; }
-
-    .empty-state,.error-state,.loading-state {
-      background:#fff;
-      border:1px solid var(--border);
-      border-radius:var(--radius);
-      padding:45px 20px;
-      text-align:center;
-      grid-column:1/-1;
+    .footer {
+      margin-top: 40px;
+      padding: 20px 0;
+      text-align: center;
+      color: #65758a;
+      font-size: 12px;
+      border-top: 1px solid var(--border);
     }
 
-    .empty-state h3,.error-state h3 {
-      margin:0 0 8px;
-      font-size:17px;
+    @media (max-width: 1000px) {
+      .stats-grid {
+        grid-template-columns: repeat(2,1fr);
+      }
+
+      #academiesRoot .academies-grid,
+      #academiesRoot .academy-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+      }
     }
 
-    .empty-state p,.error-state p {
-      color:var(--muted);
-      font-size:13px;
-      margin:0 0 15px;
-    }
+    @media (max-width: 650px) {
+      .page {
+        padding: 15px;
+      }
 
-    .loading-logo {
-      width:75px;
-      height:75px;
-      object-fit:contain;
-      margin-bottom:12px;
-    }
+      .topbar {
+        padding: 14px;
+      }
 
-    .spinner {
-      width:30px;
-      height:30px;
-      border:3px solid #e4edf4;
-      border-top-color:var(--primary);
-      border-radius:50%;
-      animation:spin .8s linear infinite;
-      margin:12px auto;
-    }
+      .topbar-label {
+        display: none;
+      }
 
-    @keyframes spin { to { transform:rotate(360deg); } }
+      .hero {
+        padding: 24px 19px;
+      }
 
-    .notice {
-      padding:12px 15px;
-      background:#fff7e6;
-      border:1px solid #f3dfb4;
-      color:#85611d;
-      border-radius:10px;
-      font-size:12px;
-      margin-bottom:15px;
-    }
+      .stats-grid {
+        gap: 10px;
+      }
 
-    .pagination {
-      display:flex;
-      justify-content:center;
-      align-items:center;
-      gap:8px;
-      padding:25px 0;
-    }
+      .stat-card {
+        padding: 15px;
+        min-height: 110px;
+      }
 
-    .page-btn {
-      border:1px solid var(--border);
-      background:#fff;
-      border-radius:8px;
-      padding:7px 12px;
-      color:var(--text);
-    }
+      .stat-value {
+        font-size: 25px;
+      }
 
-    .page-btn.active {
-      background:var(--primary);
-      color:#fff;
-    }
+      #academiesRoot .academies-grid,
+      #academiesRoot .academy-grid {
+        grid-template-columns: 1fr;
+      }
 
-    .page-btn:disabled { opacity:.4; }
+      .toolbar {
+        align-items: stretch;
+      }
 
-    .details-modal {
-      position:fixed;
-      inset:0;
-      z-index:9999;
-      display:none;
-      align-items:center;
-      justify-content:center;
-      padding:18px;
-      background:rgba(15,30,45,.5);
-    }
+      .toolbar select,
+      .toolbar .btn {
+        width: 100%;
+      }
 
-    .details-modal.show { display:flex; }
-
-    .modal-content {
-      width:min(550px,100%);
-      max-height:85vh;
-      overflow:auto;
-      padding:23px;
-      background:#fff;
-      border-radius:16px;
-      box-shadow:0 20px 60px rgba(0,0,0,.15);
-    }
-
-    .modal-content h3 { margin-top:0; }
-
-    @media(max-width:900px) {
-      .stats { grid-template-columns:repeat(2,1fr); }
-      .toolbar { grid-template-columns:repeat(2,1fr); }
-    }
-
-    @media(max-width:550px) {
-      .page { padding:15px; }
-      .stats { gap:9px; }
-      .stat-card { padding:13px; }
-      .stat-value { font-size:22px; }
-      .toolbar { grid-template-columns:1fr; }
-      .academies-grid { grid-template-columns:1fr; }
-      .page-title h1 { font-size:21px; }
+      .search-box {
+        flex-basis: 100%;
+      }
     }
   </style>
 </head>
 
 <body>
+
   <main class="page">
-    <section id="academiesRoot">
-      <div class="loading-state">
-        <div>جاري تهيئة شاشة الأكاديميات...</div>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">ITWS</div>
+        <div class="brand-info">
+          <h2>نقابة تكنولوجيا المعلومات و البرمجيات</h2>
+          <p>منظومة الإدارة والاعتماد الإلكتروني</p>
+        </div>
+      </div>
+
+      <div class="topbar-label">
+        لوحة التحكم الإدارية / إدارة الأكاديميات
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-content">
+        <span class="hero-tag">✦ منظومة الاعتماد المؤسسي</span>
+        <h1>إدارة الأكاديميات</h1>
+        <p>
+          إدارة بيانات الأكاديميات و الفروع ومتابعة حالة الاعتماد
+          من خلال المنظومة المركزية للنقابة .
+        </p>
       </div>
     </section>
+
+    <div class="section-heading">
+      <h3>نظرة عامة</h3>
+      <span>إحصائيات منظومة الأكاديميات</span>
+    </div>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">▦</div>
+        <div class="stat-label">إجمالي الأكاديميات</div>
+        <div class="stat-value" id="totalAcademies">—</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">✓</div>
+        <div class="stat-label">الأكاديميات المعتمدة</div>
+        <div class="stat-value" id="approvedAcademies">—</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">◷</div>
+        <div class="stat-label">قيد المراجعة</div>
+        <div class="stat-value" id="pendingAcademies">—</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">⌂</div>
+        <div class="stat-label">إجمالي الفروع</div>
+        <div class="stat-value" id="totalBranches">—</div>
+      </div>
+    </section>
+
+    <div class="section-heading">
+      <h3>دليل الأكاديميات</h3>
+      <span>عرض وإدارة الجهات المسجلة</span>
+    </div>
+
+    <section class="toolbar">
+      <div class="search-box">
+        <input
+          type="search"
+          id="academySearch"
+          placeholder="ابحث باسم الأكاديمية أو رقم التسجيل ..."
+          aria-label="البحث عن أكاديمية"
+        >
+      </div>
+
+      <select id="academyStatusFilter" aria-label="تصفية حسب الحالة">
+        <option value="">كل الحالات</option>
+        <option value="approved">معتمدة</option>
+        <option value="pending">قيد المراجعة</option>
+        <option value="rejected">مرفوضة</option>
+      </select>
+
+      <button class="btn btn-secondary" type="button" id="refreshAcademies">
+        ↻ تحديث البيانات
+      </button>
+    </section>
+
+    <!-- لا تغيّر هذا المعرف: ملف academies.js يعتمد عليه -->
+    <section id="academiesRoot">
+      <div style="padding:50px 20px;text-align:center;color:#91a0b4">
+        <div style="font-size:28px;margin-bottom:12px">◌</div>
+        جارٍ تحميل بيانات الأكاديميات ...
+      </div>
+    </section>
+
+    <footer class="footer">
+      جميع الحقوق محفوظة © نقابة تكنولوجيا المعلومات و البرمجيات ITWS
+    </footer>
+
   </main>
 
-  <div class="details-modal" id="academyModal">
-    <div class="modal-content">
-      <div id="academyModalContent"></div>
-      <button class="btn btn-primary" id="closeAcademyModal">إغلاق</button>
+  <!-- نافذة تفاصيل الأكاديمية -->
+  <div id="academyModal" aria-hidden="true">
+    <div id="academyModalContent">
+      <button
+        id="closeAcademyModal"
+        type="button"
+        class="btn btn-secondary"
+        aria-label="إغلاق النافذة"
+      >
+        ✕ إغلاق
+      </button>
+      <div id="academyDetailsContent"></div>
     </div>
   </div>
 
-  <!-- إعدادات مشروع Supabase -->
-  <script>
-    window.ITWS_CONFIG = window.ITWS_CONFIG || {};
-    window.ITWS_CONFIG.SUPABASE_URL =
-      'https://hfupkxbajpnaillsqayc.supabase.co';
-    window.ITWS_CONFIG.SUPABASE_ANON_KEY =
-      'sb_publishable__9lVaIyTxYzyykQ_AY_u9w_On795zBK';
-    window.ITWS_CONFIG.DEBUG = true;
-  </script>
-
-  <!-- تحميل SDK أولاً -->
+  <!-- تحميل Supabase SDK أولاً -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <!-- ثم العميل المشترك -->
-  <script src="../assets/js/supabase-client.js"></script>
+  <!-- العميل المركزي -->
+  <script src="supabase-client.js"></script>
 
-  <!-- ثم شاشة الأكاديميات -->
-  <script src="../assets/js/pages/admin/academies.js"></script>
+  <!-- منطق إدارة الأكاديميات -->
+  <script src="academies.js"></script>
+
 </body>
 </html>
