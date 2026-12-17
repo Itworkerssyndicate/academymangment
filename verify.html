@@ -8,41 +8,193 @@
   <meta name="description" content="التحقق الرسمي من صحة الشهادات المسجلة لدى نقابة تكنولوجيا المعلومات والبرمجيات">
   <meta name="theme-color" content="#0A0E14">
   <meta name="robots" content="noindex, nofollow">
-
-  <!-- Prevent indexing of verification URLs -->
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="no-referrer">
 
-  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 
-  <!-- Config & theme bootstrap (order matters) -->
   <script src="assets/js/settings-defaults.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/themes-data.js"></script>
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/app-settings.js"></script>
 
-  <!-- Styles -->
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/loader.css">
   <link rel="stylesheet" href="assets/css/layout.css">
   <link rel="stylesheet" href="assets/css/verify.css">
+
+  <!-- ⬇️ Fallback styling for dynamic result card (works even if verify.css misses these) -->
+  <style>
+    [hidden] { display: none !important; }
+
+    .verify-result-card {
+      background: var(--surface, #111827);
+      border: 1px solid var(--border, rgba(255,255,255,0.1));
+      border-radius: 14px;
+      padding: 24px;
+      margin: 24px 0;
+      color: var(--text, #e5e7eb);
+    }
+    .verify-result-not-found {
+      border-color: var(--error, #ef4444);
+      background: var(--error-soft, rgba(239,68,68,0.08));
+    }
+    .verify-result-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .verify-result-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--success, #10b981);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 800;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .verify-result-not-found .verify-result-icon,
+    .verify-result-revoked .verify-result-icon {
+      background: var(--error, #ef4444);
+    }
+    .verify-result-pending .verify-result-icon {
+      background: var(--warning, #d97706);
+    }
+    .verify-result-header-text { flex: 1; min-width: 200px; }
+    .verify-result-title {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .verify-result-subtitle { font-size: 13px; opacity: 0.7; }
+    .verify-result-message { margin: 12px 0 0; opacity: 0.85; line-height: 1.7; }
+    .verify-result-message code {
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(0,0,0,0.2);
+      padding: 2px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .verify-status-badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .verify-status-badge.verified {
+      background: var(--success-soft, rgba(16,185,129,0.15));
+      color: var(--success, #10b981);
+    }
+    .verify-status-badge.pending {
+      background: var(--warning-soft, rgba(217,119,6,0.15));
+      color: var(--warning, #d97706);
+    }
+    .verify-status-badge.revoked {
+      background: var(--error-soft, rgba(239,68,68,0.15));
+      color: var(--error, #ef4444);
+    }
+    .verify-revoke-banner {
+      background: var(--error-soft, rgba(239,68,68,0.1));
+      border-inline-start: 4px solid var(--error, #ef4444);
+      color: var(--error, #ef4444);
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .verify-revoke-banner strong { display: block; margin-bottom: 6px; }
+    .verify-revoke-banner p { margin: 4px 0 0; font-size: 13px; }
+    .verify-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .verify-meta-row {
+      padding: 12px 16px;
+      background: var(--bg, #0f172a);
+      border-radius: 8px;
+      border: 1px solid var(--border, rgba(255,255,255,0.05));
+    }
+    .verify-meta-label {
+      font-size: 11px;
+      opacity: 0.65;
+      margin-bottom: 4px;
+      letter-spacing: 0.3px;
+    }
+    .verify-meta-value { font-size: 14px; font-weight: 700; word-break: break-word; }
+    .verify-meta-value.mono {
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.5px;
+      font-size: 13px;
+      direction: ltr;
+      display: inline-block;
+    }
+    .verify-qr {
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      background: #fff;
+      border-radius: 10px;
+      margin: 16px auto;
+      max-width: 220px;
+    }
+    .verify-qr img { max-width: 100%; height: auto; display: block; }
+    .verify-result-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .verify-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: var(--primary, #0A0E14);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      text-decoration: none;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .verify-action-btn:hover { background: var(--primary-hover, #1e293b); }
+    .verify-result-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border, rgba(255,255,255,0.1));
+      font-size: 13px;
+      text-align: center;
+      opacity: 0.85;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .verify-action-btn { transition: none; }
+    }
+  </style>
 </head>
 <body class="verify-page">
 
-  <!-- Theme boot loader -->
   <div class="theme-boot-loader" id="themeBootLoader">
     <div class="loader-logo">نت</div>
     <div class="loader-spinner"></div>
   </div>
 
-  <!-- ============================================ -->
-  <!-- HEADER -->
-  <!-- ============================================ -->
   <header class="verify-header">
     <a class="verify-brand" href="home.html">
       <span class="verify-brand-logo" id="brandLogo">نت</span>
@@ -58,12 +210,8 @@
     </nav>
   </header>
 
-  <!-- ============================================ -->
-  <!-- MAIN -->
-  <!-- ============================================ -->
   <main class="verify-main">
 
-    <!-- Hero -->
     <section class="verify-hero">
       <div class="verify-hero-badge">التحقق الرسمي</div>
       <h1 class="verify-hero-title">تحقق من صحة الشهادة</h1>
@@ -73,7 +221,6 @@
       </p>
     </section>
 
-    <!-- Verification Form -->
     <section class="verify-form-card" id="verifyFormCard" aria-labelledby="verifyFormLabel">
       <form id="verifyForm" novalidate autocomplete="off">
 
@@ -87,12 +234,12 @@
             id="verifyInput"
             class="verify-input"
             dir="ltr"
-            placeholder="ألصق رمز التحقق هنا..."
+            placeholder="ITWS-26-XXXX-XXXX"
             maxlength="128"
             spellcheck="false"
             autocomplete="off"
             autocorrect="off"
-            autocapitalize="off"
+            autocapitalize="characters"
             aria-describedby="verifyInputHint"
             required
           >
@@ -104,10 +251,8 @@
         </div>
 
         <div class="verify-input-hint" id="verifyInputHint">
-          رمز التحقق موجود في رمز QR أو في نسخة التسجيل الصادرة عن النقابة.
-          <span class="verify-input-hint-more">
-            مثال على رابط QR: <code dir="ltr">verify.html?t=XXXXX</code>
-          </span>
+          رمز التحقق موجود على الشهادة بصيغة <code dir="ltr">ITWS-YY-XXXX-XXXX</code>
+          أو امسح رمز QR لفتح الرابط مباشرة.
         </div>
 
         <div class="verify-form-error" id="verifyError" role="alert" aria-live="assertive"></div>
@@ -115,24 +260,20 @@
       </form>
     </section>
 
-    <!-- Result -->
-    <section class="verify-result" id="verifyResult" aria-live="polite" aria-atomic="true">
-      <!-- filled by verify.js -->
-    </section>
+    <!-- ⬇️ hidden -->
+    <section class="verify-result" id="verifyResult" aria-live="polite" aria-atomic="true" hidden></section>
 
-    <!-- Notice -->
     <section class="verify-note" role="note">
       <strong>تنويه:</strong>
       تسجيل الشهادة يثبت قيد بياناتها في سجلات النقابة ولا يثبت تلقائياً
       اعتماداً مهنياً أو أكاديمياً لمحتوى الدورة.
     </section>
 
-    <!-- Help -->
     <section class="verify-help">
       <h2>مش لاقي رمز التحقق؟</h2>
       <ul>
         <li>ابحث عن رمز QR على الشهادة الأصلية — امسحه بكاميرا الهاتف.</li>
-        <li>أو ابحث عن رمز مكوّن من 32 حرفاً في نسخة التسجيل الصادرة عن النقابة.</li>
+        <li>أو ابحث عن رمز بصيغة <code dir="ltr">ITWS-YY-XXXX-XXXX</code> في نسخة الشهادة الصادرة عن النقابة.</li>
         <li>لو الشهادة صادرة من أكاديمية معتمدة — تواصل مع الأكاديمية مباشرة.</li>
         <li>لو الشهادة صادرة من النقابة مباشرة — تواصل مع الدعم الفني.</li>
       </ul>
@@ -140,9 +281,6 @@
 
   </main>
 
-  <!-- ============================================ -->
-  <!-- FOOTER -->
-  <!-- ============================================ -->
   <footer class="verify-footer">
     <span>
       © <span id="footerYear">2026</span>
@@ -155,9 +293,6 @@
     </span>
   </footer>
 
-  <!-- ============================================ -->
-  <!-- SCRIPTS -->
-  <!-- ============================================ -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/utils.js"></script>
@@ -166,6 +301,10 @@
   <script src="assets/js/services/certificate-serial.js"></script>
   <script src="assets/js/services/qr-generator.js"></script>
   <script src="assets/js/services/verify-service.js"></script>
+
+  <!-- Global background (electrons + cursor) -->
+  <script src="assets/js/background.js"></script>
+
   <script src="assets/js/pages/public/verify.js"></script>
 
 </body>
