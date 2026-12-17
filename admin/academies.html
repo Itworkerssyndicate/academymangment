@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0A0E14">
   <meta name="robots" content="noindex, nofollow">
-  <link id="pageFavicon" rel="icon" href="data:,">
 
   <title>إدارة الأكاديميات | ITWS</title>
 
@@ -27,7 +27,6 @@
       --warning: #f0b44d;
       --danger: #ef6464;
       --radius: 18px;
-      --slider-w: 260px;
     }
 
     * {
@@ -38,8 +37,8 @@
       margin: 0;
       min-height: 100vh;
       background:
-        radial-gradient(ellipse at 85% 0%, rgba(72,169,232,.14), transparent 38%),
-        radial-gradient(ellipse at 0% 80%, rgba(22,117,184,.12), transparent 38%),
+        radial-gradient(ellipse at 85% 0%, rgba(31,120,180,.14), transparent 35%),
+        radial-gradient(ellipse at 0% 80%, rgba(20,80,130,.10), transparent 35%),
         var(--bg);
       color: var(--text);
       font-family: "Cairo", sans-serif;
@@ -51,191 +50,6 @@
 
     button {
       cursor: pointer;
-    }
-
-    /* شاشة التحميل باللوجو */
-    #itwsBootLoader {
-      position: fixed;
-      inset: 0;
-      z-index: 100000;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: var(--bg);
-      transition: opacity .25s ease, visibility .25s ease;
-    }
-
-    #itwsBootLoader.done {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    #bootLogoBox {
-      width: 78px;
-      height: 78px;
-      border-radius: 18px;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      background: linear-gradient(145deg, #1b83c3, #12446d);
-      border: 1px solid rgba(72,169,232,.28);
-      font-size: 22px;
-      font-weight: 900;
-      color: #fff;
-    }
-
-    #bootLogoBox img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      padding: 8px;
-    }
-
-    .boot-ring {
-      width: 32px;
-      height: 32px;
-      border: 3px solid rgba(255,255,255,.1);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: bootSpin .7s linear infinite;
-    }
-
-    @keyframes bootSpin {
-      to { transform: rotate(360deg); }
-    }
-
-    /* السلايدر الجانبي والهيدر */
-    .layout-wrap {
-      display: flex;
-      min-height: 100vh;
-    }
-
-    .slider-drawer {
-      width: var(--slider-w);
-      position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 900;
-      background: rgba(17,24,35,.96);
-      border-left: 1px solid var(--border);
-      backdrop-filter: blur(14px);
-      display: flex;
-      flex-direction: column;
-      transition: transform .22s ease;
-    }
-
-    .slider-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 18px 16px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .slider-brand-logo {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      background: linear-gradient(145deg, #1b83c3, #12446d);
-      font-weight: 900;
-      font-size: 14px;
-      color: #fff;
-    }
-
-    .slider-brand-logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      padding: 5px;
-    }
-
-    .slider-nav {
-      padding: 14px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex: 1;
-      overflow-y: auto;
-    }
-
-    .slider-link {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 700;
-      border: 1px solid transparent;
-      transition: .2s;
-    }
-
-    .slider-link:hover {
-      background: var(--surface-2);
-      color: var(--text);
-    }
-
-    .slider-link.active {
-      background: rgba(72,169,232,.14);
-      color: var(--primary);
-      border-color: rgba(72,169,232,.28);
-    }
-
-    .slider-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 850;
-      background: rgba(0,0,0,.65);
-      display: none;
-    }
-
-    body.slider-open .slider-backdrop {
-      display: block;
-    }
-
-    .main-area {
-      flex: 1;
-      margin-right: var(--slider-w);
-      min-width: 0;
-    }
-
-    .slider-toggle {
-      display: none;
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    @media (max-width: 1024px) {
-      .slider-drawer {
-        transform: translateX(100%);
-      }
-      body.slider-open .slider-drawer {
-        transform: translateX(0);
-      }
-      .main-area {
-        margin-right: 0;
-      }
-      .slider-toggle {
-        display: inline-flex;
-      }
     }
 
     .page {
@@ -268,20 +82,13 @@
       height: 54px;
       display: grid;
       place-items: center;
-      overflow: hidden;
       border-radius: 15px;
       background: linear-gradient(145deg, #1b83c3, #12446d);
       box-shadow: 0 8px 25px rgba(36,143,205,.2);
       color: white;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: 900;
-    }
-
-    .brand-logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      padding: 6px;
+      letter-spacing: -1px;
     }
 
     .brand-info h2 {
@@ -370,12 +177,10 @@
       font-size: 12px;
     }
 
-    .stats-grid,
-    #academiesRoot .stats {
+    .stats-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0,1fr));
       gap: 15px;
-      margin-bottom: 20px;
     }
 
     .stat-card {
@@ -405,11 +210,24 @@
     }
 
     .stat-value {
-      display: block;
       margin-top: 8px;
       font-size: 30px;
       font-weight: 900;
       color: white;
+    }
+
+    .stat-icon {
+      position: absolute;
+      left: 18px;
+      top: 20px;
+      width: 37px;
+      height: 37px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: rgba(72,169,232,.12);
+      color: #71c4fa;
+      font-size: 18px;
     }
 
     .toolbar {
@@ -431,8 +249,8 @@
     }
 
     .search-box input,
-    .toolbar select,
-    #academiesRoot .field {
+    .toolbar select {
+      width: 100%;
       height: 46px;
       padding: 0 15px;
       color: var(--text);
@@ -443,24 +261,18 @@
       transition: .2s;
     }
 
-    .search-box input {
-      width: 100%;
-    }
-
     .search-box input:focus,
-    .toolbar select:focus,
-    #academiesRoot .field:focus {
+    .toolbar select:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(72,169,232,.12);
+      box-shadow: 0 0 0 3px rgba(72,169,232,.1);
     }
 
-    .toolbar select,
-    #academiesRoot select.field {
+    .toolbar select {
+      width: auto;
       min-width: 160px;
     }
 
-    .toolbar select option,
-    #academiesRoot select option {
+    .toolbar select option {
       background: #111823;
     }
 
@@ -472,10 +284,6 @@
       font-size: 13px;
       font-weight: 800;
       transition: .2s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
     }
 
     .btn-primary {
@@ -489,18 +297,17 @@
       box-shadow: 0 9px 22px rgba(35,139,200,.25);
     }
 
-    .btn-secondary,
-    .btn-light {
+    .btn-secondary {
       color: #dce8f4;
       background: #202c3b;
       border: 1px solid var(--border);
     }
 
-    .btn-secondary:hover,
-    .btn-light:hover {
+    .btn-secondary:hover {
       background: #29394d;
     }
 
+    /* منطقة الأكاديميات التي يتحكم بها ملف academies.js */
     #academiesRoot {
       min-height: 250px;
       color: var(--text);
@@ -514,11 +321,6 @@
     }
 
     #academiesRoot .academy-card {
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
       overflow: hidden;
       border: 1px solid var(--border);
       border-radius: 18px;
@@ -529,193 +331,33 @@
     #academiesRoot .academy-card:hover {
       transform: translateY(-4px);
       border-color: rgba(72,169,232,.4);
-      box-shadow: 0 14px 35px rgba(0,0,0,.25);
+      box-shadow: 0 14px 35px rgba(0,0,0,.2);
     }
 
-    .academy-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+    #academiesRoot button {
+      transition: .2s;
     }
 
-    .academy-logo,
-    .academy-placeholder {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      flex-shrink: 0;
-      border: 1px solid var(--border);
+    #academiesRoot input,
+    #academiesRoot select {
+      color: var(--text);
       background: #0c131d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
     }
 
-    .academy-logo {
-      object-fit: contain;
-      padding: 4px;
-    }
-
-    .academy-placeholder {
-      display: grid;
-      place-items: center;
-      font-size: 12px;
-      font-weight: 900;
-      color: var(--primary);
-    }
-
-    .academy-name,
+    #academiesRoot .academy-name,
     #academiesRoot h3,
     #academiesRoot h4 {
-      margin: 0;
       color: var(--text);
     }
 
-    .academy-en {
-      font-size: 12px;
+    #academiesRoot .muted,
+    #academiesRoot small {
       color: var(--muted);
     }
 
-    .status {
-      display: inline-block;
-      width: fit-content;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      background: rgba(255,255,255,.06);
-      color: var(--muted);
-    }
-
-    .status.approved, .status.active {
-      background: rgba(39,197,139,.14);
-      color: var(--success);
-    }
-
-    .status.pending {
-      background: rgba(240,180,77,.14);
-      color: var(--warning);
-    }
-
-    .status.suspended, .status.rejected {
-      background: rgba(239,100,100,.14);
-      color: var(--danger);
-    }
-
-    .academy-details {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 10px 0;
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .detail-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 12px;
-    }
-
-    .detail-row span:first-child { color: var(--muted); }
-    .detail-row span:last-child { font-weight: 700; text-align: left; }
-
-    .academy-actions {
-      display: flex;
-      gap: 10px;
-    }
-
-    .action-btn {
-      flex: 1;
-      min-height: 38px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #202c3b;
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 800;
-    }
-
-    .action-btn:hover {
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-
-    .action-btn.approve {
-      background: rgba(39,197,139,.15);
-      border-color: rgba(39,197,139,.35);
-      color: var(--success);
-    }
-
-    .results-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 12px 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .results-header strong { color: var(--text); }
-
-    .loading-state, .error-state, .empty-state {
-      padding: 45px 20px;
-      text-align: center;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface);
-      color: var(--muted);
-    }
-
-    .loading-logo {
-      width: 60px;
-      height: 60px;
-      object-fit: contain;
-      margin: 0 auto 10px;
-      display: block;
-    }
-
-    .spinner {
-      width: 34px;
-      height: 34px;
-      margin: 0 auto 12px;
-      border: 3px solid rgba(255,255,255,.1);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: bootSpin .7s linear infinite;
-    }
-
-    .notice {
-      padding: 12px 16px;
-      margin: 14px 0;
-      border-radius: 12px;
-      font-size: 12px;
-      color: var(--warning);
-      background: rgba(240,180,77,.1);
-      border: 1px solid rgba(240,180,77,.25);
-    }
-
-    .pagination {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 22px;
-    }
-
-    .page-btn {
-      min-width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-weight: 800;
-    }
-
-    .page-btn.active {
-      background: linear-gradient(135deg, #2698d8, #17669f);
-      border-color: transparent;
-      color: #fff;
-    }
-
+    /* نافذة التفاصيل */
     #academyModal {
       position: fixed;
       inset: 0;
@@ -745,17 +387,21 @@
       box-shadow: 0 25px 80px rgba(0,0,0,.45);
     }
 
+    #closeAcademyModal {
+      cursor: pointer;
+    }
+
     .footer {
       margin-top: 40px;
       padding: 20px 0;
       text-align: center;
-      color: var(--muted);
+      color: #65758a;
       font-size: 12px;
       border-top: 1px solid var(--border);
     }
 
     @media (max-width: 1000px) {
-      .stats-grid, #academiesRoot .stats {
+      .stats-grid {
         grid-template-columns: repeat(2,1fr);
       }
 
@@ -766,115 +412,98 @@
     }
 
     @media (max-width: 650px) {
-      .page { padding: 15px; }
-      .topbar { padding: 14px; }
-      .topbar-label { display: none; }
-      .hero { padding: 24px 19px; }
-      .stats-grid, #academiesRoot .stats { gap: 10px; }
-      .stat-card { padding: 15px; min-height: 110px; }
-      .stat-value { font-size: 25px; }
+      .page {
+        padding: 15px;
+      }
+
+      .topbar {
+        padding: 14px;
+      }
+
+      .topbar-label {
+        display: none;
+      }
+
+      .hero {
+        padding: 24px 19px;
+      }
+
+      .stats-grid {
+        gap: 10px;
+      }
+
+      .stat-card {
+        padding: 15px;
+        min-height: 110px;
+      }
+
+      .stat-value {
+        font-size: 25px;
+      }
 
       #academiesRoot .academies-grid,
       #academiesRoot .academy-grid {
         grid-template-columns: 1fr;
       }
 
-      .toolbar { align-items: stretch; }
-      .toolbar select, .toolbar .btn, #academiesRoot select.field { width: 100%; }
-      .search-box { flex-basis: 100%; }
+      .toolbar {
+        align-items: stretch;
+      }
+
+      .toolbar select,
+      .toolbar .btn {
+        width: 100%;
+      }
+
+      .search-box {
+        flex-basis: 100%;
+      }
     }
   </style>
 </head>
 
 <body>
 
-  <div id="itwsBootLoader">
-    <div id="bootLogoBox">ITWS</div>
-    <div class="boot-ring"></div>
-  </div>
+  <main class="page">
 
-  <div class="slider-backdrop" id="sliderBackdrop"></div>
-
-  <div class="layout-wrap">
-    <aside class="slider-drawer" id="sliderDrawer">
-      <div class="slider-brand">
-        <div class="slider-brand-logo" id="sliderLogoBox">ITWS</div>
-        <div>
-          <div style="font-size:13px;font-weight:900;" id="sliderUnionName">نقابة تكنولوجيا المعلومات والبرمجيات</div>
-          <div style="font-size:11px;color:var(--muted);" id="sliderSubName">منظومة الإدارة والاعتماد الإلكتروني</div>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">ITWS</div>
+        <div class="brand-info">
+          <h2>نقابة تكنولوجيا المعلومات و البرمجيات</h2>
+          <p>منظومة الإدارة والاعتماد الإلكتروني</p>
         </div>
       </div>
 
-      <nav class="slider-nav">
-        <a href="index.html" class="slider-link">الرئيسية</a>
-        <a href="academies.html" class="slider-link active">إدارة الأكاديميات</a>
-        <a href="branches.html" class="slider-link">الفروع</a>
-        <a href="certificates.html" class="slider-link">الشهادات</a>
-        <a href="settings.html" class="slider-link">الإعدادات</a>
-      </nav>
-    </aside>
+      <div class="topbar-label">
+        لوحة التحكم الإدارية / إدارة الأكاديميات
+      </div>
+    </header>
 
-    <div class="main-area">
-      <main class="page">
+    <section class="hero">
+      <div class="hero-content">
+        <span class="hero-tag">✦ منظومة الاعتماد المؤسسي</span>
+        <h1>إدارة الأكاديميات</h1>
+        <p>
+          إدارة بيانات الأكاديميات و الفروع ومتابعة حالة الاعتماد
+          من خلال المنظومة المركزية للنقابة .
+        </p>
+      </div>
+    </section>
 
-        <header class="topbar">
-          <div class="brand">
-            <button type="button" class="slider-toggle" id="sliderToggleBtn" aria-label="القائمة">☰</button>
-            <div class="brand-logo" id="headerLogoBox">ITWS</div>
-            <div class="brand-info">
-              <h2 id="headerUnionName">نقابة تكنولوجيا المعلومات و البرمجيات</h2>
-              <p id="headerSubName">منظومة الإدارة والاعتماد الإلكتروني</p>
-            </div>
-          </div>
-
-          <div class="topbar-label">
-            لوحة التحكم الإدارية / إدارة الأكاديميات
-          </div>
-        </header>
-
-        <section class="hero">
-          <div class="hero-content">
-            <span class="hero-tag">✦ منظومة الاعتماد المؤسسي</span>
-            <h1>إدارة الأكاديميات</h1>
-            <p>
-              إدارة بيانات الأكاديميات و الفروع ومتابعة حالة الاعتماد
-              من خلال المنظومة المركزية للنقابة .
-            </p>
-          </div>
-        </section>
-
-        <section id="academiesRoot">
-          <div style="padding:50px 20px;text-align:center;color:#91a0b4">
-            <div style="font-size:28px;margin-bottom:12px">◌</div>
-            جارٍ تحميل بيانات الأكاديميات ...
-          </div>
-        </section>
-
-        <footer class="footer" id="pageFooter">
-          جميع الحقوق محفوظة © نقابة تكنولوجيا المعلومات و البرمجيات ITWS
-        </footer>
-
-      </main>
+    <div class="section-heading">
+      <h3>نظرة عامة</h3>
+      <span>إحصائيات منظومة الأكاديميات</span>
     </div>
-  </div>
 
-  <div id="academyModal" aria-hidden="true">
-    <div id="academyModalContent">
-      <button
-        id="closeAcademyModal"
-        type="button"
-        class="btn btn-secondary"
-        aria-label="إغلاق النافذة"
-      >
-        ✕ إغلاق
-      </button>
-      <div id="academyDetailsBody"></div>
-    </div>
-  </div>
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">▦</div>
+        <div class="stat-label">إجمالي الأكاديميات</div>
+        <div class="stat-value" id="totalAcademies">—</div>
+      </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../assets/js/supabase-client.js"></script>
-  <script src="../assets/js/pages/admin/academies.js"></script>
-
-</body>
-</html>
+      <div class="stat-card">
+        <div class="stat-icon">✓</div>
+        <div class="stat-label">الأكاديميات المعتمدة</div>
+        <div class="stat-value" id="approvedAcademies">—</div>
