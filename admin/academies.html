@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0A0E14">
   <meta name="robots" content="noindex, nofollow">
-  <link id="pageFavicon" rel="icon" href="">
+  <link id="pageFavicon" rel="icon" href="data:,">
 
   <title>إدارة الأكاديميات | ITWS</title>
 
@@ -843,7 +843,6 @@
           </div>
         </section>
 
-        <!-- لا تغيّر هذا المعرف: ملف academies.js يعتمد عليه -->
         <section id="academiesRoot">
           <div style="padding:50px 20px;text-align:center;color:#91a0b4">
             <div style="font-size:28px;margin-bottom:12px">◌</div>
@@ -859,7 +858,6 @@
     </div>
   </div>
 
-  <!-- نافذة تفاصيل الأكاديمية -->
   <div id="academyModal" aria-hidden="true">
     <div id="academyModalContent">
       <button
@@ -874,14 +872,9 @@
     </div>
   </div>
 
-  <!-- تحميل Supabase SDK أولاً -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <!-- العميل المركزي -->
-  <script src="supabase-client.js"></script>
-
-  <!-- منطق إدارة الأكاديميات -->
-  <script src="academies.js"></script>
+  <script src="../assets/js/supabase-client.js"></script>
+  <script src="../assets/js/pages/admin/academies.js"></script>
 
 </body>
 </html>
