@@ -2,9 +2,8 @@
    SETTINGS.JS — Admin settings (full)
    ------------------------------------------------------------
    - Loads/saves app_settings
-   - Theme grid (visual cards from ITWSTheme.getAll())
-   - Logo upload (file → base64) + preview
-   - President photo upload
+   - Theme grid + full theme editor (colors, add, delete, set default)
+   - Logo upload + President photo upload
    - Splash duration slider
    - Per-key dirty tracking
    - Toast feedback
@@ -21,8 +20,8 @@
      STATE
      ============================================================ */
   var state = {
-    db: {},        // { key: value }
-    dirty: {},     // { key: true }
+    db: {},
+    dirty: {},
     saving: false,
   };
 
@@ -33,24 +32,21 @@
     'site_name':                     'app_identity.union_name',
     'site_name_en':                  'app_identity.union_name_en',
     'site_maintenance':              'general.maintenance_mode',
-
     'theme.default':                 'themes.default',
     'background_effects_enabled':    'background.effects_enabled',
     'features.customCursor':         'background.cursor_enabled',
     'splash_animation':              'index_animation',
     'splash_duration':               'index_duration',
-
     'certificate.prefix':            'certificates.code_prefix',
     'certificate.yearMode':          'certificates.year_digits',
     'accreditation.verify_base_url': 'certificates.verify_base_url',
     'certificate.show_qr':           'certificates.qr_enabled',
-
     'accreditation.auto_approve':    'academies.auto_approve',
     'analytics.enabled':             'analytics.tracking_enabled',
   };
 
   /* ============================================================
-     VALUE MAP — HTML value ↔ DB value
+     VALUE MAP
      ============================================================ */
   var VALUE_MAP = {
     'certificate.yearMode': {
@@ -76,7 +72,6 @@
   function toDisplay(htmlKey, dbValue) {
     var vm = VALUE_MAP[htmlKey];
     if (vm) return vm.toHtml(dbValue);
-    // splash duration: DB stores seconds, HTML expects seconds
     if (htmlKey === 'splash_duration') {
       var n = Number(dbValue);
       return Number.isFinite(n) ? n : 1.4;
@@ -87,17 +82,14 @@
   function toDbValue(htmlKey, htmlValue, el) {
     var vm = VALUE_MAP[htmlKey];
     if (vm) return vm.toDb(htmlValue);
-
     if (htmlKey === 'splash_duration') {
       var n = Number(htmlValue);
       return Number.isFinite(n) ? n : 1.4;
     }
-
     if (el && el.type === 'number' && htmlValue !== '' && htmlValue !== null && htmlValue !== undefined) {
       var num = Number(htmlValue);
       if (!isNaN(num)) return num;
     }
-
     return htmlValue;
   }
 
@@ -135,61 +127,6 @@
   }
 
   /* ============================================================
-     THEME GRID
-     ============================================================ */
-  function renderThemeGrid() {
-    var grid = document.getElementById('themeGrid');
-    if (!grid) return;
-
-    var themes = (window.ITWSTheme && typeof window.ITWSTheme.getAll === 'function')
-      ? window.ITWSTheme.getAll()
-      : [];
-
-    if (!themes || themes.length === 0) {
-      grid.innerHTML = '<div style="grid-column:1/-1;padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">لا توجد ثيمات متاحة</div>';
-      return;
-    }
-
-    var currentDefault = state.db['themes.default'] || state.db['theme.default'] || '';
-
-    grid.innerHTML = themes.map(function (t) {
-      var active = t.id === currentDefault ? ' active' : '';
-      var swatch = (t.accent && t.accent2)
-        ? '<span style="background:linear-gradient(135deg,' + t.accent + ',' + t.accent2 + ');"></span>'
-        : '<span style="background:var(--primary);"></span>';
-      var bg = t.bg || '#0A0E14';
-      var surface = t.surface || '#111827';
-
-      return (
-        '<button type="button" class="theme-card' + active + '" data-theme-id="' + t.id + '">' +
-          '<div class="theme-swatch" style="background:' + bg + ';position:relative;">' +
-            '<div class="theme-swatch-inner">' +
-              '<span style="background:' + surface + ';"></span>' +
-              '<span style="background:' + bg + ';"></span>' +
-              '<span style="background:linear-gradient(135deg,' + (t.accent || '#CE1126') + ',' + (t.accent2 || '#E63946') + ');"></span>' +
-            '</div>' +
-          '</div>' +
-          '<div class="theme-name">' + (t.name_ar || t.name || t.id) + '</div>' +
-        '</button>'
-      );
-    }).join('');
-
-    grid.querySelectorAll('.theme-card').forEach(function (card) {
-      card.addEventListener('click', function () {
-        var id = card.getAttribute('data-theme-id');
-        var hidden = document.getElementById('setTheme');
-        if (hidden) {
-          hidden.value = id;
-          markDirty('themes.default');
-        }
-        grid.querySelectorAll('.theme-card').forEach(function (c) {
-          c.classList.toggle('active', c === card);
-        });
-      });
-    });
-  }
-
-  /* ============================================================
      SPLASH SLIDER
      ============================================================ */
   function initSplashSlider() {
@@ -197,17 +134,17 @@
     var display = document.getElementById('splashDurValue');
     if (!slider || !display) return;
 
-    function updateDisplay() {
-      var v = Number(slider.value);
-      display.textContent = isFinite(v) ? v.toFixed(1) : '1.4';
+    if (!slider._bound) {
+      slider._bound = true;
+      slider.addEventListener('input', function () {
+        var v = Number(slider.value);
+        display.textContent = isFinite(v) ? v.toFixed(1) : '1.4';
+        markDirty(dbKey('splash_duration'));
+      });
     }
 
-    slider.addEventListener('input', function () {
-      updateDisplay();
-      markDirty(dbKey('splash_duration'));
-    });
-
-    updateDisplay();
+    var v = Number(slider.value);
+    display.textContent = isFinite(v) ? v.toFixed(1) : '1.4';
   }
 
   /* ============================================================
@@ -219,9 +156,13 @@
     var clearBtn    = document.getElementById(cfg.clearBtnId);
     var previewBox  = document.getElementById(cfg.previewBoxId);
     var hiddenInput = document.getElementById(cfg.hiddenInputId);
-    var maxSize     = cfg.maxSize || (2 * 1024 * 1024); // 2MB
+    var maxSize     = cfg.maxSize || (2 * 1024 * 1024);
 
     if (!fileInput || !uploadBtn || !previewBox || !hiddenInput) return;
+
+    // Guard against re-binding
+    if (uploadBtn._bound) return;
+    uploadBtn._bound = true;
 
     function setPreview(dataUrl) {
       previewBox.innerHTML = '';
@@ -274,9 +215,292 @@
         markDirty(cfg.dbKey);
       });
     }
+  }
 
-    // Expose preview setter
-    cfg._setPreview = setPreview;
+  /* ============================================================
+     THEME EDITOR (main feature)
+     ============================================================ */
+  var themeEditorInitialized = false;
+  var editingThemeId = null;
+
+  function getThemesList() {
+    var list = state.db['themes.list'];
+    if (!Array.isArray(list)) list = [];
+    return list;
+  }
+
+  function saveThemesList(newList) {
+    state.db['themes.list'] = newList;
+    state.dirty['themes.list'] = true;
+    updateSaveBar();
+
+    if (sb && typeof sb.from === 'function') {
+      sb.from('app_settings')
+        .upsert({ key: 'themes.list', value: newList }, { onConflict: 'key' })
+        .then(function (res) {
+          if (res.error) {
+            console.error('[themes] save error:', res.error);
+            toast('تعذر حفظ الثيمات', 'error');
+            return;
+          }
+          toast('تم حفظ الثيم — التغييرات فعّالة فوراً', 'success');
+
+          try {
+            if (window.AppSettings && typeof window.AppSettings.reload === 'function') {
+              window.AppSettings.reload();
+            }
+          } catch (e) {}
+
+          try {
+            window.dispatchEvent(new CustomEvent('settings:changed', {
+              detail: { source: 'theme-editor', keys: ['themes.list'] },
+            }));
+          } catch (e) {}
+        });
+    }
+  }
+
+  function setField(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.value = val || '';
+  }
+
+  function setColor(colorId, hex) {
+    var picker = document.getElementById(colorId);
+    var textInput = document.getElementById(colorId + 'Hex');
+    if (picker) {
+      picker.value = /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#000000';
+    }
+    if (textInput) textInput.value = hex || '';
+  }
+
+  function getColor(colorId) {
+    var textInput = document.getElementById(colorId + 'Hex');
+    if (textInput && textInput.value) return textInput.value.trim();
+    var picker = document.getElementById(colorId);
+    return picker ? picker.value : '#000000';
+  }
+
+  function renderThemeGrid() {
+    var grid = document.getElementById('themeGrid');
+    if (!grid) return;
+
+    var list = getThemesList();
+    var inputDefault = document.getElementById('setTheme');
+    var currentDefault = inputDefault ? inputDefault.value : '';
+
+    if (list.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--text-muted);font-size:13px;">لا توجد ثيمات — اضغط "إضافة ثيم جديد"</div>';
+      return;
+    }
+
+    grid.innerHTML = list.map(function (t) {
+      var active = t.id === currentDefault ? ' active' : '';
+      var swatch =
+        '<span style="background:' + (t.bg || '#0A0E14') + ';"></span>' +
+        '<span style="background:' + (t.surface || '#111827') + ';"></span>' +
+        '<span style="background:linear-gradient(135deg,' + (t.primary || '#CE1126') + ',' + (t.primary_hover || '#E63946') + ');"></span>';
+
+      return (
+        '<button type="button" class="theme-card' + active + '" data-theme-id="' + t.id + '">' +
+          '<div class="theme-swatch" style="background:' + (t.bg || '#0A0E14') + ';">' +
+            '<div class="theme-swatch-inner">' + swatch + '</div>' +
+          '</div>' +
+          '<div class="theme-name">' + (t.name_ar || t.name_en || t.id) + '</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    grid.querySelectorAll('.theme-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        var id = card.getAttribute('data-theme-id');
+        openThemeEditor(id);
+      });
+    });
+  }
+
+  function openThemeEditor(id) {
+    var editor = document.getElementById('themeEditor');
+    var editorTitle = document.getElementById('themeEditorTitle');
+    var deleteBtn = document.getElementById('deleteThemeBtn');
+    var setDefaultBtn = document.getElementById('setDefaultThemeBtn');
+
+    if (!editor) return;
+
+    var list = getThemesList();
+    var theme = id === '__NEW__' ? null : list.find(function (t) { return t.id === id; });
+
+    if (id !== '__NEW__' && !theme) return;
+
+    editingThemeId = id === '__NEW__' ? null : id;
+    editor.removeAttribute('hidden');
+
+    if (editorTitle) {
+      editorTitle.textContent = id === '__NEW__' ? 'إضافة ثيم جديد' : 'تعديل ثيم: ' + (theme.name_ar || theme.id);
+    }
+
+    if (theme) {
+      setField('themeEditId', theme.id || '');
+      setField('themeEditNameAr', theme.name_ar || '');
+      setField('themeEditNameEn', theme.name_en || '');
+      setColor('themeEditBg', theme.bg || '#0A0E14');
+      setColor('themeEditSurface', theme.surface || '#111827');
+      setColor('themeEditPrimary', theme.primary || '#CE1126');
+      setColor('themeEditPrimaryHover', theme.primary_hover || '#E63946');
+      setColor('themeEditText', theme.text || '#FFFFFF');
+      setColor('themeEditTextSecondary', theme.text_secondary || '#CBD5E1');
+      setColor('themeEditSuccess', theme.success || '#10B981');
+      setColor('themeEditWarning', theme.warning || '#D97706');
+      setColor('themeEditError', theme.error || '#EF4444');
+      setColor('themeEditInfo', theme.info || '#3B82F6');
+      setColor('themeEditAccent', theme.accent || '#CE1126');
+      setColor('themeEditAccent2', theme.accent2 || '#E63946');
+    } else {
+      setField('themeEditId', '');
+      setField('themeEditNameAr', '');
+      setField('themeEditNameEn', '');
+      setColor('themeEditBg', '#0A0E14');
+      setColor('themeEditSurface', '#111827');
+      setColor('themeEditPrimary', '#CE1126');
+      setColor('themeEditPrimaryHover', '#E63946');
+      setColor('themeEditText', '#FFFFFF');
+      setColor('themeEditTextSecondary', '#CBD5E1');
+      setColor('themeEditSuccess', '#10B981');
+      setColor('themeEditWarning', '#D97706');
+      setColor('themeEditError', '#EF4444');
+      setColor('themeEditInfo', '#3B82F6');
+      setColor('themeEditAccent', '#CE1126');
+      setColor('themeEditAccent2', '#E63946');
+    }
+
+    if (deleteBtn) deleteBtn.disabled = (id === '__NEW__');
+    if (setDefaultBtn) setDefaultBtn.disabled = (id === '__NEW__');
+
+    editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function initThemeEditor() {
+    if (themeEditorInitialized) {
+      renderThemeGrid();
+      return;
+    }
+    themeEditorInitialized = true;
+
+    var addBtn = document.getElementById('addThemeBtn');
+    var closeBtn = document.getElementById('closeThemeEditorBtn');
+    var saveBtn = document.getElementById('saveThemeBtn');
+    var deleteBtn = document.getElementById('deleteThemeBtn');
+    var setDefaultBtn = document.getElementById('setDefaultThemeBtn');
+    var editor = document.getElementById('themeEditor');
+    var inputDefault = document.getElementById('setTheme');
+
+    // Sync color pickers <-> hex
+    ['Bg','Surface','Primary','PrimaryHover','Text','TextSecondary',
+     'Success','Warning','Error','Info','Accent','Accent2'].forEach(function (name) {
+      var picker = document.getElementById('themeEdit' + name);
+      var textInput = document.getElementById('themeEdit' + name + 'Hex');
+      if (!picker || !textInput) return;
+
+      picker.addEventListener('input', function () {
+        textInput.value = picker.value;
+      });
+      textInput.addEventListener('input', function () {
+        if (/^#[0-9a-f]{6}$/i.test(textInput.value)) {
+          picker.value = textInput.value;
+        }
+      });
+    });
+
+    if (addBtn) {
+      addBtn.addEventListener('click', function () { openThemeEditor('__NEW__'); });
+    }
+
+    if (closeBtn && editor) {
+      closeBtn.addEventListener('click', function () {
+        editor.setAttribute('hidden', '');
+        editingThemeId = null;
+      });
+    }
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', function () {
+        var id = (document.getElementById('themeEditId').value || '').trim();
+        if (!id) {
+          toast('ID الثيم مطلوب', 'error');
+          return;
+        }
+
+        var newTheme = {
+          id: id,
+          name_ar: (document.getElementById('themeEditNameAr').value || '').trim() || id,
+          name_en: (document.getElementById('themeEditNameEn').value || '').trim() || id,
+          bg: getColor('themeEditBg'),
+          surface: getColor('themeEditSurface'),
+          surface_hover: getColor('themeEditSurface'),
+          surface_elevated: getColor('themeEditSurface'),
+          border: 'rgba(255,255,255,0.1)',
+          border_strong: 'rgba(255,255,255,0.2)',
+          text: getColor('themeEditText'),
+          text_secondary: getColor('themeEditTextSecondary'),
+          text_muted: getColor('themeEditTextSecondary'),
+          primary: getColor('themeEditPrimary'),
+          primary_hover: getColor('themeEditPrimaryHover'),
+          primary_text: '#FFFFFF',
+          primary_soft: 'rgba(206,17,38,0.12)',
+          success: getColor('themeEditSuccess'),
+          success_soft: 'rgba(16,185,129,0.15)',
+          warning: getColor('themeEditWarning'),
+          warning_soft: 'rgba(217,119,6,0.15)',
+          error: getColor('themeEditError'),
+          error_soft: 'rgba(239,68,68,0.15)',
+          info: getColor('themeEditInfo'),
+          info_soft: 'rgba(59,130,246,0.15)',
+          accent: getColor('themeEditAccent'),
+          accent2: getColor('themeEditAccent2'),
+        };
+
+        var list = getThemesList();
+        var idx = list.findIndex(function (t) { return t.id === id; });
+
+        if (idx >= 0) {
+          list[idx] = newTheme;
+        } else {
+          list.push(newTheme);
+        }
+
+        saveThemesList(list);
+        renderThemeGrid();
+        if (editor) editor.setAttribute('hidden', '');
+        editingThemeId = null;
+      });
+    }
+
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', function () {
+        if (!editingThemeId) return;
+        if (!confirm('حذف الثيم "' + editingThemeId + '"؟')) return;
+
+        var list = getThemesList().filter(function (t) { return t.id !== editingThemeId; });
+        saveThemesList(list);
+        renderThemeGrid();
+        if (editor) editor.setAttribute('hidden', '');
+        editingThemeId = null;
+      });
+    }
+
+    if (setDefaultBtn) {
+      setDefaultBtn.addEventListener('click', function () {
+        if (!editingThemeId) return;
+        if (inputDefault) {
+          inputDefault.value = editingThemeId;
+          markDirty('themes.default');
+        }
+        renderThemeGrid();
+        toast('تم تعيين "' + editingThemeId + '" كثيم افتراضي — لا تنس الحفظ', 'success');
+      });
+    }
+
+    renderThemeGrid();
   }
 
   /* ============================================================
@@ -315,7 +539,6 @@
           el.value = (display === undefined || display === null) ? '' : String(display);
         }
 
-        // Bind change events
         if (!el._bound) {
           el._bound = true;
           el.addEventListener('input', function () { markDirty(key); });
@@ -323,7 +546,7 @@
         }
       });
 
-      // Setup file uploads with existing values
+      // Setup file uploads
       setupFileUpload({
         fileInputId:   'logoFileInput',
         uploadBtnId:   'logoUploadBtn',
@@ -347,7 +570,7 @@
         maxSize:       2 * 1024 * 1024,
       });
 
-      // Pre-fill previews from existing DB values
+      // Pre-fill previews
       var logoVal = map['app_identity.logo_url'] || '';
       if (logoVal) {
         var logoPreview = document.getElementById('logoPreviewBox');
@@ -368,14 +591,14 @@
         if (setPresPhoto) setPresPhoto.value = presVal;
       }
 
-      // Render theme grid
-      renderThemeGrid();
+      // Set default theme value
       var setTheme = document.getElementById('setTheme');
-      if (setTheme) setTheme.value = map['themes.default'] || map['theme.default'] || '';
+      if (setTheme) setTheme.value = map['themes.default'] || '';
 
-      // Init splash slider
+      // Splash slider
       initSplashSlider();
 
+      // Update save bar
       updateSaveBar();
     }).catch(function (e) {
       console.error('[settings] load failed:', e);
@@ -438,6 +661,11 @@
       toSave.push({ key: key, value: dbValue });
     });
 
+    // Themes list — save if dirty
+    if (state.dirty['themes.list']) {
+      toSave.push({ key: 'themes.list', value: state.db['themes.list'] });
+    }
+
     if (toSave.length === 0) {
       toast('لا توجد تغييرات للحفظ', 'info');
       return;
@@ -468,13 +696,13 @@
             else if (typeof window.AppSettings.refresh === 'function') window.AppSettings.refresh();
             else if (typeof window.AppSettings.load === 'function') window.AppSettings.load();
           }
-        } catch (e) { /* noop */ }
+        } catch (e) {}
 
         try {
           window.dispatchEvent(new CustomEvent('settings:changed', {
             detail: { source: 'admin-settings', keys: toSave.map(function (r) { return r.key; }) },
           }));
-        } catch (e) { /* noop */ }
+        } catch (e) {}
       })
       .catch(function (e) {
         state.saving = false;
@@ -489,7 +717,8 @@
      ============================================================ */
   function initSidebarToggle() {
     var btn = document.getElementById('sidebarToggleBtn');
-    if (!btn) return;
+    if (!btn || btn._bound) return;
+    btn._bound = true;
     btn.addEventListener('click', function () {
       if (window.ITWSSidebar && typeof window.ITWSSidebar.toggle === 'function') {
         window.ITWSSidebar.toggle();
@@ -534,7 +763,9 @@
     initTabs();
     initSidebarToggle();
     bindSaveBtn();
-    loadSettings();
+    loadSettings().then(function () {
+      initThemeEditor();
+    });
   }
 
   if (document.readyState === 'loading') {
