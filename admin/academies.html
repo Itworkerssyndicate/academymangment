@@ -7,21 +7,21 @@
   <meta name="robots" content="noindex,nofollow">
   <title>إدارة الأكاديميات | ITWS</title>
 
-  <link rel="icon" type="image/svg+xml" href="../assets/images/logo.svg">
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
   <link id="dynamicFavicon" rel="icon" type="image/png" href="data:,">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <script src="../assets/js/settings-defaults.js"></script>
-  <script src="../assets/js/config.js"></script>
-  <script src="../assets/js/themes-data.js"></script>
-  <script src="../assets/js/theme.js"></script>
-  <script src="../assets/js/app-settings.js"></script>
+  <script src="assets/js/settings-defaults.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/themes-data.js"></script>
+  <script src="assets/js/theme.js"></script>
+  <script src="assets/js/app-settings.js"></script>
 
-  <link rel="stylesheet" href="../assets/css/theme.css">
-  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/base.css">
 
   <style>
     [hidden] { display: none !important; }
@@ -78,7 +78,7 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Layout — flex زي صفحة الإعدادات */
+    /* Layout */
     .app-layout {
       display: flex;
       min-height: 100vh;
@@ -139,14 +139,13 @@
       background: transparent;
       border: 1.5px solid var(--border, rgba(255,255,255,.12));
       color: var(--text, #fff);
-      display: inline-flex; align-items: center; justify-content: center;
+      display: none; align-items: center; justify-content: center;
       flex-shrink: 0; transition: all .25s;
     }
     .sidebar-toggle-btn:hover {
       border-color: var(--primary, #48a9e8);
       color: var(--primary, #48a9e8);
     }
-    .sidebar-toggle-btn { display: none; } /* desktop */
 
     .app-content { flex: 1; padding: clamp(16px, 2.5vw, 28px); }
     .app-content-inner { max-width: 1320px; margin-inline: auto; width: 100%; }
@@ -179,13 +178,9 @@
       color: #fff;
     }
     .btn-danger:hover { transform: translateY(-2px); }
-    .btn-success {
-      background: linear-gradient(135deg, var(--success, #10B981), #059669);
-      color: #fff;
-    }
     .btn-sm { padding: 7px 14px; font-size: 12px; min-height: 34px; border-radius: 10px; }
 
-    /* Slider — compact */
+    /* Slider */
     .dashboard-slider {
       position: relative;
       height: 160px;
@@ -518,7 +513,6 @@
     }
     .form-group {
       margin-bottom: 16px;
-      animation: fieldSlide .3s ease backwards;
     }
     .form-label {
       display: flex; align-items: center; gap: 6px;
@@ -550,14 +544,6 @@
       box-shadow: 0 0 0 3px var(--primary-soft, rgba(72,169,232,.15));
     }
     .form-textarea { min-height: 80px; resize: vertical; line-height: 1.7; }
-    .form-select {
-      appearance: none; -webkit-appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: left 12px center;
-      background-size: 14px;
-      padding-inline-end: 36px;
-    }
     .form-actions {
       display: flex; gap: 10px; justify-content: flex-end;
       margin-top: 18px; padding-top: 16px;
@@ -573,7 +559,6 @@
       border-top: 1px solid var(--border, rgba(255,255,255,.08));
     }
 
-    /* Responsive */
     @media (max-width: 1200px) {
       .academies-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -631,7 +616,6 @@
 </head>
 <body data-requires-auth data-required-roles="super_admin,admin,committee_manager">
 
-  <!-- Boot loader -->
   <div class="theme-boot-loader" id="themeBootLoader">
     <div class="loader-logo" id="bootLoaderLogo">ITWS</div>
     <div class="loader-spinner"></div>
@@ -790,7 +774,6 @@
   </div>
 
   <script>
-    // فحص أن JS اشتغل — لو مش اشتغل بعد 3 ثواني، نظهر رسالة واضحة
     window.__academiesJsStarted = false;
     setTimeout(function () {
       if (!window.__academiesJsStarted) {
@@ -808,8 +791,8 @@
   </script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../supabase-client.js"></script>
-  <script src="../assets/js/ui/sidebar.js"></script>
+  <script src="supabase-client.js"></script>
+  <script src="assets/js/ui/sidebar.js"></script>
   <script src="academies.js"></script>
 
 </body>
