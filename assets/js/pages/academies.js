@@ -659,3 +659,58 @@
 
   function applyPageTitle() {
     const siteName  = getSetting('app_identity.union_name',
+                       getSetting('site_name', 'نقابة تكنولوجيا المعلومات والبرمجيات'));
+    const pageTitle = getSetting('pages.academies.title', 'دليل الأكاديميات');
+    document.title = `${pageTitle} | ${siteName}`;
+  }
+
+  function applyAll() {
+    applyPageTitle();
+    fillDynamicLabels();
+    fillFooter();
+  }
+
+  /* ============================================================
+     BOOT
+     ============================================================ */
+  async function init() {
+    state.loading = true;
+    fillIcons();
+    readURL();
+    applyAll();
+    showLoading();
+
+    // Bind events once (guard against re-binding on retry)
+    if (!init._bound) {
+      bindEvents();
+      init._bound = true;
+    }
+
+    try {
+      const data = await fetchAcademies();
+      state.all = data;
+      state.loading = false;
+      populateFilters();
+      renderAll();
+    } catch (err) {
+      state.loading = false;
+      console.error('[academies] fetch failed:', err);
+      showError('حدث خطأ أثناء تحميل البيانات. تحقق من اتصالك وحاول مرة أخرى.');
+    }
+
+    if (window.AppSettings && typeof window.AppSettings.onChange === 'function') {
+      try {
+        window.AppSettings.onChange(() => applyAll());
+      } catch (e) { /* noop */ }
+    }
+
+    setTimeout(applyAll, 800);
+    setTimeout(applyAll, 2000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
