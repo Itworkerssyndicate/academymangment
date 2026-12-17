@@ -1,172 +1,70 @@
-/**
- * ITWS Certificate Serial — display & validation ONLY.
- * =====================================================
- * Serial format: ITWS-YY-XXXX-XXXX (configurable via AppSettings)
- *
- * ⚠️ IMPORTANT SECURITY NOTE:
- * Generation MUST happen server-side (PostgreSQL function / Edge Function).
- * This module is for:
- *   - Validating the SHAPE of a serial before submitting
- *   - Normalizing for display
- *   - Building a preview placeholder for settings UI
- *
- * It NEVER generates real serials. That would violate policy:
- *   "عدم توليد الرقم من JavaScript بالمتصفح كمصدر حقيقة"
- */
-(function (global) {
+/* ============================================================
+   CERTIFICATE-SERIAL.JS
+   ------------------------------------------------------------
+   Generates & validates ITWS certificate codes.
+   Format: ITWS-YY-NLNL-NLNL   (e.g. ITWS-26-1A2B-3C4D)
+   - YY    = last 2 digits of year
+   - NLNL  = digit-letter-digit-letter (excludes I, O)
+   Also: 32-char base32 token for QR verification.
+   ============================================================ */
+(function () {
   'use strict';
 
-  var DEFAULT_PREFIX        = 'ITWS';
-  var DEFAULT_YEAR_FORMAT   = 'YY';
-  var DEFAULT_GROUP_COUNT   = 2;
-  var DEFAULT_GROUP_LENGTH  = 4;
+  const PATTERN = /^ITWS-(\d{2})-([0-9A-HJ-NP-Z]{4})-([0-9A-HJ-NP-Z]{4})$/;
+  const DIGITS  = '0123456789';
+  const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // exclude I, O
+  const BASE32  = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 chars
 
-  // ------------------------------------------------------------
-  // Configuration
-  // ------------------------------------------------------------
-  function getConfig() {
-    var s = (global.AppSettings && global.AppSettings.get &&
-             global.AppSettings.get('certificate')) || {};
-    return {
-      prefix:       String(s.itws_prefix       || DEFAULT_PREFIX).toUpperCase(),
-      yearFormat:   String(s.itws_year_format  || DEFAULT_YEAR_FORMAT).toUpperCase(),
-      groupCount:   clampInt(s.itws_group_count,  1, 3, DEFAULT_GROUP_COUNT),
-      groupLength:  clampInt(s.itws_group_length, 3, 8, DEFAULT_GROUP_LENGTH)
-    };
-  }
+  const CertificateSerial = {
+    PATTERN,
 
-  function clampInt(v, min, max, fallback) {
-    var n = parseInt(v, 10);
-    if (isNaN(n)) return fallback;
-    if (n < min) return min;
-    if (n > max) return max;
-    return n;
-  }
+    /* -------- Generate -------- */
+    _randomBlock() {
+      const d1 = DIGITS[Math.floor(Math.random() * 10)];
+      const l1 = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+      const d2 = DIGITS[Math.floor(Math.random() * 10)];
+      const l2 = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+      return d1 + l1 + d2 + l2;
+    },
 
-  // ------------------------------------------------------------
-  // Pattern builder
-  // ------------------------------------------------------------
-  /**
-   * Build a RegExp matching the expected serial shape.
-   * Example (default config): /^ITWS-\d{2}-[A-Z0-9]{4}-[A-Z0-9]{4}$/
-   */
-  function buildPattern() {
-    var c = getConfig();
-    var yearPart  = c.yearFormat === 'YYYY' ? '\\d{4}' : '\\d{2}';
-    var groupPart = '[A-Z0-9]{' + c.groupLength + '}';
-    var groups    = new Array(c.groupCount + 1).join('-' + groupPart);
-    return new RegExp('^' + escapeRegex(c.prefix) + '-' + yearPart + groups + '$');
-  }
+    generate(year) {
+      const y = Number(year) || new Date().getFullYear();
+      const yy = String(y).slice(-2).padStart(2, '0');
+      return `ITWS-${yy}-${this._randomBlock()}-${this._randomBlock()}`;
+    },
 
-  function escapeRegex(s) {
-    return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }
+    generateToken() {
+      let t = '';
+      for (let i = 0; i < 32; i++) {
+        t += BASE32[Math.floor(Math.random() * BASE32.length)];
+      }
+      return t;
+    },
 
-  // ------------------------------------------------------------
-  // Public API
-  // ------------------------------------------------------------
+    /* -------- Validate -------- */
+    normalize(code) {
+      if (!code) return '';
+      return String(code).trim().toUpperCase();
+    },
 
-  /**
-   * Validate only the SHAPE of a serial (not existence / signature).
-   * Use this before hitting the server to reject obviously wrong inputs.
-   *
-   * @param {string} serial
-   * @returns {boolean}
-   */
-  function isValidFormat(serial) {
-    if (typeof serial !== 'string') return false;
-    var normalized = normalize(serial);
-    if (!normalized) return false;
-    return buildPattern().test(normalized);
-  }
+    isValid(code) {
+      return PATTERN.test(this.normalize(code));
+    },
 
-  /**
-   * Normalize a serial for display / comparison:
-   *   - Trim
-   *   - Uppercase
-   *   - Collapse multiple spaces
-   */
-  function normalize(serial) {
-    if (serial == null) return '';
-    return String(serial).trim().toUpperCase().replace(/\s+/g, '');
-  }
+    parse(code) {
+      const m = this.normalize(code).match(PATTERN);
+      if (!m) return null;
+      return { year: m[1], block1: m[2], block2: m[3] };
+    },
 
-  /**
-   * Render a placeholder like ITWS-26-XXXX-XXXX for UI previews.
-   * NOT a real serial — just a visual hint.
-   */
-  function preview() {
-    var c = getConfig();
-    var yearSample  = c.yearFormat === 'YYYY' ? '2026' : '26';
-    var groupSample = new Array(c.groupLength + 1).join('X');
-    var groups      = new Array(c.groupCount + 1).join('-' + groupSample);
-    return c.prefix + '-' + yearSample + groups;
-  }
-
-  /**
-   * Check if a serial looks like it belongs to a given year (e.g. "2026" or "26").
-   * Useful for filtering or sanity checks in admin lists.
-   *
-   * @param {string} serial
-   * @param {number|string} year - full year (2026) or short (26)
-   * @returns {boolean}
-   */
-  function isFromYear(serial, year) {
-    if (!isValidFormat(serial)) return false;
-    var c = getConfig();
-    var norm = normalize(serial);
-    var parts = norm.split('-');
-    if (parts.length < 2) return false;
-    var serialYear = parts[1];
-    var target = String(year);
-    if (c.yearFormat === 'YYYY') {
-      return serialYear === target || serialYear === target.slice(-4);
-    }
-    return serialYear === target.slice(-2);
-  }
-
-  /**
-   * Extract the year portion from a valid serial.
-   * Returns full year (e.g. 2026) or null if invalid.
-   */
-  function extractYear(serial) {
-    if (!isValidFormat(serial)) return null;
-    var parts = normalize(serial).split('-');
-    var y = parseInt(parts[1], 10);
-    if (isNaN(y)) return null;
-    // YY → assume 2000+
-    if (y < 100) return 2000 + y;
-    return y;
-  }
-
-  /**
-   * Split a serial into its parts (for display / debugging).
-   * Returns null if the serial is invalid.
-   */
-  function parse(serial) {
-    if (!isValidFormat(serial)) return null;
-    var parts = normalize(serial).split('-');
-    var c = getConfig();
-    return {
-      prefix:  parts[0],
-      year:    parts[1],
-      groups:  parts.slice(2),
-      raw:     normalize(serial),
-      yearNum: extractYear(serial)
-    };
-  }
-
-  // ------------------------------------------------------------
-  // Export
-  // ------------------------------------------------------------
-  global.CertificateSerial = {
-    isValidFormat: isValidFormat,
-    normalize:     normalize,
-    preview:       preview,
-    isFromYear:    isFromYear,
-    extractYear:   extractYear,
-    parse:         parse,
-    _config:       getConfig    // internal — for tests
+    /* -------- Classify input -------- */
+    classify(input) {
+      const norm = this.normalize(input);
+      if (PATTERN.test(norm)) return 'code';
+      if (/^[A-Z0-9]{32}$/.test(norm)) return 'token';
+      return 'unknown';
+    },
   };
 
-})(window);
+  window.CertificateSerial = CertificateSerial;
+})();
