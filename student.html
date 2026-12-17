@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>صفحة المتدرب</title>
+  <meta name="description" content="صفحة المتدرب — اعرض شهاداتك التدريبية وحمّل سيرتك الذاتية">
   <meta name="theme-color" content="#0A1628">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,8 +27,13 @@
   <link rel="stylesheet" href="assets/css/pages.css">
 
   <style>
+    [hidden] { display: none !important; }
+    
     #studentResult { display: none; }
-    #studentResult.show, #studentResult:not([hidden]) { display: block; animation: page-result-fadein 0.4s ease; }
+    #studentResult.show, #studentResult:not([hidden]) {
+      display: block;
+      animation: page-result-fadein 0.4s ease;
+    }
     #studentLoader, #studentError { display: none; }
     #studentLoader.is-visible, #studentError.is-visible { display: flex; }
 
@@ -74,11 +82,11 @@
     .cert-item-detail-label { font-size: 10px; color: var(--text-muted); letter-spacing: 0.5px; font-weight: 600; }
     .cert-item-detail-value { font-size: 13px; font-weight: 600; color: var(--text); }
     .cert-grade { display: inline-flex; padding: 3px 12px; border-radius: 4px; font-size: 12px; font-weight: 700; }
-    .cert-grade.excellent { background: var(--grade-excellent-bg); color: var(--grade-excellent-text); }
-    .cert-grade.very-good { background: var(--grade-very-good-bg); color: var(--grade-very-good-text); }
-    .cert-grade.good { background: var(--grade-good-bg); color: var(--grade-good-text); }
-    .cert-grade.pass { background: var(--grade-pass-bg); color: var(--grade-pass-text); }
-    .cert-grade.fail { background: var(--grade-fail-bg); color: var(--grade-fail-text); }
+    .cert-grade.excellent { background: var(--grade-excellent-bg, #d1fae5); color: var(--grade-excellent-text, #065f46); }
+    .cert-grade.very-good { background: var(--grade-very-good-bg, #dbeafe); color: var(--grade-very-good-text, #1e40af); }
+    .cert-grade.good { background: var(--grade-good-bg, #fef3c7); color: var(--grade-good-text, #92400e); }
+    .cert-grade.pass { background: var(--grade-pass-bg, #f3f4f6); color: var(--grade-pass-text, #374151); }
+    .cert-grade.fail { background: var(--grade-fail-bg, #fee2e2); color: var(--grade-fail-text, #991b1b); }
     .cert-item-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .cert-action-btn { padding: 8px 14px; border-radius: 4px; background: var(--bg); border: 1px solid var(--border); color: var(--text-secondary); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; min-height: 36px; }
     .cert-action-btn:hover { border-color: var(--gold); color: var(--gold); }
@@ -104,6 +112,17 @@
       .cert-item-actions { width: 100%; justify-content: stretch; }
       .cert-action-btn { flex: 1; justify-content: center; }
     }
+    
+    @media (prefers-reduced-motion: reduce) {
+      #studentResult.show, #studentResult:not([hidden]) { animation: none; }
+    }
+    
+    @media print {
+      .page-hero, .page-search-card, #headerContainer, .theme-fab-wrap,
+      .profile-actions, .cert-item-actions, #studentInfo, .home-footer {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body data-page="student">
@@ -127,24 +146,41 @@
         <div class="page-search-card">
           <div class="page-search-label">الرقم القومي</div>
           <form class="page-search-form" id="studentForm" onsubmit="return false;">
-            <input type="text" class="page-search-input" id="nationalIdInput" placeholder="أدخل الرقم القومي (14 رقم)" inputmode="numeric" pattern="[0-9]{14}" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" dir="ltr" required>
+            <input
+              type="text"
+              class="page-search-input"
+              id="nationalIdInput"
+              placeholder="أدخل الرقم القومي (14 رقم)"
+              inputmode="numeric"
+              pattern="[0-9]{14}"
+              maxlength="14"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              dir="ltr"
+              aria-label="الرقم القومي"
+              required
+            >
             <button type="submit" class="page-search-btn" id="studentBtn">بحث</button>
           </form>
           <div class="page-search-hint">أدخل الرقم القومي المكون من 14 رقماً لعرض الشهادات</div>
         </div>
 
-        <div class="page-loading" id="studentLoader">
-          <div class="page-loading-spinner"></div>
+        <!-- ⬇️ hidden -->
+        <div class="page-loading" id="studentLoader" role="status" aria-live="polite" aria-busy="true" hidden>
+          <div class="page-loading-spinner" aria-hidden="true"></div>
           <div class="page-loading-text">جاري البحث عن الشهادات...</div>
         </div>
 
-        <div class="page-error" id="studentError">
+        <!-- ⬇️ hidden -->
+        <div class="page-error" id="studentError" role="alert" aria-live="assertive" hidden>
           <div class="page-error-icon" data-icon="x-circle"></div>
           <h2 class="page-error-title" id="errorTitle">لم يتم العثور على شهادات</h2>
           <p class="page-error-text" id="errorText">تأكد من الرقم القومي، أو تواصل مع الأكاديمية المسؤولة</p>
         </div>
 
-        <div id="studentResult"></div>
+        <!-- ⬇️ hidden -->
+        <div id="studentResult" role="region" aria-live="polite" aria-label="نتيجة البحث" hidden></div>
 
         <div class="page-info-grid" id="studentInfo">
           <div class="page-info-card">
@@ -194,33 +230,11 @@
   <script src="assets/js/ui/modal.js"></script>
   <script src="assets/js/ui/toast.js"></script>
   <script src="assets/js/ui/dropdown.js"></script>
-  <script src="assets/js/pages/student.js"></script>
 
-  <script>
-    (function(){
-      function f(){
-        try {
-          if (!window.AppSettings || typeof AppSettings.get !== 'function') return;
-          var c = document.getElementById('footerCopyright');
-          if (c && !c.textContent.trim()) {
-            var un = AppSettings.get('app_identity.union_name');
-            if (un) c.textContent = '© ' + new Date().getFullYear() + ' ' + un;
-          }
-          var l = document.getElementById('footerPresidentLabel');
-          if (l && !l.textContent.trim()) {
-            var pl = AppSettings.get('app_identity.president_label');
-            if (pl) l.textContent = pl + ':';
-          }
-          var n = document.getElementById('footerPresidentName');
-          if (n && !n.textContent.trim()) {
-            var pn = AppSettings.get('app_identity.president_name');
-            if (pn) n.textContent = pn;
-          }
-        } catch(e) {}
-      }
-      f(); setTimeout(f, 600); setTimeout(f, 1800); setTimeout(f, 3500);
-    })();
-  </script>
+  <!-- Global background -->
+  <script src="assets/js/background.js"></script>
+
+  <script src="assets/js/pages/student.js"></script>
 
 </body>
 </html>
