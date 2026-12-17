@@ -8,6 +8,8 @@
   <meta name="description" content="دليل الأكاديميات التدريبية المعتمدة من نقابة تكنولوجيا المعلومات والبرمجيات">
   <meta name="theme-color" content="#0A0E14">
   <meta name="color-scheme" content="dark light">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="robots" content="index, follow">
   
   <meta property="og:type" content="website">
   <meta property="og:image" content="assets/images/logo.svg">
@@ -33,27 +35,19 @@
   <link rel="stylesheet" href="assets/css/layout.css">
   <link rel="stylesheet" href="assets/css/pages.css">
   
-  <!-- ═══ Academies-Specific CSS ═══ -->
   <style>
-    /* ============================================================
-       ACADEMIES DIRECTORY PAGE
-       (Hero + Loading + Error + Empty + Pagination from pages.css)
-       ============================================================ */
+    [hidden] { display: none !important; }
     
     body {
       background: var(--bg);
       margin: 0;
     }
     
-    /* ═══ MAIN WRAPPER ═══ */
-    
     .academies-main {
       max-width: 1200px;
       margin-inline: auto;
       padding: clamp(24px, 4vw, 40px) clamp(16px, 3vw, 24px) clamp(48px, 7vw, 72px);
     }
-    
-    /* ═══ FILTERS BAR ═══ */
     
     .academies-filters {
       background: var(--surface);
@@ -78,9 +72,7 @@
     }
     
     @media (min-width: 768px) {
-      .academies-search-wrap {
-        grid-column: span 2;
-      }
+      .academies-search-wrap { grid-column: span 2; }
     }
     
     .academies-search-icon {
@@ -96,11 +88,7 @@
       width: 18px;
       height: 18px;
     }
-    
-    .academies-search-icon svg {
-      width: 18px;
-      height: 18px;
-    }
+    .academies-search-icon svg { width: 18px; height: 18px; }
     
     .academies-search-input {
       width: 100%;
@@ -118,21 +106,16 @@
       outline: none;
       min-height: 46px;
     }
-    
     .academies-search-input:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px var(--primary-soft);
     }
-    
     .academies-search-input::placeholder {
       color: var(--text-muted);
       font-weight: var(--fw-regular, 400);
     }
     
-    /* Select wrappers */
-    .academies-select-wrap {
-      position: relative;
-    }
+    .academies-select-wrap { position: relative; }
     
     .academies-select {
       width: 100%;
@@ -157,13 +140,11 @@
       -webkit-appearance: none;
       appearance: none;
     }
-    
     .academies-select:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px var(--primary-soft);
     }
     
-    /* Clear button row */
     .academies-filters-actions {
       display: flex;
       align-items: center;
@@ -179,7 +160,6 @@
       color: var(--text-muted);
       font-weight: var(--fw-medium, 500);
     }
-    
     .academies-filters-count strong {
       color: var(--primary);
       font-weight: var(--fw-bold, 700);
@@ -201,19 +181,12 @@
       transition: all 0.15s ease;
       min-height: 34px;
     }
-    
     .academies-clear-btn:hover {
       border-color: var(--error);
       color: var(--error);
       background: var(--error-soft);
     }
-    
-    .academies-clear-btn svg {
-      width: 14px;
-      height: 14px;
-    }
-    
-    /* ═══ ACTIVE FILTERS CHIPS ═══ */
+    .academies-clear-btn svg { width: 14px; height: 14px; }
     
     .academies-active-filters {
       display: flex;
@@ -221,15 +194,12 @@
       gap: 8px;
       margin-bottom: 20px;
     }
-    
-    .academies-active-filters[hidden] {
-      display: none;
-    }
+    .academies-active-filters[hidden] { display: none; }
     
     .academies-active-filters .chip {
       background: var(--primary-soft);
       color: var(--primary);
-      border-color: var(--primary);
+      border: 1px solid var(--primary);
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -239,7 +209,6 @@
       font-weight: var(--fw-semibold, 600);
       line-height: 1.4;
     }
-    
     .academies-active-filters .chip button {
       width: 18px;
       height: 18px;
@@ -254,17 +223,10 @@
       border-radius: 50%;
       transition: background 0.15s ease;
     }
-    
     .academies-active-filters .chip button:hover {
       background: rgba(0, 0, 0, 0.15);
     }
-    
-    .academies-active-filters .chip button svg {
-      width: 12px;
-      height: 12px;
-    }
-    
-    /* ═══ RESULTS GRID ═══ */
+    .academies-active-filters .chip button svg { width: 12px; height: 12px; }
     
     .academies-grid {
       display: grid;
@@ -272,8 +234,6 @@
       gap: clamp(14px, 2.5vw, 20px);
       margin-bottom: clamp(32px, 5vw, 48px);
     }
-    
-    /* ═══ ACADEMY CARD ═══ */
     
     .academy-dir-card {
       display: flex;
@@ -289,13 +249,11 @@
       position: relative;
       overflow: hidden;
     }
-    
     .academy-dir-card:hover {
       border-color: var(--primary);
       transform: translateY(-3px);
       box-shadow: var(--shadow-lg);
     }
-    
     .academy-dir-card:focus-visible {
       outline: 2px solid var(--primary);
       outline-offset: 2px;
@@ -321,7 +279,6 @@
       overflow: hidden;
       flex-shrink: 0;
     }
-    
     .academy-dir-card-logo img {
       width: 100%;
       height: 100%;
@@ -330,10 +287,7 @@
       background: var(--bg);
     }
     
-    .academy-dir-card-info {
-      flex: 1;
-      min-width: 0;
-    }
+    .academy-dir-card-info { flex: 1; min-width: 0; }
     
     .academy-dir-card-name {
       font-size: var(--fs-md, 16px);
@@ -356,11 +310,7 @@
       align-items: center;
       gap: 4px;
     }
-    
-    .academy-dir-card-category svg {
-      width: 12px;
-      height: 12px;
-    }
+    .academy-dir-card-category svg { width: 12px; height: 12px; }
     
     .academy-dir-card-desc {
       font-size: var(--fs-sm, 13px);
@@ -392,7 +342,6 @@
       color: var(--text-secondary);
       font-weight: var(--fw-medium, 500);
     }
-    
     .academy-dir-card-meta-item svg {
       width: 14px;
       height: 14px;
@@ -400,45 +349,36 @@
       flex-shrink: 0;
     }
     
-    /* ═══ RATING ═══ */
-    
     .academy-dir-card-rating {
       display: flex;
       align-items: center;
       gap: 6px;
     }
-    
     .academy-dir-card-stars {
       display: inline-flex;
       align-items: center;
       gap: 1px;
     }
-    
     .academy-dir-card-stars svg {
       width: 13px;
       height: 13px;
       color: var(--warning);
       fill: var(--warning);
     }
-    
     .academy-dir-card-stars .star-empty {
       color: var(--border-strong);
       fill: none;
       stroke: var(--border-strong);
     }
-    
     .academy-dir-card-rating-count {
       font-size: 11px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
-    
     .academy-dir-card-rating-count strong {
       color: var(--text);
       font-weight: var(--fw-bold, 700);
     }
-    
-    /* ═══ BADGE (verified) ═══ */
     
     .academy-dir-card-badge {
       position: absolute;
@@ -455,13 +395,7 @@
       gap: 4px;
       line-height: 1.4;
     }
-    
-    .academy-dir-card-badge svg {
-      width: 11px;
-      height: 11px;
-    }
-    
-    /* ═══ EMPTY STATE (extends page-empty) ═══ */
+    .academy-dir-card-badge svg { width: 11px; height: 11px; }
     
     .academies-empty-cta {
       display: inline-flex;
@@ -478,14 +412,11 @@
       transition: all 0.15s ease;
       min-height: 48px;
     }
-    
     .academies-empty-cta:hover {
       background: var(--primary-hover);
       transform: translateY(-1px);
       color: var(--primary-text);
     }
-    
-    /* ═══ PAGINATION ═══ */
     
     .academies-pagination {
       display: flex;
@@ -495,10 +426,7 @@
       flex-wrap: wrap;
       padding: 8px 0;
     }
-    
-    .academies-pagination:empty {
-      display: none;
-    }
+    .academies-pagination:empty { display: none; }
     
     .academies-page-btn {
       min-width: 40px;
@@ -518,28 +446,21 @@
       justify-content: center;
       font-variant-numeric: tabular-nums;
     }
-    
     .academies-page-btn:hover:not(:disabled):not(.is-active) {
       border-color: var(--primary);
       color: var(--primary);
       background: var(--primary-soft);
     }
-    
     .academies-page-btn.is-active {
       background: var(--primary);
       border-color: var(--primary);
       color: var(--primary-text);
     }
-    
     .academies-page-btn:disabled {
       opacity: 0.4;
       cursor: not-allowed;
     }
-    
-    .academies-page-btn svg {
-      width: 16px;
-      height: 16px;
-    }
+    .academies-page-btn svg { width: 16px; height: 16px; }
     
     .academies-page-ellipsis {
       padding: 0 6px;
@@ -547,7 +468,6 @@
       font-size: var(--fs-sm, 12px);
     }
     
-    /* ═══ NOSCRIPT ═══ */
     .noscript-banner {
       padding: 16px 20px;
       background: var(--error-soft, #fef2f2);
@@ -559,32 +479,16 @@
       font-weight: 600;
     }
     
-    /* ═══ RESPONSIVE ═══ */
     @media (max-width: 480px) {
-      .academies-filters-row {
-        grid-template-columns: 1fr;
-      }
-      
-      .academies-grid {
-        grid-template-columns: 1fr;
-      }
-      
-      .academy-dir-card {
-        padding: 16px;
-      }
-      
-      .academy-dir-card-logo {
-        width: 48px;
-        height: 48px;
-        font-size: 18px;
-      }
+      .academies-filters-row { grid-template-columns: 1fr; }
+      .academies-grid { grid-template-columns: 1fr; }
+      .academy-dir-card { padding: 16px; }
+      .academy-dir-card-logo { width: 48px; height: 48px; font-size: 18px; }
     }
     
     @media (prefers-reduced-motion: reduce) {
       .academy-dir-card:hover,
-      .academies-empty-cta:hover {
-        transform: none !important;
-      }
+      .academies-empty-cta:hover { transform: none !important; }
     }
     
     @media print {
@@ -593,9 +497,7 @@
       .academies-active-filters,
       .academies-pagination,
       #headerContainer,
-      .theme-fab-wrap {
-        display: none !important;
-      }
+      .theme-fab-wrap { display: none !important; }
       
       .academies-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -638,10 +540,8 @@
     <!-- ═══ MAIN ═══ -->
     <main class="academies-main">
 
-      <!-- FILTERS -->
       <div class="academies-filters" id="academiesFilters">
         
-        <!-- Search + Category + Governorate + Sort -->
         <div class="academies-filters-row">
           
           <div class="academies-search-wrap">
@@ -664,49 +564,45 @@
           <div class="academies-select-wrap">
             <select class="academies-select" id="filterCategory"
                     data-filter="category" aria-label="التصنيف">
-              <option value="" data-label="academies.filter.all_categories">كل التصنيفات</option>
+              <option value="">كل التصنيفات</option>
             </select>
           </div>
 
           <div class="academies-select-wrap">
             <select class="academies-select" id="filterGovernorate"
                     data-filter="governorate" aria-label="المحافظة">
-              <option value="" data-label="academies.filter.all_governorates">كل المحافظات</option>
+              <option value="">كل المحافظات</option>
             </select>
           </div>
 
           <div class="academies-select-wrap">
             <select class="academies-select" id="filterSort"
                     data-filter="sort" aria-label="الترتيب">
-              <option value="latest" data-label="academies.sort.latest">الأحدث</option>
-              <option value="rating" data-label="academies.sort.rating">الأعلى تقييماً</option>
-              <option value="name" data-label="academies.sort.name">الأبجدي</option>
+              <option value="latest">الأحدث</option>
+              <option value="rating">الأعلى تقييماً</option>
+              <option value="name">الأبجدي</option>
             </select>
           </div>
           
         </div>
 
-        <!-- Actions row -->
         <div class="academies-filters-actions">
           <span class="academies-filters-count" id="academiesFiltersCount"></span>
           <button type="button" class="academies-clear-btn" id="clearFiltersBtn" hidden>
             <span data-icon="x"></span>
-            <span data-label="academies.filter.clear">مسح الفلاتر</span>
+            <span>مسح الفلاتر</span>
           </button>
         </div>
       </div>
 
-      <!-- ACTIVE FILTERS CHIPS -->
       <div class="academies-active-filters" id="academiesActiveFilters" hidden></div>
 
-      <!-- LOADING -->
       <div class="page-loading" id="academiesLoader" role="status" aria-live="polite" aria-busy="true">
         <div class="page-loading-spinner" aria-hidden="true"></div>
-        <div class="page-loading-text" data-label="academies.loading">جاري تحميل الأكاديميات...</div>
+        <div class="page-loading-text">جاري تحميل الأكاديميات...</div>
       </div>
 
-      <!-- ERROR -->
-      <div class="page-error" id="academiesError" role="alert" aria-live="assertive">
+      <div class="page-error" id="academiesError" role="alert" aria-live="assertive" hidden>
         <div class="page-error-icon" aria-hidden="true">
           <span data-icon="x-circle"></span>
         </div>
@@ -717,12 +613,11 @@
         <button type="button" class="btn btn-primary" id="retryBtn"
                 style="margin-top: 16px; min-height: 44px;">
           <span data-icon="refresh"></span>
-          <span data-label="common.retry">إعادة المحاولة</span>
+          <span>إعادة المحاولة</span>
         </button>
       </div>
 
-      <!-- EMPTY -->
-      <div class="page-empty" id="academiesEmpty">
+      <div class="page-empty" id="academiesEmpty" hidden>
         <div class="page-empty-icon" aria-hidden="true">
           <span data-icon="briefcase"></span>
         </div>
@@ -732,19 +627,16 @@
         </p>
         <a href="academy-apply.html" class="academies-empty-cta">
           <span data-icon="plus"></span>
-          <span data-label="academies.empty.cta">قدم أكاديميتك للاعتماد</span>
+          <span>قدم أكاديميتك للاعتماد</span>
         </a>
       </div>
 
-      <!-- RESULTS GRID -->
-      <div class="academies-grid" id="academiesGrid" role="list"></div>
+      <div class="academies-grid" id="academiesGrid" role="list" hidden></div>
 
-      <!-- PAGINATION -->
       <div class="academies-pagination" id="academiesPagination" role="navigation" aria-label="تصفح الصفحات"></div>
 
     </main>
 
-    <!-- ═══ FOOTER ═══ -->
     <footer class="home-footer">
       <div class="home-footer-inner">
         <div class="home-footer-bottom" style="padding-top: 24px; border-top: none;">
@@ -759,8 +651,7 @@
 
   </div>
 
-  <!-- ═══ SCRIPTS (Body end) ═══ -->
-
+  <!-- ═══ SCRIPTS ═══ -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/utils.js"></script>
@@ -774,6 +665,9 @@
   <script src="assets/js/ui/modal.js"></script>
   <script src="assets/js/ui/toast.js"></script>
   <script src="assets/js/ui/dropdown.js"></script>
+
+  <!-- Global background -->
+  <script src="assets/js/background.js"></script>
 
   <script src="assets/js/pages/academies.js"></script>
 
