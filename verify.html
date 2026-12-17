@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <title>التحقق من شهادة | نقابة تكنولوجيا المعلومات والبرمجيات</title>
   <meta name="description" content="التحقق الرسمي من صحة الشهادات المسجلة لدى نقابة تكنولوجيا المعلومات والبرمجيات">
   <meta name="theme-color" content="#0A0E14">
@@ -21,119 +20,560 @@
   <script src="assets/js/theme.js"></script>
   <script src="assets/js/app-settings.js"></script>
 
+  <!-- Core CSS (اختياري — كل حاجة موجودة inline تحت) -->
   <link rel="stylesheet" href="assets/css/theme.css">
-  <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/components.css">
-  <link rel="stylesheet" href="assets/css/loader.css">
-  <link rel="stylesheet" href="assets/css/layout.css">
-  <link rel="stylesheet" href="assets/css/verify.css">
 
   <style>
+    /* ============================================================
+       GLOBAL RESET
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      direction: rtl;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    body.verify-page {
+      direction: rtl;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      max-width: 100%;
+      min-height: 100vh;
+      font-family: 'Cairo', 'Tahoma', 'Arial', sans-serif;
+      background: var(--bg, #0A0E14);
+      color: var(--text, #FFFFFF);
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
     [hidden] { display: none !important; }
+    img { max-width: 100%; height: auto; display: block; }
+    svg { max-width: 100%; }
+
+    code {
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      font-size: 0.9em;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    /* ============================================================
+       BOOT LOADER
+       ============================================================ */
+    .theme-boot-loader {
+      position: fixed;
+      inset: 0;
+      background: var(--bg, #0A0E14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      z-index: 9999;
+      transition: opacity 0.3s ease;
+    }
+
+    .theme-boot-loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      background: linear-gradient(135deg,
+        var(--primary, #CE1126),
+        var(--primary-hover, #E63946));
+      color: var(--primary-text, #FFFFFF);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 900;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    .loader-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border, rgba(255,255,255,0.1));
+      border-top-color: var(--primary, #CE1126);
+      border-radius: 50%;
+      animation: verify-spin 0.8s linear infinite;
+    }
+
+    @keyframes verify-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ============================================================
+       HEADER
+       ============================================================ */
+    .verify-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px clamp(16px, 3vw, 24px);
+      background: var(--surface, #111827);
+      border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    .verify-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .verify-brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(135deg,
+        var(--primary, #CE1126),
+        var(--primary-hover, #E63946));
+      color: var(--primary-text, #FFFFFF);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .verify-brand-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 4px;
+    }
+
+    .verify-brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .verify-brand-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text, #FFFFFF);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .verify-brand-sub {
+      font-size: 11px;
+      color: var(--text-muted, #94A3B8);
+      line-height: 1.3;
+    }
+
+    .verify-header-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .verify-header-nav a {
+      padding: 8px 14px;
+      border-radius: 8px;
+      color: var(--text-secondary, #CBD5E1);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .verify-header-nav a:hover {
+      background: var(--primary-soft, rgba(206,17,38,0.1));
+      color: var(--primary, #CE1126);
+    }
+
+    /* ============================================================
+       MAIN
+       ============================================================ */
+    .verify-main {
+      flex: 1;
+      width: 100%;
+      max-width: 820px;
+      margin-inline: auto;
+      padding: clamp(24px, 4vw, 40px) clamp(16px, 3vw, 24px) clamp(40px, 6vw, 64px);
+    }
+
+    /* ============================================================
+       HERO
+       ============================================================ */
+    .verify-hero {
+      text-align: center;
+      margin-bottom: clamp(24px, 4vw, 36px);
+    }
+
+    .verify-hero-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      margin-bottom: 14px;
+      background: var(--primary-soft, rgba(206,17,38,0.12));
+      color: var(--primary, #CE1126);
+      border: 1px solid var(--primary, #CE1126);
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .verify-hero-title {
+      margin: 0 0 12px;
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 900;
+      line-height: 1.3;
+      color: var(--text, #FFFFFF);
+    }
+
+    .verify-hero-sub {
+      margin: 0 auto;
+      max-width: 560px;
+      font-size: clamp(13px, 2vw, 15px);
+      color: var(--text-secondary, #CBD5E1);
+      line-height: 1.7;
+    }
+
+    /* ============================================================
+       FORM CARD (THE FIX)
+       ============================================================ */
+    .verify-form-card {
+      background: var(--surface, #111827);
+      border: 1px solid var(--border, rgba(255,255,255,0.1));
+      border-radius: 16px;
+      padding: clamp(20px, 3vw, 28px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      margin-bottom: 24px;
+    }
+
+    .verify-label {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text, #FFFFFF);
+    }
+
+    .verify-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .verify-input {
+      flex: 1 1 200px;
+      min-width: 0;
+      min-height: 48px;
+      padding: 12px 16px;
+      background: var(--bg, #0A0E14);
+      border: 1.5px solid var(--border, rgba(255,255,255,0.15));
+      border-radius: 10px;
+      color: var(--text, #FFFFFF);
+      font-family: 'JetBrains Mono', 'Cairo', monospace;
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      letter-spacing: 1px;
+      text-align: center;
+      direction: ltr;
+      width: 100%;
+    }
+
+    .verify-input::placeholder {
+      color: var(--text-muted, #94A3B8);
+      letter-spacing: 0.5px;
+      font-weight: 500;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .verify-input:focus {
+      border-color: var(--primary, #CE1126);
+      box-shadow: 0 0 0 3px var(--primary-soft, rgba(206,17,38,0.2));
+    }
+
+    .verify-input:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .verify-btn {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 12px 32px;
+      background: linear-gradient(135deg,
+        var(--primary, #CE1126),
+        var(--primary-hover, #E63946));
+      color: var(--primary-text, #FFFFFF);
+      border: none;
+      border-radius: 10px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(206,17,38,0.25);
+      min-width: 120px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .verify-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(206,17,38,0.35);
+    }
+
+    .verify-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .verify-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .verify-btn-label {
+      display: inline-block;
+    }
+
+    .verify-btn-spinner {
+      display: none;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: verify-spin 0.8s linear infinite;
+    }
+
+    .verify-input-hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-muted, #94A3B8);
+      line-height: 1.6;
+    }
+
+    .verify-input-hint code {
+      background: var(--bg, #0A0E14);
+      color: var(--primary, #CE1126);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin: 0 2px;
+    }
+
+    .verify-form-error {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: var(--error-soft, rgba(239,68,68,0.1));
+      border: 1px solid var(--error, #EF4444);
+      border-radius: 8px;
+      color: var(--error, #EF4444);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .verify-form-error:not(:empty) {
+      display: block;
+    }
+
+    /* ============================================================
+       RESULT CARD
+       ============================================================ */
+    .verify-result {
+      margin-bottom: 24px;
+    }
 
     .verify-result-card {
       background: var(--surface, #111827);
       border: 1px solid var(--border, rgba(255,255,255,0.1));
       border-radius: 14px;
-      padding: 24px;
-      margin: 24px 0;
-      color: var(--text, #e5e7eb);
+      padding: clamp(18px, 3vw, 24px);
+      color: var(--text, #E5E7EB);
+      animation: verify-fadein 0.4s ease;
     }
+
+    @keyframes verify-fadein {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
     .verify-result-not-found {
-      border-color: var(--error, #ef4444);
+      border-color: var(--error, #EF4444);
       background: var(--error-soft, rgba(239,68,68,0.08));
     }
+
     .verify-result-header {
       display: flex;
       align-items: center;
-      gap: 16px;
-      margin-bottom: 20px;
+      gap: 14px;
+      margin-bottom: 18px;
       flex-wrap: wrap;
     }
+
     .verify-result-icon {
       width: 56px;
       height: 56px;
       border-radius: 50%;
-      background: var(--success, #10b981);
-      color: #fff;
+      background: var(--success, #10B981);
+      color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 800;
       flex-shrink: 0;
       line-height: 1;
     }
+
     .verify-result-not-found .verify-result-icon,
     .verify-result-revoked .verify-result-icon {
-      background: var(--error, #ef4444);
+      background: var(--error, #EF4444);
     }
+
     .verify-result-pending .verify-result-icon {
-      background: var(--warning, #d97706);
+      background: var(--warning, #D97706);
     }
-    .verify-result-header-text { flex: 1; min-width: 200px; }
+
+    .verify-result-header-text {
+      flex: 1 1 200px;
+      min-width: 0;
+    }
+
     .verify-result-title {
       margin: 0 0 4px;
-      font-size: 20px;
+      font-size: clamp(16px, 2.5vw, 20px);
       font-weight: 800;
+      line-height: 1.3;
     }
-    .verify-result-subtitle { font-size: 13px; opacity: 0.7; }
-    .verify-result-message { margin: 12px 0 0; opacity: 0.85; line-height: 1.7; }
+
+    .verify-result-subtitle {
+      font-size: 12px;
+      opacity: 0.7;
+      line-height: 1.4;
+    }
+
+    .verify-status-badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .verify-status-badge.verified {
+      background: var(--success-soft, rgba(16,185,129,0.15));
+      color: var(--success, #10B981);
+    }
+    .verify-status-badge.pending {
+      background: var(--warning-soft, rgba(217,119,6,0.15));
+      color: var(--warning, #D97706);
+    }
+    .verify-status-badge.revoked {
+      background: var(--error-soft, rgba(239,68,68,0.15));
+      color: var(--error, #EF4444);
+    }
+
+    .verify-result-message {
+      margin: 12px 0 0;
+      opacity: 0.85;
+      line-height: 1.7;
+      font-size: 13px;
+    }
+
     .verify-result-message code {
-      font-family: 'JetBrains Mono', monospace;
-      background: rgba(0,0,0,0.2);
+      background: rgba(0,0,0,0.3);
       padding: 2px 8px;
       border-radius: 4px;
       display: inline-block;
     }
-    .verify-status-badge {
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-    .verify-status-badge.verified {
-      background: var(--success-soft, rgba(16,185,129,0.15));
-      color: var(--success, #10b981);
-    }
-    .verify-status-badge.pending {
-      background: var(--warning-soft, rgba(217,119,6,0.15));
-      color: var(--warning, #d97706);
-    }
-    .verify-status-badge.revoked {
-      background: var(--error-soft, rgba(239,68,68,0.15));
-      color: var(--error, #ef4444);
-    }
+
     .verify-revoke-banner {
       background: var(--error-soft, rgba(239,68,68,0.1));
-      border-inline-start: 4px solid var(--error, #ef4444);
-      color: var(--error, #ef4444);
-      padding: 16px;
+      border-inline-start: 4px solid var(--error, #EF4444);
+      color: var(--error, #EF4444);
+      padding: 14px 16px;
       border-radius: 8px;
       margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.6;
     }
-    .verify-revoke-banner strong { display: block; margin-bottom: 6px; }
-    .verify-revoke-banner p { margin: 4px 0 0; font-size: 13px; }
+
+    .verify-revoke-banner strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .verify-revoke-banner p {
+      margin: 4px 0 0;
+    }
+
     .verify-meta-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
     }
+
     .verify-meta-row {
-      padding: 12px 16px;
-      background: var(--bg, #0f172a);
+      padding: 12px 14px;
+      background: var(--bg, #0A0E14);
       border-radius: 8px;
       border: 1px solid var(--border, rgba(255,255,255,0.05));
+      min-width: 0;
     }
+
     .verify-meta-label {
-      font-size: 11px;
+      font-size: 10px;
       opacity: 0.65;
       margin-bottom: 4px;
       letter-spacing: 0.3px;
+      font-weight: 600;
     }
-    .verify-meta-value { font-size: 14px; font-weight: 700; word-break: break-word; }
+
+    .verify-meta-value {
+      font-size: 14px;
+      font-weight: 700;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
     .verify-meta-value.mono {
       font-family: 'JetBrains Mono', monospace;
       letter-spacing: 0.5px;
@@ -141,49 +581,253 @@
       direction: ltr;
       display: inline-block;
     }
+
     .verify-qr {
       display: flex;
       justify-content: center;
-      padding: 16px;
-      background: #fff;
+      padding: 14px;
+      background: #FFFFFF;
       border-radius: 10px;
       margin: 16px auto;
-      max-width: 220px;
+      max-width: 200px;
     }
-    .verify-qr img { max-width: 100%; height: auto; display: block; }
+
+    .verify-qr img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
     .verify-result-actions {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       margin-top: 16px;
       flex-wrap: wrap;
     }
+
     .verify-action-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      padding: 10px 20px;
-      background: var(--primary, #0A0E14);
-      color: #fff;
+      padding: 10px 18px;
+      background: var(--primary, #CE1126);
+      color: #FFFFFF;
       border: none;
       border-radius: 8px;
       text-decoration: none;
       font-family: inherit;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
       transition: all 0.15s;
+      min-height: 42px;
+      flex: 1 1 auto;
     }
-    .verify-action-btn:hover { background: var(--primary-hover, #1e293b); }
+
+    .verify-action-btn:hover {
+      background: var(--primary-hover, #E63946);
+      transform: translateY(-1px);
+    }
+
     .verify-result-footer {
-      margin-top: 20px;
-      padding-top: 16px;
+      margin-top: 18px;
+      padding-top: 14px;
       border-top: 1px solid var(--border, rgba(255,255,255,0.1));
-      font-size: 13px;
+      font-size: 12px;
       text-align: center;
       opacity: 0.85;
     }
+
+    /* ============================================================
+       NOTE / HELP
+       ============================================================ */
+    .verify-note {
+      padding: 14px 18px;
+      background: var(--info-soft, rgba(59,130,246,0.08));
+      border-inline-start: 3px solid var(--info, #3B82F6);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text-secondary, #CBD5E1);
+      line-height: 1.7;
+      margin-bottom: 24px;
+    }
+
+    .verify-note strong {
+      color: var(--info, #3B82F6);
+    }
+
+    .verify-help {
+      background: var(--surface, #111827);
+      border: 1px solid var(--border, rgba(255,255,255,0.1));
+      border-radius: 14px;
+      padding: clamp(18px, 3vw, 24px);
+      margin-bottom: 24px;
+    }
+
+    .verify-help h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text, #FFFFFF);
+    }
+
+    .verify-help ul {
+      margin: 0;
+      padding-inline-start: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .verify-help li {
+      font-size: 13px;
+      color: var(--text-secondary, #CBD5E1);
+      line-height: 1.7;
+    }
+
+    .verify-help code {
+      background: var(--bg, #0A0E14);
+      color: var(--primary, #CE1126);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    /* ============================================================
+       FOOTER
+       ============================================================ */
+    .verify-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 16px clamp(16px, 3vw, 24px);
+      background: var(--surface, #111827);
+      border-top: 1px solid var(--border, rgba(255,255,255,0.08));
+      font-size: 12px;
+      color: var(--text-muted, #94A3B8);
+      text-align: center;
+    }
+
+    .verify-footer-links {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .verify-footer-links a {
+      color: var(--text-secondary, #CBD5E1);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.15s;
+    }
+
+    .verify-footer-links a:hover {
+      color: var(--primary, #CE1126);
+    }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 640px) {
+      .verify-header {
+        padding: 12px 16px;
+        gap: 10px;
+      }
+
+      .verify-brand-logo {
+        width: 36px;
+        height: 36px;
+        font-size: 15px;
+      }
+
+      .verify-brand-name {
+        font-size: 12px;
+      }
+
+      .verify-brand-sub {
+        display: none;
+      }
+
+      .verify-header-nav {
+        gap: 2px;
+      }
+
+      .verify-header-nav a {
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+
+      .verify-input-row {
+        flex-direction: column;
+      }
+
+      .verify-btn {
+        width: 100%;
+      }
+
+      .verify-footer {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .verify-result-header {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .verify-result-icon {
+        align-self: center;
+      }
+
+      .verify-result-header-text {
+        text-align: center;
+      }
+
+      .verify-status-badge {
+        align-self: center;
+      }
+    }
+
+    /* ============================================================
+       REDUCED MOTION
+       ============================================================ */
     @media (prefers-reduced-motion: reduce) {
-      .verify-action-btn { transition: none; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+      .verify-result-card { animation: none; }
+      .theme-boot-loader { transition: none; }
+    }
+
+    /* ============================================================
+       PRINT
+       ============================================================ */
+    @media print {
+      .verify-header,
+      .verify-hero,
+      .verify-form-card,
+      .verify-note,
+      .verify-help,
+      .verify-footer,
+      .verify-result-actions {
+        display: none !important;
+      }
+
+      body.verify-page {
+        background: #FFFFFF;
+        color: #000000;
+      }
+
+      .verify-result-card {
+        box-shadow: none !important;
+        border: 1px solid #999 !important;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
@@ -205,7 +849,7 @@
     <nav class="verify-header-nav" aria-label="روابط سريعة">
       <a href="home.html">الرئيسية</a>
       <a href="academies.html">الأكاديميات</a>
-      <a href="login.html">تسجيل الدخول</a>
+      <a href="login.html">دخول</a>
     </nav>
   </header>
 
@@ -250,7 +894,7 @@
         </div>
 
         <div class="verify-input-hint" id="verifyInputHint">
-          رمز التحقق موجود على الشهادة بصيغة <code dir="ltr">ITWS-YY-XXXX-XXXX</code>
+          رمز التحقق موجود على الشهادة بصيغة <code>ITWS-YY-XXXX-XXXX</code>
           أو امسح رمز QR لفتح الرابط مباشرة.
         </div>
 
@@ -271,7 +915,7 @@
       <h2>مش لاقي رمز التحقق؟</h2>
       <ul>
         <li>ابحث عن رمز QR على الشهادة الأصلية — امسحه بكاميرا الهاتف.</li>
-        <li>أو ابحث عن رمز بصيغة <code dir="ltr">ITWS-YY-XXXX-XXXX</code> في نسخة الشهادة الصادرة عن النقابة.</li>
+        <li>أو ابحث عن رمز بصيغة <code>ITWS-YY-XXXX-XXXX</code> في نسخة الشهادة الصادرة عن النقابة.</li>
         <li>لو الشهادة صادرة من أكاديمية معتمدة — تواصل مع الأكاديمية مباشرة.</li>
         <li>لو الشهادة صادرة من النقابة مباشرة — تواصل مع الدعم الفني.</li>
       </ul>
