@@ -8,6 +8,7 @@
   <meta name="description" content="تسجيل الدخول إلى النظام الرسمي لنقابة تكنولوجيا المعلومات والبرمجيات">
   <meta name="theme-color" content="#0A0E14">
   <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
   
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
   
@@ -76,6 +77,8 @@
       grid-template-columns: 1fr 1fr;
       position: relative;
       overflow: hidden;
+      /* ⬇️ زيدنا isolation عشان الـ canvas يبان ورا */
+      isolation: isolate;
     }
     
     .auth-form-side {
@@ -86,7 +89,9 @@
       padding: 40px 24px;
       position: relative;
       z-index: 2;
+      /* ⬇️ شبه شفافة عشان الإلكترونات تبان ورا */
       background: var(--bg, #0A0E14);
+      background: color-mix(in srgb, var(--bg, #0A0E14) 85%, transparent);
     }
     
     .auth-form-wrapper { width: 100%; max-width: 420px; }
@@ -732,9 +737,6 @@
         return dest;
       }
       
-      /* ============================================
-         Session banner (instead of auto-redirect)
-         ============================================ */
       function showSessionBanner(user, profile) {
         state.existingUser = user;
         state.existingProfile = profile;
@@ -846,7 +848,6 @@
       
       function handleSessionContinue() {
         if (!state.existingProfile) {
-          // No profile — reload
           window.location.reload();
           return;
         }
@@ -855,9 +856,6 @@
         setTimeout(function () { window.location.href = dest; }, 400);
       }
       
-      /* ============================================
-         Login
-         ============================================ */
       function handleLogin(e) {
         if (e) e.preventDefault();
         if (state.submitting) return;
@@ -1006,9 +1004,6 @@
           });
       }
       
-      /* ============================================
-         UI helpers
-         ============================================ */
       function initPasswordToggle() {
         var toggle = $('passwordToggle');
         var input = $('passwordInput');
@@ -1068,9 +1063,6 @@
         if (unionName) document.title = 'تسجيل الدخول | ' + unionName;
       }
       
-      /* ============================================
-         Init
-         ============================================ */
       function init() {
         if (state.initialized) return;
         state.initialized = true;
@@ -1130,6 +1122,9 @@
       
     })();
   </script>
+
+  <!-- Global background (electrons + cursor) -->
+  <script src="assets/js/background.js"></script>
 
 </body>
 </html>
