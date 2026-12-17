@@ -1,103 +1,74 @@
 
 /* ============================================================
-   SUPABASE-CLIENT.JS — Single shared Supabase instance
-   ------------------------------------------------------------
-   ITWS Platform
-   الإصدار المحسن:
-   - توحيد أسماء الاتصال القديمة والجديدة.
-   - منع إنشاء أكثر من Supabase Client.
-   - التحقق من تحميل المكتبة والإعدادات.
-   - معالجة أخطاء التهيئة.
-   - دعم الملفات القديمة التي تستخدم window.sb.
-   - إطلاق حدث عند نجاح الاتصال.
+   ITWS PLATFORM — SHARED SUPABASE CLIENT
+   Single instance / SDK validation / Ready event
    ============================================================ */
 
-(function () {
+(function (window) {
   'use strict';
 
-  /* ============================================================
-     1. Prevent duplicate initialization
-     ============================================================ */
-
-  if (window.SupabaseClient) {
-    window.supabaseClient = window.SupabaseClient;
+  if (window.SupabaseClient &&
+      typeof window.SupabaseClient.from === 'function') {
     window.sb = window.SupabaseClient;
+    window.supabaseClient = window.SupabaseClient;
+    window.supabaseAuth = window.SupabaseClient.auth;
     window.SUPABASE_READY = true;
+
+    window.dispatchEvent(new CustomEvent('supabase:ready', {
+      detail: { client: window.SupabaseClient }
+    }));
+
     return;
   }
 
-  /* ============================================================
-     2. Check Supabase SDK
-     ============================================================ */
+  window.SUPABASE_READY = false;
+  window.SUPABASE_INIT_ERROR = null;
 
-  var sdk = window.supabase;
-
-  if (!sdk || typeof sdk.createClient !== 'function') {
-    console.error(
-      '[ITWS] Supabase SDK not loaded. Check CDN script order.'
-    );
-
+  function fail(code, message) {
     window.SUPABASE_READY = false;
-    window.SUPABASE_INIT_ERROR = 'SDK_NOT_LOADED';
+    window.SUPABASE_INIT_ERROR = code;
 
-    return;
+    console.error('[ITWS] ' + message);
+
+    window.dispatchEvent(new CustomEvent('supabase:error', {
+      detail: { code: code, message: message }
+    }));
   }
 
-  /* ============================================================
-     3. Read configuration
-     ============================================================ */
+  function initialize() {
+    var sdk = window.supabase;
+    var config = window.ITWS_CONFIG || {};
 
-  var cfg = window.ITWS_CONFIG || {};
-
-  if (
-    !cfg.SUPABASE_URL ||
-    !cfg.SUPABASE_ANON_KEY ||
-    cfg.SUPABASE_URL.indexOf('YOUR_PROJECT_REF') !== -1 ||
-    cfg.SUPABASE_ANON_KEY.indexOf('YOUR_ANON_KEY') !== -1
-  ) {
-    console.error(
-      '[ITWS] Supabase configuration is missing or incomplete.'
-    );
-
-    window.SUPABASE_READY = false;
-    window.SUPABASE_INIT_ERROR = 'CONFIG_MISSING';
-
-    return;
-  }
-
-  /* ============================================================
-     4. Validate URL
-     ============================================================ */
-
-  try {
-    var parsedUrl = new URL(cfg.SUPABASE_URL);
-
-    if (
-      parsedUrl.protocol !== 'https:' ||
-      !parsedUrl.hostname.endsWith('.supabase.co')
-    ) {
-      throw new Error('Invalid Supabase project URL.');
+    if (!sdk || typeof sdk.createClient !== 'function') {
+      fail(
+        'SDK_NOT_LOADED',
+        'Supabase SDK not loaded. Check CDN script order.'
+      );
+      return false;
     }
 
-  } catch (error) {
-    console.error('[ITWS] Invalid Supabase URL:', error);
+    var url = config.SUPABASE_URL;
+    var key = config.SUPABASE_ANON_KEY;
 
-    window.SUPABASE_READY = false;
-    window.SUPABASE_INIT_ERROR = 'INVALID_URL';
+    if (!url || !key) {
+      fail(
+        'CONFIG_MISSING',
+        'Supabase URL or Publishable Key is missing.'
+      );
+      return false;
+    }
 
-    return;
-  }
+    try {
+      var parsed = new URL(url);
 
-  /* ============================================================
-     5. Initialize Supabase
-     ============================================================ */
+      if (
+        parsed.protocol !== 'https:' ||
+        !parsed.hostname.endsWith('.supabase.co')
+      ) {
+        throw new Error('Invalid Supabase project URL.');
+      }
 
-  try {
-
-    var client = sdk.createClient(
-      cfg.SUPABASE_URL,
-      cfg.SUPABASE_ANON_KEY,
-      {
+      var client = sdk.createClient(url, key, {
         auth: {
           persistSession: true,
           autoRefreshToken: true,
@@ -105,77 +76,51 @@
           storageKey: 'itws_auth',
           flowType: 'pkce'
         },
-
         realtime: {
           params: {
             eventsPerSecond: 5
           }
         },
-
         global: {
           headers: {
             'X-Client-Info': 'itws-platform'
           }
         }
-      }
-    );
+      });
 
-    /* ==========================================================
-       6. Global aliases
-       ========================================================== */
+      window.SupabaseClient = client;
+      window.supabaseClient = client;
+      window.sb = client;
+      window.supabaseAuth = client.auth;
 
-    window.SupabaseClient = client;
-    window.supabaseClient = client;
-    window.sb = client;
+      window.SUPABASE_READY = true;
+      window.SUPABASE_INIT_ERROR = null;
 
-    window.supabaseAuth = client.auth;
+      console.info('[ITWS] Supabase initialized successfully.');
+      console.info('[ITWS] Shared client available:', {
+        SupabaseClient: true,
+        supabaseClient: true,
+        sb: true
+      });
 
-    window.SUPABASE_READY = true;
-    window.SUPABASE_INIT_ERROR = null;
+      window.dispatchEvent(new CustomEvent('supabase:ready', {
+        detail: { client: client }
+      }));
 
-    /* ==========================================================
-       7. Initialization success
-       ========================================================== */
+      return true;
 
-    console.info(
-      '[ITWS] Supabase initialized successfully.'
-    );
+    } catch (error) {
+      fail(
+        'INITIALIZATION_FAILED',
+        error && error.message
+          ? error.message
+          : 'Supabase initialization failed.'
+      );
 
-    console.info(
-      '[ITWS] Shared client available:',
-      {
-        SupabaseClient: !!window.SupabaseClient,
-        supabaseClient: !!window.supabaseClient,
-        sb: !!window.sb
-      }
-    );
-
-    /* ==========================================================
-       8. Dispatch ready event
-       ========================================================== */
-
-    window.dispatchEvent(
-      new CustomEvent('supabase:ready', {
-        detail: {
-          client: client
-        }
-      })
-    );
-
-  } catch (error) {
-
-    console.error(
-      '[ITWS] Failed to initialize Supabase:',
-      error
-    );
-
-    window.SUPABASE_READY = false;
-
-    window.SUPABASE_INIT_ERROR =
-      error && error.message
-        ? error.message
-        : 'INITIALIZATION_FAILED';
-
+      return false;
+    }
   }
 
-})();
+  initialize();
+
+})(window);
