@@ -1,716 +1,1284 @@
 /* ============================================================
-   ACADEMIES.JS — Directory page logic
-   ------------------------------------------------------------
-   - Loads academies from Supabase (defensive against schema)
-   - Client-side filtering: search / category / governorate / sort
-   - Client-side pagination (12 per page)
-   - URL sync: ?q=&category=&gov=&sort=&page=
-   - Fallbacks for [data-icon] [data-dynamic] [data-home]
-   - Reacts to AppSettings changes
+   ITWS PLATFORM — ADMIN ACADEMIES
+   Based on user's working academies.js + app_settings branding,
+   header/slider toggle, logo & safe boot loader dismissal
    ============================================================ */
-(function () {
+
+(function (window, document) {
   'use strict';
 
-  const supabase =
-    window.SupabaseClient ||
-    window.supabaseClient ||
-    window.supabase ||
-    window.sb;
-
-  const $ = (id) => document.getElementById(id);
-  const PAGE_SIZE = 12;
-
-  /* ============================================================
-     STATE
-     ============================================================ */
-  const state = {
-    search: '',
-    category: '',
-    governorate: '',
-    sort: 'latest',
-    page: 1,
-    loading: true,
-    all: [],
-    filtered: [],
-  };
-
-  /* ============================================================
-     ELEMENTS
-     ============================================================ */
-  const els = {
-    grid: $('academiesGrid'),
-    loader: $('academiesLoader'),
-    error: $('academiesError'),
-    empty: $('academiesEmpty'),
-    pagination: $('academiesPagination'),
-    searchInput: $('academiesSearchInput'),
-    filterCategory: $('filterCategory'),
-    filterGovernorate: $('filterGovernorate'),
-    filterSort: $('filterSort'),
-    clearBtn: $('clearFiltersBtn'),
-    activeFilters: $('academiesActiveFilters'),
-    filtersCount: $('academiesFiltersCount'),
-    retryBtn: $('retryBtn'),
-    errorText: $('errorText'),
-  };
-
-  /* ============================================================
-     HELPERS
-     ============================================================ */
-  function escapeHtml(s) {
-    if (s == null) return '';
-    return String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  if (window.AdminAcademies &&
+      window.AdminAcademies.__initialized) {
+    return;
   }
 
-  function safeUrl(url) {
-    if (!url || typeof url !== 'string') return '';
-    const v = url.trim();
-    if (/^(https?:\/\/|\/|\.{0,2}\/)/i.test(v)) return v;
-    if (/^data:image\/(png|jpe?g|webp|svg\+xml|gif);base64,/i.test(v)) return v;
+  const TABLES = {
+    academies: 'academies',
+    branches: 'academy_branches',
+    certificates: 'certificates',
+    settings: 'app_settings'
+  };
+
+  const SELECT = {
+    academies: [
+      'id',
+      'name',
+      'name_en',
+      'category',
+      'governorate',
+      'city',
+      'address',
+      'phone',
+      'email',
+      'website',
+      'logo_url',
+      'description',
+      'owner_id',
+      'status',
+      'accreditation_status',
+      'accreditation_issued_at',
+      'accreditation_expires_at',
+      'accreditation_number',
+      'accreditation_scope',
+      'is_public',
+      'created_at',
+      'updated_at'
+    ].join(','),
+
+    branches: [
+      'id',
+      'academy_id',
+      'name',
+      'governorate',
+      'address',
+      'phone',
+      'is_active',
+      'created_at',
+      'updated_at'
+    ].join(','),
+
+    certificates: 'id,academy_id'
+  };
+
+  const PAGE_SIZE = 12;
+
+  const state = {
+    academies: [],
+    branches: [],
+    certificates: [],
+    filtered: [],
+    search: '',
+    status: 'all',
+    category: 'all',
+    governorate: 'all',
+    page: 1,
+    loading: false,
+    initialized: false,
+    lastError: null,
+    additionalDataError: null,
+    branding: {
+      unionName: '',
+      committeeName: '',
+      logoUrl: '',
+      faviconUrl: '',
+      copyrightText: ''
+    }
+  };
+
+  const $ = (selector, root = document) =>
+    root.querySelector(selector);
+
+  const $$ = (selector, root = document) =>
+    Array.from(root.querySelectorAll(selector));
+
+  function getClient() {
+    return window.sb ||
+      window.SupabaseClient ||
+      window.supabaseClient ||
+      null;
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    })[char]);
+  }
+
+  function cleanScalar(val) {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+    let s = String(val).trim();
+    if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+      try {
+        const p = JSON.parse(s);
+        if (typeof p === 'string') s = p.trim();
+      } catch (e) {
+        s = s.slice(1, -1).trim();
+      }
+    }
+    return s;
+  }
+
+  function dismissBootLoader() {
+    const loader = document.getElementById('itwsBootLoader');
+    if (!loader) return;
+    loader.classList.add('done');
+    window.setTimeout(() => {
+      if (loader.parentNode) loader.parentNode.removeChild(loader);
+    }, 260);
+  }
+
+  function applyBranding() {
+    const b = state.branding;
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val) el.textContent = val;
+    };
+
+    setText('headerUnionName', b.unionName);
+    setText('sliderUnionName', b.unionName);
+    setText('headerSubName', b.committeeName);
+    setText('sliderSubName', b.committeeName);
+    setText('pageFooter', b.copyrightText);
+
+    ['bootLogoBox', 'sliderLogoBox', 'headerLogoBox'].forEach(id => {
+      const box = document.getElementById(id);
+      if (!box) return;
+      if (b.logoUrl) {
+        box.innerHTML = `<img src="${escapeHTML(b.logoUrl)}" alt="${escapeHTML(b.unionName || 'Logo')}">`;
+      }
+    });
+
+    const fav = b.faviconUrl || b.logoUrl;
+    if (fav) {
+      const link = document.getElementById('pageFavicon') || document.querySelector('link[rel="icon"]');
+      if (link) link.href = fav;
+    }
+  }
+
+  function readLocalSettings() {
+    const map = {};
+    try {
+      if (window.AppSettings && typeof window.AppSettings.getAll === 'function') {
+        Object.assign(map, window.AppSettings.getAll() || {});
+      }
+    } catch (e) {}
+
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i);
+        if (!key) continue;
+        if (key.includes('settings') || key.includes('app_settings') || key.includes('itws')) {
+          const raw = window.localStorage.getItem(key);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed)) {
+              parsed.forEach(item => {
+                if (item && item.key) map[item.key] = item.value;
+              });
+            } else {
+              Object.assign(map, parsed);
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
+    state.branding = {
+      unionName: cleanScalar(map['app_identity.union_name']) || state.branding.unionName,
+      committeeName: cleanScalar(map['app_identity.committee_name']) || state.branding.committeeName,
+      logoUrl: cleanScalar(map['app_identity.logo_url']) || state.branding.logoUrl,
+      faviconUrl: cleanScalar(map['app_identity.favicon_url']) || state.branding.faviconUrl,
+      copyrightText: cleanScalar(map['footer.copyright_text']) || state.branding.copyrightText
+    };
+    applyBranding();
+  }
+
+  async function loadBrandingFromDB() {
+    const client = getClient();
+    if (!client || typeof client.from !== 'function') return;
+    try {
+      const { data, error } = await client
+        .from(TABLES.settings)
+        .select('key, value')
+        .in('key', [
+          'app_identity.union_name',
+          'app_identity.committee_name',
+          'app_identity.logo_url',
+          'app_identity.favicon_url',
+          'footer.copyright_text'
+        ]);
+      if (error || !Array.isArray(data)) return;
+
+      const map = {};
+      data.forEach(row => {
+        if (row && row.key) map[row.key] = row.value;
+      });
+
+      state.branding = {
+        unionName: cleanScalar(map['app_identity.union_name']) || state.branding.unionName,
+        committeeName: cleanScalar(map['app_identity.committee_name']) || state.branding.committeeName,
+        logoUrl: cleanScalar(map['app_identity.logo_url']) || state.branding.logoUrl,
+        faviconUrl: cleanScalar(map['app_identity.favicon_url']) || state.branding.faviconUrl,
+        copyrightText: cleanScalar(map['footer.copyright_text']) || state.branding.copyrightText
+      };
+      applyBranding();
+    } catch (e) {}
+  }
+
+  function formatNumber(value) {
+    return Number(value || 0).toLocaleString('ar-EG');
+  }
+
+  function formatDate(value) {
+    if (!value) return '—';
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return '—';
+
+    return date.toLocaleDateString('ar-EG', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  }
+
+  function notify(message, type = 'info') {
+    if (window.Utils &&
+        typeof window.Utils.showToast === 'function') {
+      window.Utils.showToast(message, type);
+      return;
+    }
+
+    if (typeof window.showToast === 'function') {
+      window.showToast(message, type);
+      return;
+    }
+
+    if (typeof window.toast === 'function') {
+      window.toast(message, type);
+      return;
+    }
+
+    console[type === 'error' ? 'error' : 'log'](
+      '[ITWS Academies]',
+      message
+    );
+  }
+
+  function getUser() {
+    try {
+      if (window.AuthGuard &&
+          typeof window.AuthGuard.getUser === 'function') {
+        return window.AuthGuard.getUser();
+      }
+    } catch (error) {
+      console.warn('[ITWS Academies] AuthGuard:', error);
+    }
+
+    return null;
+  }
+
+  function hasPermission(permission) {
+    try {
+      if (window.Permissions &&
+          typeof window.Permissions.can === 'function' &&
+          window.Permissions.can(permission)) {
+        return true;
+      }
+    } catch (error) {
+      console.warn('[ITWS Academies] Permission check:', error);
+    }
+
+    const user = getUser();
+    const role = String(user?.role || '').toLowerCase();
+
+    return [
+      'admin',
+      'super_admin',
+      'superadmin'
+    ].includes(role);
+  }
+
+  function getRoot() {
+    let root = $('#academiesRoot');
+
+    if (!root) {
+      root = document.createElement('section');
+      root.id = 'academiesRoot';
+
+      (document.querySelector('main') || document.body)
+        .appendChild(root);
+    }
+
+    return root;
+  }
+
+  function getLogoSource() {
+    if (state.branding.logoUrl) return state.branding.logoUrl;
+
+    const config = window.ITWS_CONFIG || {};
+    if (config.LOGO_URL) return config.LOGO_URL;
+    if (window.ITWS_LOGO_URL) return window.ITWS_LOGO_URL;
+
+    const selectors = [
+      '#siteLogo',
+      '#site-logo',
+      '.sidebar-logo img',
+      '.brand-logo img',
+      '.navbar-brand img',
+      '.logo img',
+      'header img'
+    ];
+
+    for (const selector of selectors) {
+      const image = $(selector);
+      if (image && image.src) return image.src;
+    }
+
     return '';
   }
 
-  function getSetting(key, fallback) {
-    try {
-      if (window.AppSettings && typeof window.AppSettings.get === 'function') {
-        const v = window.AppSettings.get(key);
-        if (v !== undefined && v !== null && v !== '') return v;
-      }
-    } catch (e) { /* noop */ }
-    return fallback;
-  }
+  function showLoader() {
+    const root = getRoot();
+    const logo = getLogoSource();
 
-  function debounce(fn, delay) {
-    let t;
-    return function (...args) {
-      clearTimeout(t);
-      t = setTimeout(() => fn.apply(this, args), delay);
-    };
-  }
+    root.innerHTML = `
+      <div class="loading-state">
+        ${logo
+          ? `<img src="${escapeHTML(logo)}"
+                  class="loading-logo"
+                  alt="ITWS"
+                  onerror="this.style.display='none'">`
+          : ''
+        }
 
-  function num(v) {
-    const n = Number(v);
-    return Number.isFinite(n) ? n : 0;
-  }
-
-  /* ============================================================
-     INLINE ICONS (fallback if icons.js doesn't run)
-     ============================================================ */
-  const ICONS = {
-    search:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-    x:           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-    refresh:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',
-    'x-circle':  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
-    briefcase:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
-    plus:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
-    check:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
-    'map-pin':   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
-    book:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
-    star:        '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-    'star-empty':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-  };
-
-  function fillIcons() {
-    if (window.ITWSIcons && typeof window.ITWSIcons.hydrate === 'function') return;
-    document.querySelectorAll('[data-icon]').forEach((el) => {
-      if (el.innerHTML.trim()) return;
-      const key = el.getAttribute('data-icon');
-      if (ICONS[key]) el.innerHTML = ICONS[key];
-    });
-  }
-
-  /* ============================================================
-     DATA: defensive field access
-     ============================================================ */
-  function isApproved(a) {
-    if (!a) return false;
-    if (a.status === 'approved' || a.status === 'active') return true;
-    if (a.is_verified === true || a.verified === true || a.is_approved === true) return true;
-    if (a.status === undefined && a.is_verified === undefined && a.verified === undefined) {
-      return true;
-    }
-    return false;
-  }
-
-  function isVerified(a) {
-    return a.is_verified === true || a.verified === true || a.status === 'approved';
-  }
-
-  function getRating(a) {
-    return num(a.rating_avg ?? a.rating ?? a.average_rating ?? 0);
-  }
-
-  function getRatingCount(a) {
-    return num(a.rating_count ?? a.reviews_count ?? a.total_ratings ?? 0);
-  }
-
-  function getBranchesCount(a) {
-    if (typeof a.branches_count === 'number') return a.branches_count;
-    if (Array.isArray(a.branches)) return a.branches.length;
-    return 0;
-  }
-
-  function getCoursesCount(a) {
-    if (typeof a.courses_count === 'number') return a.courses_count;
-    if (Array.isArray(a.courses)) return a.courses.length;
-    return 0;
-  }
-
-  function getName(a) {
-    return a.name || a.name_ar || a.title || 'أكاديمية';
-  }
-
-  function getCategory(a) {
-    const c = a.category || a.category_name || '';
-    if (Array.isArray(c)) return c[0] || '';
-    return String(c);
-  }
-
-  function getGovernorate(a) {
-    return a.governorate || a.city || a.region || '';
-  }
-
-  /* ============================================================
-     FETCH
-     ============================================================ */
-  async function fetchAcademies() {
-    if (!supabase || typeof supabase.from !== 'function') {
-      throw new Error('Supabase client not available');
-    }
-
-    const { data, error } = await supabase
-      .from('academies')
-      .select('*')
-      .limit(500);
-
-    if (error) throw error;
-    return Array.isArray(data) ? data : [];
-  }
-
-  /* ============================================================
-     FILTER / SORT
-     ============================================================ */
-  function applyFilters() {
-    const q = state.search.trim().toLowerCase();
-    let list = state.all.filter(isApproved);
-
-    if (q) {
-      list = list.filter((a) => {
-        const name = String(getName(a)).toLowerCase();
-        return name.includes(q);
-      });
-    }
-
-    if (state.category) {
-      list = list.filter((a) => {
-        const c = a.category || a.category_name || '';
-        if (Array.isArray(c)) return c.includes(state.category);
-        return String(c) === state.category;
-      });
-    }
-
-    if (state.governorate) {
-      list = list.filter((a) => getGovernorate(a) === state.governorate);
-    }
-
-    const sorters = {
-      latest: (a, b) => {
-        const at = Date.parse(a.created_at || 0) || 0;
-        const bt = Date.parse(b.created_at || 0) || 0;
-        return bt - at;
-      },
-      rating: (a, b) => getRating(b) - getRating(a),
-      name: (a, b) => String(getName(a)).toLowerCase().localeCompare(String(getName(b)).toLowerCase(), 'ar'),
-    };
-    list.sort(sorters[state.sort] || sorters.latest);
-
-    state.filtered = list;
-
-    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-    if (state.page > totalPages) state.page = totalPages;
-    if (state.page < 1) state.page = 1;
-  }
-
-  /* ============================================================
-     VIEW STATES
-     ============================================================ */
-  function showOnly(which) {
-    if (els.loader) els.loader.hidden = which !== 'loading';
-    if (els.error) els.error.hidden = which !== 'error';
-    if (els.empty) els.empty.hidden = which !== 'empty';
-    if (els.grid) els.grid.hidden = which !== 'grid';
-  }
-
-  function showLoading() { showOnly('loading'); }
-  function showError(msg) {
-    if (els.errorText && msg) els.errorText.textContent = msg;
-    showOnly('error');
-  }
-  function showEmpty() { showOnly('empty'); }
-  function showGrid() { showOnly('grid'); }
-
-  /* ============================================================
-     CARD RENDERING
-     ============================================================ */
-  function renderStars(rating) {
-    const full = Math.floor(rating);
-    const hasHalf = rating - full >= 0.5;
-    let html = '';
-    for (let i = 0; i < 5; i++) {
-      if (i < full || (i === full && hasHalf)) {
-        html += `<span class="star-full">${ICONS.star}</span>`;
-      } else {
-        html += `<span class="star-empty">${ICONS['star-empty']}</span>`;
-      }
-    }
-    return html;
-  }
-
-  function renderCard(a) {
-    const name = getName(a);
-    const category = getCategory(a);
-    const desc = a.description || a.short_description || '';
-    const logoUrl = safeUrl(a.logo_url || a.logo || '');
-    const rating = getRating(a);
-    const ratingCount = getRatingCount(a);
-    const branches = getBranchesCount(a);
-    const courses = getCoursesCount(a);
-    const verified = isVerified(a);
-
-    const initial = String(name).trim().charAt(0) || 'أ';
-    const logoHtml = logoUrl
-      ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.onerror=null;this.style.display='none';this.parentElement.textContent='${escapeHtml(initial)}'">`
-      : escapeHtml(initial);
-
-    const id = encodeURIComponent(a.id || '');
-
-    const badge = verified
-      ? `<div class="academy-dir-card-badge">${ICONS.check}<span>معتمدة</span></div>`
-      : '';
-
-    const catHtml = category
-      ? `<div class="academy-dir-card-category">${ICONS.briefcase}<span>${escapeHtml(category)}</span></div>`
-      : '';
-
-    const ratingHtml = rating > 0
-      ? `<div class="academy-dir-card-rating">
-          <div class="academy-dir-card-stars">${renderStars(rating)}</div>
-          <div class="academy-dir-card-rating-count">
-            <strong>${rating.toFixed(1)}</strong>${ratingCount > 0 ? ` (${ratingCount})` : ''}
-          </div>
-        </div>`
-      : '';
-
-    const branchesHtml = branches > 0
-      ? `<div class="academy-dir-card-meta-item">${ICONS['map-pin']}<span>${branches} فرع</span></div>`
-      : '';
-
-    const coursesHtml = courses > 0
-      ? `<div class="academy-dir-card-meta-item">${ICONS.book}<span>${courses} دورة</span></div>`
-      : '';
-
-    const metaHtml = (branchesHtml || coursesHtml || ratingHtml)
-      ? `<div class="academy-dir-card-meta">${branchesHtml}${coursesHtml}${ratingHtml}</div>`
-      : '';
-
-    return `
-      <a href="academy.html?id=${id}" class="academy-dir-card" role="listitem">
-        ${badge}
-        <div class="academy-dir-card-header">
-          <div class="academy-dir-card-logo">${logoHtml}</div>
-          <div class="academy-dir-card-info">
-            <h3 class="academy-dir-card-name">${escapeHtml(name)}</h3>
-            ${catHtml}
-          </div>
-        </div>
-        ${desc ? `<p class="academy-dir-card-desc">${escapeHtml(desc)}</p>` : ''}
-        ${metaHtml}
-      </a>
+        <div class="spinner"></div>
+        <div>جاري تحميل بيانات الأكاديميات...</div>
+      </div>
     `;
   }
 
-  function renderGrid() {
-    if (!els.grid) return;
+  function showError(message) {
+    dismissBootLoader();
+    const root = getRoot();
 
-    const start = (state.page - 1) * PAGE_SIZE;
-    const slice = state.filtered.slice(start, start + PAGE_SIZE);
+    root.innerHTML = `
+      <div class="error-state">
+        <h3>تعذر تحميل البيانات</h3>
+        <p>${escapeHTML(message)}</p>
 
-    if (slice.length === 0) {
-      els.grid.innerHTML = '';
-      showEmpty();
+        <button class="btn btn-primary"
+                id="academiesRetry"
+                type="button">
+          إعادة المحاولة
+        </button>
+      </div>
+    `;
+
+    $('#academiesRetry', root)?.addEventListener(
+      'click',
+      loadAllData
+    );
+  }
+
+  function showEmptyDataMessage() {
+    const root = getRoot();
+
+    const notice = document.createElement('div');
+    notice.className = 'notice';
+
+    notice.innerHTML = `
+      لم تُرجع قاعدة البيانات أي سجلات مرئية لهذا الحساب.
+      قد تكون الأكاديميات غير مسجلة بعد ، أو أن سياسات
+      RLS لا تسمح للمستخدم الحالي بقراءتها.
+      لا يمكن الجزم بأن الجدول فارغ اعتماداً على نتيجة SELECT وحدها.
+    `;
+
+    const grid = $('.academies-grid', root);
+
+    if (grid) root.insertBefore(notice, grid);
+  }
+
+  async function loadAcademies() {
+    const client = getClient();
+
+    const { data, error } = await client
+      .from(TABLES.academies)
+      .select(SELECT.academies)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    state.academies = data || [];
+  }
+
+  async function loadBranches() {
+    const client = getClient();
+
+    if (!state.academies.length) {
+      state.branches = [];
       return;
     }
 
-    els.grid.innerHTML = slice.map(renderCard).join('');
-    showGrid();
+    const ids = state.academies.map(item => item.id);
+
+    const { data, error } = await client
+      .from(TABLES.branches)
+      .select(SELECT.branches)
+      .in('academy_id', ids);
+
+    if (error) {
+      console.warn('[ITWS Academies] Branches:', error.message);
+      state.branches = [];
+      state.additionalDataError = error.message;
+      return;
+    }
+
+    state.branches = data || [];
   }
 
-  /* ============================================================
-     PAGINATION
-     ============================================================ */
-  function getPageRange(current, total) {
-    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-    const pages = [1];
-    if (current > 3) pages.push('...');
-    const start = Math.max(2, current - 1);
-    const end = Math.min(total - 1, current + 1);
-    for (let i = start; i <= end; i++) pages.push(i);
-    if (current < total - 2) pages.push('...');
-    pages.push(total);
-    return pages;
+  async function loadCertificates() {
+    const client = getClient();
+
+    if (!state.academies.length) {
+      state.certificates = [];
+      return;
+    }
+
+    const ids = state.academies.map(item => item.id);
+
+    const { data, error } = await client
+      .from(TABLES.certificates)
+      .select(SELECT.certificates)
+      .in('academy_id', ids);
+
+    if (error) {
+      console.warn('[ITWS Academies] Certificates:', error.message);
+      state.certificates = [];
+      state.additionalDataError = error.message;
+      return;
+    }
+
+    state.certificates = data || [];
+  }
+
+  async function loadAllData() {
+    if (state.loading) return;
+
+    readLocalSettings();
+    loadBrandingFromDB();
+
+    const client = getClient();
+
+    if (!client || typeof client.from !== 'function') {
+      dismissBootLoader();
+      showError(
+        'Supabase Client غير متاح. تأكد من تحميل SDK وملف supabase-client.js.'
+      );
+      return;
+    }
+
+    state.loading = true;
+    state.lastError = null;
+    state.additionalDataError = null;
+
+    showLoader();
+
+    try {
+      await loadAcademies();
+
+      await Promise.all([
+        loadBranches(),
+        loadCertificates()
+      ]);
+
+      state.initialized = true;
+      state.loading = false;
+
+      applyFilters();
+      dismissBootLoader();
+
+      if (!state.academies.length) {
+        showEmptyDataMessage();
+      }
+
+    } catch (error) {
+      state.loading = false;
+      state.lastError = error;
+
+      console.error('[ITWS Academies] Loading failed:', error);
+
+      showError(
+        error.message || 'حدث خطأ أثناء تحميل البيانات.'
+      );
+    }
+  }
+
+  function getBranchCount(id) {
+    return state.branches.filter(
+      item => String(item.academy_id) === String(id)
+    ).length;
+  }
+
+  function getCertificateCount(id) {
+    return state.certificates.filter(
+      item => String(item.academy_id) === String(id)
+    ).length;
+  }
+
+  function getCategories() {
+    return [...new Set(
+      state.academies
+        .map(item => item.category)
+        .filter(Boolean)
+    )].sort();
+  }
+
+  function getGovernorates() {
+    return [...new Set(
+      state.academies
+        .map(item => item.governorate)
+        .filter(Boolean)
+    )].sort();
+  }
+
+  function getStatusLabel(status) {
+    const labels = {
+      approved: 'معتمدة',
+      active: 'نشطة',
+      pending: 'قيد المراجعة',
+      suspended: 'موقوفة',
+      rejected: 'مرفوضة',
+      inactive: 'غير نشطة',
+      expired: 'منتهية'
+    };
+
+    const value = String(status || '').toLowerCase();
+
+    return labels[value] || status || 'غير محدد';
+  }
+
+  function getStatusClass(status) {
+    const value = String(status || '').toLowerCase();
+
+    if (['approved', 'active'].includes(value)) return value;
+    if (value === 'pending') return 'pending';
+    if (['suspended', 'rejected'].includes(value)) return value;
+
+    return '';
+  }
+
+  function applyFilters() {
+    const search = state.search.trim().toLowerCase();
+
+    state.filtered = state.academies.filter(academy => {
+      const searchable = [
+        academy.name,
+        academy.name_en,
+        academy.category,
+        academy.governorate,
+        academy.city,
+        academy.address,
+        academy.phone,
+        academy.email,
+        academy.accreditation_number
+      ].join(' ').toLowerCase();
+
+      const matchesSearch =
+        !search || searchable.includes(search);
+
+      const matchesStatus =
+        state.status === 'all' ||
+        String(academy.status || '').toLowerCase() === state.status;
+
+      const matchesCategory =
+        state.category === 'all' ||
+        academy.category === state.category;
+
+      const matchesGovernorate =
+        state.governorate === 'all' ||
+        academy.governorate === state.governorate;
+
+      return matchesSearch &&
+        matchesStatus &&
+        matchesCategory &&
+        matchesGovernorate;
+    });
+
+    state.page = 1;
+    render();
+  }
+
+  function renderStats() {
+    const total = state.academies.length;
+
+    const approved = state.academies.filter(item =>
+      ['approved', 'active'].includes(
+        String(item.status || '').toLowerCase()
+      )
+    ).length;
+
+    const pending = state.academies.filter(item =>
+      String(item.status || '').toLowerCase() === 'pending'
+    ).length;
+
+    return `
+      <div class="stats">
+
+        <div class="stat-card">
+          <div class="stat-label">إجمالي الأكاديميات</div>
+          <strong class="stat-value">${formatNumber(total)}</strong>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">الأكاديميات المعتمدة / النشطة</div>
+          <strong class="stat-value">${formatNumber(approved)}</strong>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">قيد المراجعة</div>
+          <strong class="stat-value">${formatNumber(pending)}</strong>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">الشهادات المسجلة</div>
+          <strong class="stat-value">${formatNumber(state.certificates.length)}</strong>
+        </div>
+
+      </div>
+    `;
+  }
+
+  function renderFilters() {
+    return `
+      <div class="toolbar">
+
+        <input
+          class="field"
+          type="search"
+          id="academySearch"
+          placeholder="ابحث باسم الأكاديمية أو الهاتف أو البريد..."
+          value="${escapeHTML(state.search)}"
+        >
+
+        <select class="field" id="academyStatus">
+          <option value="all">كل الحالات</option>
+          <option value="approved">معتمدة</option>
+          <option value="active">نشطة</option>
+          <option value="pending">قيد المراجعة</option>
+          <option value="suspended">موقوفة</option>
+          <option value="rejected">مرفوضة</option>
+        </select>
+
+        <select class="field" id="academyCategory">
+          <option value="all">كل التصنيفات</option>
+          ${getCategories().map(item => `
+            <option value="${escapeHTML(item)}">
+              ${escapeHTML(item)}
+            </option>
+          `).join('')}
+        </select>
+
+        <select class="field" id="academyGovernorate">
+          <option value="all">كل المحافظات</option>
+          ${getGovernorates().map(item => `
+            <option value="${escapeHTML(item)}">
+              ${escapeHTML(item)}
+            </option>
+          `).join('')}
+        </select>
+
+        <button class="btn btn-light" id="academyReset" type="button">
+          إعادة ضبط
+        </button>
+
+      </div>
+    `;
+  }
+
+  function renderAcademyCard(academy) {
+    const branches = getBranchCount(academy.id);
+    const certificates = getCertificateCount(academy.id);
+
+    const status = academy.status || '';
+    const fallbackImg = state.branding.logoUrl
+      ? `<img class="academy-logo" src="${escapeHTML(state.branding.logoUrl)}" alt="ITWS">`
+      : `<div class="academy-placeholder">ITWS</div>`;
+
+    const logo = academy.logo_url
+      ? `
+        <img
+          class="academy-logo"
+          src="${escapeHTML(academy.logo_url)}"
+          alt=""
+          loading="lazy"
+          onerror="this.outerHTML='${fallbackImg.replace(/'/g, '&#39;')}'"
+        >
+      `
+      : fallbackImg;
+
+    const canApprove =
+      String(status).toLowerCase() === 'pending' &&
+      hasPermission('academies.approve');
+
+    return `
+      <article class="academy-card"
+               data-academy-id="${escapeHTML(academy.id)}">
+
+        <div class="academy-head">
+
+          ${logo}
+
+          <div>
+            <h3 class="academy-name">
+              ${escapeHTML(academy.name || 'أكاديمية بدون اسم')}
+            </h3>
+
+            <div class="academy-en">
+              ${escapeHTML(academy.name_en || '')}
+            </div>
+          </div>
+
+        </div>
+
+        <span class="status ${getStatusClass(status)}">
+          ${escapeHTML(getStatusLabel(status))}
+        </span>
+
+        <div class="academy-details">
+
+          <div class="detail-row">
+            <span>التصنيف</span>
+            <span>${escapeHTML(academy.category || '—')}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>رقم الاعتماد</span>
+            <span>${escapeHTML(academy.accreditation_number || '—')}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>حالة الاعتماد</span>
+            <span>${escapeHTML(academy.accreditation_status || '—')}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>المحافظة</span>
+            <span>${escapeHTML(academy.governorate || '—')}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>المدينة</span>
+            <span>${escapeHTML(academy.city || '—')}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>الهاتف</span>
+            <span>${escapeHTML(academy.phone || '—')}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>البريد الإلكتروني</span>
+            <span>${escapeHTML(academy.email || '—')}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>الفروع</span>
+            <span>${formatNumber(branches)}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>الشهادات</span>
+            <span>${formatNumber(certificates)}</span>
+          </div>
+
+          <div class="detail-row">
+            <span>تاريخ التسجيل</span>
+            <span>${formatDate(academy.created_at)}</span>
+          </div>
+
+        </div>
+
+        <div class="academy-actions">
+
+          <button type="button"
+                  class="action-btn"
+                  data-action="view"
+                  data-id="${escapeHTML(academy.id)}">
+            التفاصيل
+          </button>
+
+          ${canApprove ? `
+            <button type="button"
+                    class="action-btn approve"
+                    data-action="approve"
+                    data-id="${escapeHTML(academy.id)}">
+              اعتماد الأكاديمية
+            </button>
+          ` : ''}
+
+        </div>
+
+      </article>
+    `;
+  }
+
+  function viewAcademy(id) {
+    const academy = state.academies.find(
+      item => String(item.id) === String(id)
+    );
+
+    if (!academy) return;
+
+    const branches = state.branches.filter(
+      item => String(item.academy_id) === String(id)
+    );
+
+    const modal = $('#academyModal');
+    const detailsBody = $('#academyDetailsBody') || $('#academyModalContent');
+
+    if (!modal || !detailsBody) return;
+
+    const fields = [
+      ['الاسم', academy.name],
+      ['الاسم الإنجليزي', academy.name_en],
+      ['التصنيف', academy.category],
+      ['المحافظة', academy.governorate],
+      ['المدينة', academy.city],
+      ['العنوان', academy.address],
+      ['الهاتف', academy.phone],
+      ['البريد الإلكتروني', academy.email],
+      ['الموقع الإلكتروني', academy.website],
+      ['رقم الاعتماد', academy.accreditation_number],
+      ['حالة الاعتماد', academy.accreditation_status],
+      ['نطاق الاعتماد', academy.accreditation_scope],
+      ['تاريخ إصدار الاعتماد', formatDate(academy.accreditation_issued_at)],
+      ['تاريخ انتهاء الاعتماد', formatDate(academy.accreditation_expires_at)],
+      ['تاريخ التسجيل', formatDate(academy.created_at)]
+    ];
+
+    detailsBody.innerHTML = `
+      <h3 style="margin:14px 0;">${escapeHTML(academy.name || 'تفاصيل الأكاديمية')}</h3>
+
+      <div class="academy-details">
+        ${fields.map(field => `
+          <div class="detail-row">
+            <span>${escapeHTML(field[0])}</span>
+            <span>${escapeHTML(field[1] || '—')}</span>
+          </div>
+        `).join('')}
+      </div>
+
+      <h4 style="margin:14px 0 8px;">الفروع (${formatNumber(branches.length)})</h4>
+
+      ${branches.length
+        ? branches.map(branch => `
+            <div class="detail-row">
+              <span>${escapeHTML(branch.name || 'فرع')}</span>
+              <span>${escapeHTML(branch.governorate || '—')}</span>
+            </div>
+          `).join('')
+        : '<p>لا توجد فروع مسجلة.</p>'
+      }
+    `;
+
+    modal.setAttribute('aria-hidden', 'false');
+    modal.classList.add('show');
+  }
+
+  async function approveAcademy(id, button) {
+    if (!hasPermission('academies.approve')) {
+      notify('ليس لديك صلاحية اعتماد الأكاديميات.', 'error');
+      return;
+    }
+
+    const academy = state.academies.find(
+      item => String(item.id) === String(id)
+    );
+
+    if (!academy) return;
+
+    if (String(academy.status).toLowerCase() !== 'pending') {
+      notify('هذه الأكاديمية ليست قيد المراجعة.', 'error');
+      return;
+    }
+
+    if (!window.confirm(
+      `هل تريد اعتماد أكاديمية "${academy.name}"؟`
+    )) {
+      return;
+    }
+
+    const client = getClient();
+
+    if (!client) {
+      notify('اتصال قاعدة البيانات غير متاح.', 'error');
+      return;
+    }
+
+    if (button) button.disabled = true;
+
+    try {
+      const now = new Date().toISOString();
+
+      const { data, error } = await client
+        .from(TABLES.academies)
+        .update({
+          status: 'approved',
+          accreditation_issued_at: now,
+          updated_at: now
+        })
+        .eq('id', id)
+        .select('id');
+
+      if (error) throw error;
+
+      if (!data || !data.length) {
+        throw new Error(
+          'لم يتم تحديث السجل. تحقق من صلاحيات UPDATE وسياسات RLS.'
+        );
+      }
+
+      notify('تم اعتماد الأكاديمية بنجاح.', 'success');
+
+      await loadAllData();
+
+    } catch (error) {
+      console.error('[ITWS Academies] Approval failed:', error);
+
+      notify(
+        error.message || 'تعذر اعتماد الأكاديمية.',
+        'error'
+      );
+
+      if (button) button.disabled = false;
+    }
   }
 
   function renderPagination() {
-    if (!els.pagination) return;
-
-    const totalPages = Math.ceil(state.filtered.length / PAGE_SIZE);
-    if (totalPages <= 1) {
-      els.pagination.innerHTML = '';
-      return;
-    }
-
-    const cur = state.page;
-    const pages = getPageRange(cur, totalPages);
-    const html = [];
-
-    html.push(
-      `<button type="button" class="academies-page-btn" data-page="${cur - 1}" ${cur === 1 ? 'disabled' : ''} aria-label="السابق">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-      </button>`
+    const totalPages = Math.ceil(
+      state.filtered.length / PAGE_SIZE
     );
 
-    pages.forEach((p) => {
-      if (p === '...') {
-        html.push(`<span class="academies-page-ellipsis">…</span>`);
-      } else {
-        html.push(
-          `<button type="button" class="academies-page-btn ${p === cur ? 'is-active' : ''}" data-page="${p}">${p}</button>`
-        );
+    if (totalPages <= 1) return '';
+
+    let html = '';
+
+    html += `
+      <button class="page-btn"
+              data-page="${state.page - 1}"
+              ${state.page <= 1 ? 'disabled' : ''}>
+        السابق
+      </button>
+    `;
+
+    for (let i = 1; i <= totalPages; i++) {
+      if (
+        i === 1 ||
+        i === totalPages ||
+        Math.abs(i - state.page) <= 1
+      ) {
+        html += `
+          <button class="page-btn ${i === state.page ? 'active' : ''}"
+                  data-page="${i}">
+            ${i}
+          </button>
+        `;
       }
+    }
+
+    html += `
+      <button class="page-btn"
+              data-page="${state.page + 1}"
+              ${state.page >= totalPages ? 'disabled' : ''}>
+        التالي
+      </button>
+    `;
+
+    return `<div class="pagination">${html}</div>`;
+  }
+
+  function render() {
+    const root = getRoot();
+
+    const total = state.filtered.length;
+    const totalPages = Math.max(
+      1,
+      Math.ceil(total / PAGE_SIZE)
+    );
+
+    state.page = Math.max(
+      1,
+      Math.min(state.page, totalPages)
+    );
+
+    const start = (state.page - 1) * PAGE_SIZE;
+
+    const currentItems = state.filtered.slice(
+      start,
+      start + PAGE_SIZE
+    );
+
+    root.innerHTML = `
+      <div class="page-header">
+
+        <div class="page-title">
+          <h1>إدارة الأكاديميات</h1>
+          <p>إدارة بيانات الأكاديميات والفروع والشهادات المسجلة.</p>
+        </div>
+
+        <div>
+          <button class="btn btn-primary"
+                  type="button"
+                  id="academyRefresh">
+            تحديث البيانات
+          </button>
+        </div>
+
+      </div>
+
+      ${renderStats()}
+
+      ${renderFilters()}
+
+      <div class="results-header">
+        <strong>الأكاديميات</strong>
+        <span>عدد النتائج: ${formatNumber(total)}</span>
+      </div>
+
+      <div class="academies-grid">
+        ${currentItems.length
+          ? currentItems.map(renderAcademyCard).join('')
+          : `
+            <div class="empty-state">
+              <h3>لا توجد أكاديميات</h3>
+              <p>لا توجد نتائج مطابقة لمعايير البحث الحالية.</p>
+              <button class="btn btn-light" id="academyClear">
+                إعادة ضبط البحث
+              </button>
+            </div>
+          `
+        }
+      </div>
+
+      ${renderPagination()}
+
+      ${state.additionalDataError ? `
+        <div class="notice">
+          تعذر تحميل بعض البيانات الإضافية:
+          ${escapeHTML(state.additionalDataError)}
+        </div>
+      ` : ''}
+    `;
+
+    bindEvents();
+  }
+
+  function bindEvents() {
+    const root = getRoot();
+
+    $('#academySearch', root)?.addEventListener('input', event => {
+      state.search = event.target.value;
+      applyFilters();
     });
 
-    html.push(
-      `<button type="button" class="academies-page-btn" data-page="${cur + 1}" ${cur === totalPages ? 'disabled' : ''} aria-label="التالي">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>`
-    );
+    $('#academyStatus', root)?.addEventListener('change', event => {
+      state.status = event.target.value;
+      applyFilters();
+    });
 
-    els.pagination.innerHTML = html.join('');
-  }
+    $('#academyCategory', root)?.addEventListener('change', event => {
+      state.category = event.target.value;
+      applyFilters();
+    });
 
-  /* ============================================================
-     ACTIVE FILTER CHIPS
-     ============================================================ */
-  function renderActiveFilters() {
-    if (!els.activeFilters) return;
+    $('#academyGovernorate', root)?.addEventListener('change', event => {
+      state.governorate = event.target.value;
+      applyFilters();
+    });
 
-    const chips = [];
-    if (state.search)      chips.push({ type: 'search', label: `بحث: ${state.search}` });
-    if (state.category)    chips.push({ type: 'category', label: state.category });
-    if (state.governorate) chips.push({ type: 'governorate', label: state.governorate });
+    $('#academyReset', root)?.addEventListener('click', resetFilters);
+    $('#academyClear', root)?.addEventListener('click', resetFilters);
 
-    if (chips.length === 0) {
-      els.activeFilters.hidden = true;
-      els.activeFilters.innerHTML = '';
-      return;
-    }
+    $('#academyRefresh', root)?.addEventListener('click', loadAllData);
 
-    els.activeFilters.hidden = false;
-    els.activeFilters.innerHTML = chips.map((c) => `
-      <span class="chip">
-        <span>${escapeHtml(c.label)}</span>
-        <button type="button" data-clear-filter="${c.type}" aria-label="إزالة">
-          ${ICONS.x}
-        </button>
-      </span>
-    `).join('');
-  }
+    $$('[data-action]', root).forEach(button => {
+      button.addEventListener('click', async () => {
+        const action = button.dataset.action;
+        const id = button.dataset.id;
 
-  /* ============================================================
-     COUNTS + CLEAR BUTTON
-     ============================================================ */
-  function renderCounts() {
-    if (els.filtersCount) {
-      const total = state.filtered.length;
-      const text = total === 1 ? 'أكاديمية واحدة' : `${total} أكاديمية`;
-      els.filtersCount.innerHTML = `إجمالي: <strong>${escapeHtml(text)}</strong>`;
-    }
+        if (action === 'view') viewAcademy(id);
 
-    if (els.clearBtn) {
-      const has = !!(state.search || state.category || state.governorate);
-      els.clearBtn.hidden = !has;
-    }
-  }
-
-  /* ============================================================
-     FILTER DROPDOWNS
-     ============================================================ */
-  function populateSelect(select, values, placeholder) {
-    if (!select) return;
-    const current = select.value;
-    const opts = [`<option value="">${escapeHtml(placeholder)}</option>`];
-    values.forEach((v) => opts.push(`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`));
-    select.innerHTML = opts.join('');
-    if (current && values.includes(current)) select.value = current;
-  }
-
-  function populateFilters() {
-    const approved = state.all.filter(isApproved);
-
-    const categories = [...new Set(
-      approved.map((a) => getCategory(a)).filter(Boolean)
-    )].sort((a, b) => a.localeCompare(b, 'ar'));
-
-    const governorates = [...new Set(
-      approved.map((a) => getGovernorate(a)).filter(Boolean)
-    )].sort((a, b) => a.localeCompare(b, 'ar'));
-
-    populateSelect(els.filterCategory, categories, 'كل التصنيفات');
-    populateSelect(els.filterGovernorate, governorates, 'كل المحافظات');
-
-    if (state.category && categories.includes(state.category) && els.filterCategory) {
-      els.filterCategory.value = state.category;
-    }
-    if (state.governorate && governorates.includes(state.governorate) && els.filterGovernorate) {
-      els.filterGovernorate.value = state.governorate;
-    }
-  }
-
-  /* ============================================================
-     URL SYNC
-     ============================================================ */
-  function readURL() {
-    try {
-      const p = new URLSearchParams(window.location.search);
-      state.search      = p.get('q') || '';
-      state.category    = p.get('category') || '';
-      state.governorate = p.get('gov') || '';
-      state.sort        = p.get('sort') || 'latest';
-      state.page        = Math.max(1, parseInt(p.get('page') || '1', 10) || 1);
-    } catch (e) { /* noop */ }
-  }
-
-  function writeURL() {
-    try {
-      const p = new URLSearchParams();
-      if (state.search)                            p.set('q', state.search);
-      if (state.category)                          p.set('category', state.category);
-      if (state.governorate)                       p.set('gov', state.governorate);
-      if (state.sort && state.sort !== 'latest')   p.set('sort', state.sort);
-      if (state.page > 1)                          p.set('page', String(state.page));
-      const qs = p.toString();
-      const url = window.location.pathname + (qs ? '?' + qs : '');
-      window.history.replaceState(null, '', url);
-    } catch (e) { /* noop */ }
-  }
-
-  /* ============================================================
-     MAIN RENDER
-     ============================================================ */
-  function renderAll() {
-    if (state.loading) return;
-    applyFilters();
-    renderGrid();
-    renderPagination();
-    renderActiveFilters();
-    renderCounts();
-  }
-
-  /* ============================================================
-     EVENTS
-     ============================================================ */
-  function bindEvents() {
-    if (els.searchInput) {
-      els.searchInput.value = state.search;
-      const onSearch = debounce(() => {
-        state.search = els.searchInput.value || '';
-        state.page = 1;
-        renderAll();
-        writeURL();
-      }, 250);
-      els.searchInput.addEventListener('input', onSearch);
-    }
-
-    if (els.filterCategory) {
-      els.filterCategory.addEventListener('change', () => {
-        state.category = els.filterCategory.value || '';
-        state.page = 1;
-        renderAll();
-        writeURL();
-      });
-    }
-
-    if (els.filterGovernorate) {
-      els.filterGovernorate.addEventListener('change', () => {
-        state.governorate = els.filterGovernorate.value || '';
-        state.page = 1;
-        renderAll();
-        writeURL();
-      });
-    }
-
-    if (els.filterSort) {
-      els.filterSort.value = state.sort;
-      els.filterSort.addEventListener('change', () => {
-        state.sort = els.filterSort.value || 'latest';
-        state.page = 1;
-        renderAll();
-        writeURL();
-      });
-    }
-
-    if (els.clearBtn) {
-      els.clearBtn.addEventListener('click', () => {
-        state.search = '';
-        state.category = '';
-        state.governorate = '';
-        state.page = 1;
-        if (els.searchInput) els.searchInput.value = '';
-        if (els.filterCategory) els.filterCategory.value = '';
-        if (els.filterGovernorate) els.filterGovernorate.value = '';
-        renderAll();
-        writeURL();
-      });
-    }
-
-    if (els.activeFilters) {
-      els.activeFilters.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-clear-filter]');
-        if (!btn) return;
-        const type = btn.getAttribute('data-clear-filter');
-        if (type === 'search')      { state.search = '';      if (els.searchInput) els.searchInput.value = ''; }
-        if (type === 'category')    { state.category = '';    if (els.filterCategory) els.filterCategory.value = ''; }
-        if (type === 'governorate') { state.governorate = ''; if (els.filterGovernorate) els.filterGovernorate.value = ''; }
-        state.page = 1;
-        renderAll();
-        writeURL();
-      });
-    }
-
-    if (els.pagination) {
-      els.pagination.addEventListener('click', (e) => {
-        const btn = e.target.closest('.academies-page-btn');
-        if (!btn || btn.disabled) return;
-        const page = parseInt(btn.getAttribute('data-page'), 10);
-        if (!Number.isFinite(page)) return;
-        state.page = page;
-        renderAll();
-        writeURL();
-        if (els.grid) {
-          const y = els.grid.getBoundingClientRect().top + window.scrollY - 80;
-          window.scrollTo({ top: y, behavior: 'smooth' });
+        if (action === 'approve') {
+          await approveAcademy(id, button);
         }
       });
-    }
+    });
 
-    if (els.retryBtn) {
-      els.retryBtn.addEventListener('click', () => init());
-    }
+    $$('[data-page]', root).forEach(button => {
+      button.addEventListener('click', () => {
+        const page = Number(button.dataset.page);
+
+        const pages = Math.ceil(
+          state.filtered.length / PAGE_SIZE
+        );
+
+        if (page < 1 || page > pages) return;
+
+        state.page = page;
+        render();
+
+        window.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
+      });
+    });
   }
 
-  /* ============================================================
-     SETTINGS-DRIVEN CONTENT
-     ============================================================ */
-  function fillDynamicLabels() {
-    document.querySelectorAll('[data-dynamic]').forEach((el) => {
-      if (el.textContent.trim()) return;
-      const key = el.getAttribute('data-dynamic');
-      const short = key.replace(/^academies_/, '');
-      const candidates = [
-        `academies.${short}`,
-        `academies.${key}`,
-        `pages.${key}`,
-        key,
-      ];
-      for (const k of candidates) {
-        const v = getSetting(k);
-        if (v) { el.textContent = v; return; }
+  function resetFilters() {
+    state.search = '';
+    state.status = 'all';
+    state.category = 'all';
+    state.governorate = 'all';
+    state.page = 1;
+
+    applyFilters();
+  }
+
+  window.AdminAcademies = {
+    __initialized: true,
+
+    init: loadAllData,
+
+    refresh: loadAllData,
+
+    getData() {
+      return {
+        academies: [...state.academies],
+        branches: [...state.branches],
+        certificates: [...state.certificates]
+      };
+    },
+
+    getAcademy(id) {
+      return state.academies.find(
+        item => String(item.id) === String(id)
+      ) || null;
+    },
+
+    filter(filters = {}) {
+      if ('search' in filters) {
+        state.search = filters.search || '';
       }
-    });
-  }
 
-  function fillFooter() {
-    const siteName = getSetting('app_identity.union_name', '');
-    const copyright = getSetting('footer.copyright_text')
-      || (siteName ? `© ${new Date().getFullYear()} ${siteName} — جميع الحقوق محفوظة` : '');
+      if ('status' in filters) {
+        state.status = filters.status || 'all';
+      }
 
-    document.querySelectorAll('[data-home="footer-copyright"]').forEach((el) => {
-      if (el.textContent.trim()) return;
-      if (copyright) el.textContent = copyright;
-    });
+      if ('category' in filters) {
+        state.category = filters.category || 'all';
+      }
 
-    const presName = getSetting('app_identity.president_name', '');
-    const presLabel = getSetting('app_identity.president_label', 'النقيب العام:');
+      if ('governorate' in filters) {
+        state.governorate = filters.governorate || 'all';
+      }
 
-    document.querySelectorAll('[data-home="footer-president-wrap"]').forEach((wrap) => {
-      if (!presName) { wrap.hidden = true; return; }
-      wrap.hidden = false;
-      const lbl = wrap.querySelector('[data-home="footer-president-label"]');
-      const nm  = wrap.querySelector('[data-home="footer-president-name"]');
-      if (lbl) lbl.textContent = presLabel;
-      if (nm)  nm.textContent = presName;
-    });
-  }
+      applyFilters();
+    }
+  };
 
-  function applyPageTitle() {
-    const siteName  = getSetting('app_identity.union_name',
-                       getSetting('site_name', 'نقابة تكنولوجيا المعلومات والبرمجيات'));
-    const pageTitle = getSetting('pages.academies.title', 'دليل الأكاديميات');
-    document.title = `${pageTitle} | ${siteName}`;
-  }
+  // فتح/غلق السلايدر
+  document.getElementById('sliderToggleBtn')?.addEventListener('click', () => {
+    document.body.classList.toggle('slider-open');
+  });
+  document.getElementById('sliderBackdrop')?.addEventListener('click', () => {
+    document.body.classList.remove('slider-open');
+  });
 
-  function applyAll() {
-    applyPageTitle();
-    fillDynamicLabels();
-    fillFooter();
-  }
+  let started = false;
 
-  /* ============================================================
-     BOOT
-     ============================================================ */
-  async function init() {
-    state.loading = true;
-    fillIcons();
-    readURL();
-    applyAll();
-    showLoading();
+  function start() {
+    if (started) return;
+    started = true;
 
-    // Bind events once (guard against re-binding on retry)
-    if (!init._bound) {
-      bindEvents();
-      init._bound = true;
+    readLocalSettings();
+    loadBrandingFromDB();
+    window.setTimeout(dismissBootLoader, 600);
+
+    if (window.SUPABASE_READY && getClient()) {
+      loadAllData();
+      return;
     }
 
-    try {
-      const data = await fetchAcademies();
-      state.all = data;
-      state.loading = false;
-      populateFilters();
-      renderAll();
-    } catch (err) {
-      state.loading = false;
-      console.error('[academies] fetch failed:', err);
-      showError('حدث خطأ أثناء تحميل البيانات. تحقق من اتصالك وحاول مرة أخرى.');
-    }
+    showLoader();
 
-    if (window.AppSettings && typeof window.AppSettings.onChange === 'function') {
-      try {
-        window.AppSettings.onChange(() => applyAll());
-      } catch (e) { /* noop */ }
-    }
+    window.addEventListener('supabase:ready', function () {
+      loadAllData();
+    }, { once: true });
 
-    setTimeout(applyAll, 800);
-    setTimeout(applyAll, 2000);
+    window.addEventListener('supabase:error', function (event) {
+      showError(
+        event.detail?.message ||
+        'تعذر تهيئة اتصال قاعدة البيانات.'
+      );
+    }, { once: true });
+
+    let attempts = 0;
+
+    const timer = window.setInterval(() => {
+      attempts++;
+
+      if (window.SUPABASE_READY && getClient()) {
+        window.clearInterval(timer);
+        loadAllData();
+        return;
+      }
+
+      if (getClient()) {
+        window.clearInterval(timer);
+        loadAllData();
+        return;
+      }
+
+      if (attempts >= 100) {
+        window.clearInterval(timer);
+        dismissBootLoader();
+
+        if (!state.initialized) {
+          showError(
+            'لم يتم تهيئة Supabase خلال 10 ثوانٍ. راجع ترتيب ملفات SDK والاتصال.'
+          );
+        }
+      }
+    }, 100);
   }
+
+  const modal = $('#academyModal');
+
+  $('#closeAcademyModal')?.addEventListener('click', () => {
+    modal?.classList.remove('show');
+  });
+
+  modal?.addEventListener('click', event => {
+    if (event.target === modal) {
+      modal.classList.remove('show');
+    }
+  });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', start, {
+      once: true
+    });
   } else {
-    init();
+    start();
   }
-})();
+
+})(window, document);
