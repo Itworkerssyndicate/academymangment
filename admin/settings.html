@@ -7,644 +7,345 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0A0E14">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
-
   <link rel="icon" type="image/svg+xml" href="../assets/images/logo.svg">
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-
   <script src="../assets/js/settings-defaults.js"></script>
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/themes-data.js"></script>
   <script src="../assets/js/theme.js"></script>
   <script src="../assets/js/app-settings.js"></script>
-
   <link rel="stylesheet" href="../assets/css/theme.css">
   <link rel="stylesheet" href="../assets/css/base.css">
 
   <style>
     [hidden] { display: none !important; }
     *, *::before, *::after { box-sizing: border-box; }
-
-    html, body {
-      margin: 0; padding: 0;
-      min-height: 100%;
-      direction: rtl;
-      overflow-x: hidden;
-    }
-
-    body {
-      font-family: 'Cairo', 'Tahoma', 'Arial', sans-serif;
-      background: var(--bg, #0A0E14);
-      color: var(--text, #FFFFFF);
-      line-height: 1.6;
-    }
+    html, body { margin: 0; padding: 0; min-height: 100%; direction: rtl; overflow-x: hidden; }
+    body { font-family: 'Cairo', 'Tahoma', sans-serif; background: var(--bg, #0A0E14); color: var(--text, #fff); line-height: 1.6; }
 
     /* Boot loader */
-    .theme-boot-loader {
-      position: fixed; inset: 0;
-      background: var(--bg, #0A0E14);
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      gap: 20px; z-index: 9999;
-      transition: opacity 0.3s;
-    }
+    .theme-boot-loader { position: fixed; inset: 0; background: var(--bg, #0A0E14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; z-index: 9999; transition: opacity .3s; }
     .theme-boot-loader.hidden { opacity: 0; pointer-events: none; }
-    .loader-logo {
-      width: 72px; height: 72px; border-radius: 16px;
-      background: linear-gradient(135deg, var(--primary, #CE1126), var(--primary-hover, #E63946));
-      color: #fff; display: flex; align-items: center; justify-content: center;
-      font-size: 28px; font-weight: 900;
-    }
-    .loader-spinner {
-      width: 40px; height: 40px;
-      border: 3px solid var(--border, rgba(255,255,255,0.1));
-      border-top-color: var(--primary, #CE1126);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
+    .loader-logo { width: 72px; height: 72px; border-radius: 16px; background: linear-gradient(135deg, var(--primary, #CE1126), var(--primary-hover, #E63946)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; }
+    .loader-spinner { width: 40px; height: 40px; border: 3px solid var(--border, rgba(255,255,255,.1)); border-top-color: var(--primary, #CE1126); border-radius: 50%; animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* Layout */
-    .app-layout {
-      display: flex;
-      min-height: 100vh;
-      max-width: 100%;
-      overflow-x: hidden;
-      position: relative;
-    }
+    .app-layout { display: flex; min-height: 100vh; max-width: 100%; overflow-x: hidden; }
+    .app-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .app-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px clamp(16px,2.5vw,24px); background: var(--surface, #111827); border-bottom: 1px solid var(--border, rgba(255,255,255,.1)); position: sticky; top: 0; z-index: 100; }
+    .app-topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .app-topbar-title { margin: 0; font-size: 18px; font-weight: 800; white-space: nowrap; }
+    .sidebar-toggle-btn { width: 40px; height: 40px; border-radius: 10px; background: transparent; border: 1px solid var(--border, rgba(255,255,255,.1)); color: var(--text, #fff); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sidebar-toggle-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .app-content { flex: 1; padding: clamp(16px,3vw,28px); }
+    .app-content-inner { max-width: 1200px; margin-inline: auto; width: 100%; }
 
-    .app-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 100vh;
-    }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all .15s; min-height: 36px; border: 1px solid transparent; }
+    .btn-outline { background: transparent; border-color: var(--border, rgba(255,255,255,.15)); color: var(--text-secondary, #CBD5E1); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary { background: var(--primary); color: var(--primary-text, #fff); border-color: var(--primary); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; min-height: 32px; }
+    .btn-danger { background: var(--error); color: #fff; border-color: var(--error); }
+    .btn-danger:hover { opacity: 0.9; }
 
-    .app-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 14px clamp(16px, 2.5vw, 24px);
-      background: var(--surface, #111827);
-      border-bottom: 1px solid var(--border, rgba(255,255,255,0.1));
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
+    /* Settings layout */
+    .settings-layout { display: grid; grid-template-columns: 230px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .settings-layout { grid-template-columns: 1fr; } }
 
-    .app-topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
+    .settings-nav { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px; height: fit-content; position: sticky; top: 80px; display: flex; flex-direction: column; gap: 2px; }
+    .settings-nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: transparent; width: 100%; text-align: right; font-family: inherit; transition: all .15s; }
+    .settings-nav-item:hover { background: var(--surface-hover); color: var(--text); }
+    .settings-nav-item.active { background: var(--primary-soft); color: var(--primary); }
+    .settings-nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
 
-    .app-topbar-title {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text, #FFFFFF);
-      white-space: nowrap;
-    }
+    .settings-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: clamp(20px,3vw,28px); min-width: 0; }
+    .settings-panel-header { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .settings-panel-title { margin: 0 0 6px; font-size: 18px; font-weight: 800; }
+    .settings-panel-desc { margin: 0; font-size: 13px; color: var(--text-muted); }
 
-    .app-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .sidebar-toggle-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: transparent;
-      border: 1px solid var(--border, rgba(255,255,255,0.1));
-      color: var(--text, #FFFFFF);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s;
-      flex-shrink: 0;
-    }
-    .sidebar-toggle-btn:hover {
-      border-color: var(--primary, #CE1126);
-      color: var(--primary, #CE1126);
-    }
-
-    .app-content {
-      flex: 1;
-      padding: clamp(16px, 3vw, 28px);
-    }
-
-    .app-content-inner {
-      max-width: 1200px;
-      margin-inline: auto;
-      width: 100%;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 8px 16px;
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.15s;
-      min-height: 36px;
-      border: 1px solid transparent;
-    }
-
-    .btn-outline {
-      background: transparent;
-      border-color: var(--border, rgba(255,255,255,0.15));
-      color: var(--text-secondary, #CBD5E1);
-    }
-    .btn-outline:hover {
-      border-color: var(--primary, #CE1126);
-      color: var(--primary, #CE1126);
-    }
-
-    .btn-primary {
-      background: var(--primary, #CE1126);
-      color: var(--primary-text, #FFFFFF);
-      border-color: var(--primary, #CE1126);
-    }
-    .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover, #E63946);
-      transform: translateY(-1px);
-    }
-    .btn-primary:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 12px;
-      min-height: 32px;
-    }
-
-    /* ============================================================
-       SETTINGS LAYOUT
-       ============================================================ */
-    .settings-layout {
-      display: grid;
-      grid-template-columns: 240px 1fr;
-      gap: 20px;
-    }
-
-    @media (max-width: 900px) {
-      .settings-layout { grid-template-columns: 1fr; }
-    }
-
-    /* Sidebar navigation */
-    .settings-nav {
-      background: var(--surface, #111827);
-      border: 1px solid var(--border, rgba(255,255,255,0.1));
-      border-radius: 14px;
-      padding: 10px;
-      height: fit-content;
-      position: sticky;
-      top: 80px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .settings-nav-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      color: var(--text-secondary, #CBD5E1);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      background: transparent;
-      width: 100%;
-      text-align: right;
-      font-family: inherit;
-      transition: all 0.15s;
-    }
-
-    .settings-nav-item:hover {
-      background: var(--surface-hover, #1F2937);
-      color: var(--text, #FFFFFF);
-    }
-
-    .settings-nav-item.active {
-      background: var(--primary-soft, rgba(206,17,38,0.12));
-      color: var(--primary, #CE1126);
-    }
-
-    .settings-nav-item svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-    }
-
-    /* Panel */
-    .settings-panel {
-      background: var(--surface, #111827);
-      border: 1px solid var(--border, rgba(255,255,255,0.1));
-      border-radius: 14px;
-      padding: clamp(20px, 3vw, 28px);
-      min-width: 0;
-    }
-
-    .settings-panel-header {
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border, rgba(255,255,255,0.1));
-    }
-
-    .settings-panel-title {
-      margin: 0 0 6px;
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text, #FFFFFF);
-    }
-
-    .settings-panel-desc {
-      margin: 0;
-      font-size: 13px;
-      color: var(--text-muted, #94A3B8);
-    }
-
-    /* Sections */
-    .settings-section {
-      display: none;
-    }
-    .settings-section.active {
-      display: block;
-      animation: fadein 0.3s ease;
-    }
-    @keyframes fadein {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    .settings-section { display: none; }
+    .settings-section.active { display: block; animation: fadein .3s ease; }
+    @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
     /* Form */
-    .form-group {
-      margin-bottom: 20px;
-    }
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .form-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
+    .form-input, .form-select, .form-textarea { width: 100%; padding: 12px 14px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 600; outline: none; transition: all .15s; min-height: 44px; }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .form-textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+    .form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 14px center; background-size: 16px; padding-inline-end: 40px; appearance: none; -webkit-appearance: none; cursor: pointer; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
 
-    .form-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text, #FFFFFF);
-      margin-bottom: 6px;
-    }
-
-    .form-hint {
-      font-size: 11px;
-      color: var(--text-muted, #94A3B8);
-      margin-top: 4px;
-      line-height: 1.5;
-    }
-
-    .form-input,
-    .form-select,
-    .form-textarea {
-      width: 100%;
-      padding: 12px 14px;
-      background: var(--bg, #0A0E14);
-      border: 1.5px solid var(--border, rgba(255,255,255,0.15));
-      border-radius: 10px;
-      color: var(--text, #FFFFFF);
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      outline: none;
-      transition: all 0.15s;
-      min-height: 44px;
-    }
-
-    .form-input:focus,
-    .form-select:focus,
-    .form-textarea:focus {
-      border-color: var(--primary, #CE1126);
-      box-shadow: 0 0 0 3px var(--primary-soft, rgba(206,17,38,0.2));
-    }
-
-    .form-input::placeholder,
-    .form-textarea::placeholder {
-      color: var(--text-muted, #94A3B8);
-      font-weight: 400;
-    }
-
-    .form-textarea {
-      min-height: 100px;
-      resize: vertical;
-      line-height: 1.6;
-    }
-
-    .form-select {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: left 14px center;
-      background-size: 16px;
-      padding-inline-end: 40px;
-      appearance: none;
-      -webkit-appearance: none;
-      cursor: pointer;
-    }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-
-    @media (max-width: 640px) {
-      .form-row { grid-template-columns: 1fr; }
-    }
-
-    /* Toggle */
-    .form-toggle {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
-      background: var(--bg, #0A0E14);
-      border: 1.5px solid var(--border, rgba(255,255,255,0.15));
-      border-radius: 10px;
-      cursor: pointer;
-      margin-bottom: 20px;
-      transition: all 0.15s;
-    }
-    .form-toggle:hover {
-      border-color: var(--primary, #CE1126);
-    }
+    .form-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; margin-bottom: 16px; transition: all .15s; }
+    .form-toggle:hover { border-color: var(--primary); }
     .form-toggle input { display: none; }
-    .form-toggle-switch {
-      width: 44px;
-      height: 24px;
-      background: var(--border-strong, rgba(255,255,255,0.2));
-      border-radius: 12px;
-      position: relative;
-      transition: all 0.2s;
-      flex-shrink: 0;
-    }
-    .form-toggle-switch::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #FFFFFF;
-      transition: all 0.2s;
-    }
-    .form-toggle input:checked + .form-toggle-switch {
-      background: var(--primary, #CE1126);
-    }
-    .form-toggle input:checked + .form-toggle-switch::after {
-      right: 22px;
-    }
-    .form-toggle-label {
-      flex: 1;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text, #FFFFFF);
-    }
-    .form-toggle-desc {
-      font-size: 11px;
-      color: var(--text-muted, #94A3B8);
-      font-weight: 400;
-      margin-top: 2px;
-    }
+    .form-toggle-switch { width: 44px; height: 24px; background: var(--border-strong, rgba(255,255,255,.2)); border-radius: 12px; position: relative; transition: all .2s; flex-shrink: 0; }
+    .form-toggle-switch::after { content: ""; position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: all .2s; }
+    .form-toggle input:checked + .form-toggle-switch { background: var(--primary); }
+    .form-toggle input:checked + .form-toggle-switch::after { right: 22px; }
+    .form-toggle-label { flex: 1; font-size: 13px; font-weight: 700; }
+    .form-toggle-desc { font-size: 11px; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
 
-    /* Responsive */
+    /* THEME GRID */
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .theme-card { padding: 8px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; text-align: center; transition: all .15s; font-family: inherit; }
+    .theme-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .theme-card.active { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .theme-swatch { height: 56px; border-radius: 6px; margin-bottom: 8px; overflow: hidden; position: relative; }
+    .theme-swatch-inner { position: absolute; inset: 0; display: flex; }
+    .theme-swatch-inner span { flex: 1; }
+    .theme-name { font-size: 11px; font-weight: 700; color: var(--text); }
+
+    /* LOGO UPLOAD */
+    .logo-upload-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .logo-preview-box { width: 88px; height: 88px; border-radius: 12px; background: var(--bg); border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .logo-preview-box img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
+    .logo-preview-placeholder { font-size: 32px; font-weight: 900; color: var(--primary); }
+    .logo-upload-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0; }
+    .logo-upload-actions input[type="file"] { display: none; }
+
+    /* SPLASH SLIDER */
+    .splash-slider-wrap { margin-bottom: 20px; }
+    .splash-slider-display { display: flex; align-items: baseline; gap: 6px; margin-bottom: 10px; }
+    .splash-slider-value { font-size: 28px; font-weight: 900; color: var(--primary); font-variant-numeric: tabular-nums; }
+    .splash-slider-unit { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .splash-slider { width: 100%; height: 8px; border-radius: 4px; background: var(--border); outline: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+    .splash-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); cursor: pointer; border: 3px solid var(--surface); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+    .splash-slider::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); cursor: pointer; border: 3px solid var(--surface); }
+    .splash-slider-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-top: 6px; font-weight: 600; }
+
+    /* PAGE ACCORDION */
+    .page-accordion { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; background: var(--bg); }
+    .page-accordion summary { padding: 14px 16px; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--text); user-select: none; display: flex; align-items: center; gap: 10px; list-style: none; }
+    .page-accordion summary::-webkit-details-marker { display: none; }
+    .page-accordion summary::before { content: "▸"; font-size: 12px; color: var(--primary); transition: transform .2s; display: inline-block; }
+    .page-accordion[open] summary::before { transform: rotate(90deg); }
+    .page-accordion summary:hover { background: var(--surface-hover); }
+    .page-accordion[open] summary { border-bottom: 1px solid var(--border); }
+    .page-accordion-content { padding: 18px 16px 6px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--primary-soft); color: var(--primary); margin-inline-start: 6px; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 20px; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 9999; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; opacity: 0; transition: all .3s; max-width: 90vw; color: var(--text); }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast.success { border-color: var(--success, #10B981); color: var(--success, #10B981); }
+    .toast.error { border-color: var(--error, #EF4444); color: var(--error, #EF4444); }
+    .toast.info { border-color: var(--info, #3B82F6); color: var(--info, #3B82F6); }
+
+    /* Save bar */
+    .save-bar { position: sticky; bottom: 0; padding: 14px 0 0; margin-top: 24px; border-top: 1px solid var(--border); background: var(--surface); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .save-info { font-size: 12px; color: var(--text-muted); }
+    .save-info.dirty { color: var(--warning); }
+
     @media (max-width: 640px) {
       .app-topbar-title { font-size: 15px; }
       .settings-panel { padding: 16px; }
       .settings-nav { position: static; }
+      .theme-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+      .logo-upload-row { flex-direction: column; align-items: stretch; }
     }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
   </style>
 </head>
 <body data-requires-auth data-required-roles="super_admin,admin,committee_manager">
 
-  <!-- Boot Loader -->
   <div class="theme-boot-loader" id="themeBootLoader">
     <div class="loader-logo">نت</div>
     <div class="loader-spinner"></div>
   </div>
 
   <div class="app-layout">
-
-    <!-- Sidebar -->
     <div id="sidebarContainer" data-mode="admin"></div>
 
     <div class="app-main">
-
-      <!-- Topbar -->
       <div class="app-topbar">
         <div class="app-topbar-left">
           <button class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="القائمة">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
-              <line x1="3" y1="6" x2="21" y2="6"/>
-              <line x1="3" y1="12" x2="21" y2="12"/>
-              <line x1="3" y1="18" x2="21" y2="18"/>
-            </svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
           <h1 class="app-topbar-title">الإعدادات</h1>
         </div>
         <div class="app-topbar-right">
           <a href="index.html" class="btn btn-outline btn-sm" style="text-decoration:none;">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><polyline points="15 18 9 12 15 6"/></svg>
             <span>رجوع</span>
           </a>
         </div>
       </div>
 
-      <!-- Content -->
       <main class="app-content">
         <div class="app-content-inner">
-
           <div class="settings-layout">
 
-            <!-- ============ NAVIGATION ============ -->
             <nav class="settings-nav" id="settingsNav">
-
-              <button type="button" class="settings-nav-item active" data-section="general">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="3"/>
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                </svg>
-                <span>عام</span>
-              </button>
-
-              <button type="button" class="settings-nav-item" data-section="identity">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                  <polyline points="9 22 9 12 15 12 15 22"/>
-                </svg>
+              <button type="button" class="settings-nav-item active" data-section="identity">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 <span>الهوية</span>
               </button>
-
-              <button type="button" class="settings-nav-item" data-section="appearance">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="13.5" cy="6.5" r="2.5"/>
-                  <circle cx="17.5" cy="10.5" r="2.5"/>
-                  <circle cx="8.5" cy="7.5" r="2.5"/>
-                  <circle cx="6.5" cy="12.5" r="2.5"/>
-                  <path d="M12 2a10 10 0 1 0 0 20 2 2 0 0 0 0-4 6 6 0 0 1 0-12 2 2 0 0 0 0-4z"/>
-                </svg>
-                <span>المظهر</span>
+              <button type="button" class="settings-nav-item" data-section="president">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>النقيب</span>
               </button>
-
+              <button type="button" class="settings-nav-item" data-section="contact">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>التواصل</span>
+              </button>
+              <button type="button" class="settings-nav-item" data-section="appearance">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2a10 10 0 1 0 0 20 2 2 0 0 0 0-4 6 6 0 0 1 0-12 2 2 0 0 0 0-4z"/></svg>
+                <span>المظهر والثيمات</span>
+              </button>
+              <button type="button" class="settings-nav-item" data-section="splash">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>شاشة الترحيب</span>
+              </button>
+              <button type="button" class="settings-nav-item" data-section="pages">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>محتوى الصفحات</span>
+              </button>
+              <button type="button" class="settings-nav-item" data-section="footer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+                <span>الفوتر</span>
+              </button>
               <button type="button" class="settings-nav-item" data-section="certificates">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="8" r="7"/>
-                  <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
                 <span>الشهادات</span>
               </button>
-
               <button type="button" class="settings-nav-item" data-section="accreditation">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                  <polyline points="14 2 14 8 20 8"/>
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                 <span>الاعتماد</span>
               </button>
-
               <button type="button" class="settings-nav-item" data-section="security">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <span>الأمان</span>
               </button>
-
               <button type="button" class="settings-nav-item" data-section="advanced">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                 <span>متقدم</span>
               </button>
-
             </nav>
 
-            <!-- ============ PANEL ============ -->
             <div class="settings-panel">
 
-              <!-- ===== GENERAL ===== -->
-              <section class="settings-section active" data-section="general">
+              <!-- ============ الهوية ============ -->
+              <section class="settings-section active" data-section="identity">
                 <div class="settings-panel-header">
-                  <h2 class="settings-panel-title">الإعدادات العامة</h2>
-                  <p class="settings-panel-desc">إعدادات أساسية للمنصة</p>
-                </div>
-
-                <div class="form-group">
-                  <label class="form-label" for="setAppName">اسم المنصة (عربي)</label>
-                  <input type="text" class="form-input" id="setAppName" data-setting="site_name" placeholder="نقابة تكنولوجيا المعلومات والبرمجيات">
-                  <div class="form-hint">يظهر في التاب والعناوين والفوتر</div>
-                </div>
-
-                <div class="form-group">
-                  <label class="form-label" for="setAppNameEn">اسم المنصة (إنجليزي)</label>
-                  <input type="text" class="form-input" id="setAppNameEn" data-setting="site_name_en" placeholder="IT Workers Syndicate" dir="ltr">
-                </div>
-
-                <div class="form-group">
-                  <label class="form-label" for="setAppDesc">وصف المنصة</label>
-                  <textarea class="form-textarea" id="setAppDesc" data-setting="site_description" placeholder="منصة رقمية متكاملة للتحقق من الشهادات..."></textarea>
+                  <h2 class="settings-panel-title">هوية النقابة</h2>
+                  <p class="settings-panel-desc">اسم المنصة، اللوجو، واللجنة</p>
                 </div>
 
                 <div class="form-row">
                   <div class="form-group">
-                    <label class="form-label" for="setTimezone">المنطقة الزمنية</label>
-                    <select class="form-select" id="setTimezone" data-setting="site_timezone">
-                      <option value="Africa/Cairo">القاهرة (UTC+2)</option>
-                      <option value="Asia/Riyadh">الرياض (UTC+3)</option>
-                      <option value="Asia/Dubai">دبي (UTC+4)</option>
-                      <option value="UTC">UTC</option>
-                    </select>
+                    <label class="form-label" for="setUnionName">اسم المنصة (عربي)</label>
+                    <input type="text" class="form-input" id="setUnionName" data-setting="app_identity.union_name" placeholder="نقابة تكنولوجيا المعلومات والبرمجيات">
                   </div>
-
                   <div class="form-group">
-                    <label class="form-label" for="setLang">اللغة الافتراضية</label>
-                    <select class="form-select" id="setLang" data-setting="site_lang">
-                      <option value="ar">العربية</option>
-                      <option value="en">English</option>
-                    </select>
+                    <label class="form-label" for="setUnionNameEn">اسم المنصة (إنجليزي)</label>
+                    <input type="text" class="form-input" id="setUnionNameEn" data-setting="app_identity.union_name_en" placeholder="IT WORKERS SYNDICATE" dir="ltr">
                   </div>
                 </div>
 
-                <label class="form-toggle" for="setMaint">
-                  <input type="checkbox" id="setMaint" data-setting="site_maintenance" data-type="bool">
-                  <div class="form-toggle-switch"></div>
-                  <div class="form-toggle-label">
-                    وضع الصيانة
-                    <div class="form-toggle-desc">إيقاف الموقع مؤقتاً للصيانة</div>
+                <div class="form-group">
+                  <label class="form-label">لوجو المنصة</label>
+                  <div class="logo-upload-row">
+                    <div class="logo-preview-box" id="logoPreviewBox">
+                      <span class="logo-preview-placeholder">ن</span>
+                    </div>
+                    <div class="logo-upload-actions">
+                      <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+                      <button type="button" class="btn btn-primary btn-sm" id="logoUploadBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>رفع من الجهاز</span>
+                      </button>
+                      <button type="button" class="btn btn-outline btn-sm" id="logoClearBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        <span>مسح</span>
+                      </button>
+                    </div>
                   </div>
-                </label>
-              </section>
-
-              <!-- ===== IDENTITY ===== -->
-              <section class="settings-section" data-section="identity">
-                <div class="settings-panel-header">
-                  <h2 class="settings-panel-title">هوية النقابة</h2>
-                  <p class="settings-panel-desc">اللوجو، الاسم، بيانات الرئيس</p>
+                  <input type="hidden" id="setLogo" data-setting="app_identity.logo_url">
+                  <div class="form-hint">PNG, JPG, WEBP, SVG — بحد أقصى 2MB. يُحفظ كـ base64 في الداتابيز.</div>
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label" for="setUnionName">اسم النقابة</label>
-                  <input type="text" class="form-input" id="setUnionName" data-setting="app_identity.union_name" placeholder="نقابة تكنولوجيا المعلومات والبرمجيات">
-                </div>
-
-                <div class="form-group">
-                  <label class="form-label" for="setLogo">رابط اللوجو</label>
-                  <input type="url" class="form-input" id="setLogo" data-setting="app_identity.logo_url" placeholder="https://... أو ../assets/images/logo.svg" dir="ltr">
-                  <div class="form-hint">يظهر في الترويسة والفوتر وصفحات التحقق</div>
+                  <label class="form-label" for="setFavicon">رابط الفافيكون (اختياري)</label>
+                  <input type="url" class="form-input" id="setFavicon" data-setting="app_identity.favicon_url" placeholder="https://..." dir="ltr">
                 </div>
 
                 <div class="form-group">
                   <label class="form-label" for="setCommittee">اسم اللجنة</label>
                   <input type="text" class="form-input" id="setCommittee" data-setting="app_identity.committee_name" placeholder="لجنة التحول الرقمي والتدريب">
                 </div>
+              </section>
 
-                <div class="form-group">
-                  <label class="form-label" for="setPresName">اسم النقيب العام</label>
-                  <input type="text" class="form-input" id="setPresName" data-setting="app_identity.president_name" placeholder="المحاسب / محمود جميل">
+              <!-- ============ النقيب ============ -->
+              <section class="settings-section" data-section="president">
+                <div class="settings-panel-header">
+                  <h2 class="settings-panel-title">النقيب العام</h2>
+                  <p class="settings-panel-desc">الاسم، المسمى، الصورة، والكلمة</p>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="setPresName">اسم النقيب</label>
+                    <input type="text" class="form-input" id="setPresName" data-setting="app_identity.president_name" placeholder="المحاسب / محمود جميل">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="setPresLabel">مسمى النقيب</label>
+                    <input type="text" class="form-input" id="setPresLabel" data-setting="app_identity.president_label" placeholder="النقيب العام">
+                  </div>
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label" for="setPresLabel">مسمى النقيب</label>
-                  <input type="text" class="form-input" id="setPresLabel" data-setting="app_identity.president_label" placeholder="النقيب العام">
+                  <label class="form-label">صورة النقيب</label>
+                  <div class="logo-upload-row">
+                    <div class="logo-preview-box" id="presPhotoPreviewBox" style="border-radius: 50%;">
+                      <span class="logo-preview-placeholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                      </span>
+                    </div>
+                    <div class="logo-upload-actions">
+                      <input type="file" id="presPhotoFileInput" accept="image/png,image/jpeg,image/webp">
+                      <button type="button" class="btn btn-primary btn-sm" id="presPhotoUploadBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>رفع صورة</span>
+                      </button>
+                      <button type="button" class="btn btn-outline btn-sm" id="presPhotoClearBtn">
+                        <span>مسح</span>
+                      </button>
+                    </div>
+                  </div>
+                  <input type="hidden" id="setPresPhoto" data-setting="app_identity.president_photo_url">
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label" for="setPresPhoto">رابط صورة النقيب</label>
-                  <input type="url" class="form-input" id="setPresPhoto" data-setting="app_identity.president_photo_url" placeholder="https://..." dir="ltr">
+                  <label class="form-label" for="setPresMessage">كلمة النقيب</label>
+                  <textarea class="form-textarea" id="setPresMessage" data-setting="head_message" placeholder="كلمة تحفيزية أو رسالة من النقيب العام..." style="min-height: 140px;"></textarea>
+                  <div class="form-hint">تظهر في الصفحة الرئيسية تحت اسم النقيب</div>
+                </div>
+
+                <label class="form-toggle" for="setShowPresMsg">
+                  <input type="checkbox" id="setShowPresMsg" data-setting="head_message_visible" data-type="bool">
+                  <div class="form-toggle-switch"></div>
+                  <div class="form-toggle-label">
+                    إظهار كلمة النقيب
+                    <div class="form-toggle-desc">عرض الكلمة في الصفحة الرئيسية</div>
+                  </div>
+                </label>
+              </section>
+
+              <!-- ============ التواصل ============ -->
+              <section class="settings-section" data-section="contact">
+                <div class="settings-panel-header">
+                  <h2 class="settings-panel-title">بيانات التواصل</h2>
+                  <p class="settings-panel-desc">البريد، الهاتف، العنوان، والموقع</p>
                 </div>
 
                 <div class="form-row">
@@ -664,28 +365,30 @@
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label" for="setFooter">نص حقوق النشر</label>
-                  <input type="text" class="form-input" id="setFooter" data-setting="footer.copyright_text" placeholder="© 2026 نقابة تكنولوجيا المعلومات — جميع الحقوق محفوظة">
-                </div>
-              </section>
-
-              <!-- ===== APPEARANCE ===== -->
-              <section class="settings-section" data-section="appearance">
-                <div class="settings-panel-header">
-                  <h2 class="settings-panel-title">المظهر والثيمات</h2>
-                  <p class="settings-panel-desc">الثيم الافتراضي والمؤثرات</p>
+                  <label class="form-label" for="setWebsite">الموقع الإلكتروني</label>
+                  <input type="url" class="form-input" id="setWebsite" data-setting="app_identity.website_url" placeholder="https://itws.gov.eg" dir="ltr">
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label" for="setTheme">الثيم الافتراضي</label>
-                  <select class="form-select" id="setTheme" data-setting="theme.default">
-                    <option value="neon-dark">نيون داكن</option>
-                    <option value="gold-dark">ذهبي داكن</option>
-                    <option value="emerald">زمردي</option>
-                    <option value="ocean">المحيط</option>
-                    <option value="light">فاتح</option>
-                  </select>
-                  <div class="form-hint">يُطبّق على المستخدمين الجدد</div>
+                  <label class="form-label" for="setWorkingHours">ساعات العمل</label>
+                  <input type="text" class="form-input" id="setWorkingHours" data-setting="app_identity.working_hours" placeholder="الأحد - الخميس، 9 ص - 4 م">
+                </div>
+              </section>
+
+              <!-- ============ المظهر والثيمات ============ -->
+              <section class="settings-section" data-section="appearance">
+                <div class="settings-panel-header">
+                  <h2 class="settings-panel-title">المظهر والثيمات</h2>
+                  <p class="settings-panel-desc">الثيم الافتراضي، الخلفية المتحركة، والمؤشر</p>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">اختر الثيم الافتراضي</label>
+                  <div class="theme-grid" id="themeGrid">
+                    <div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">جاري تحميل الثيمات...</div>
+                  </div>
+                  <input type="hidden" id="setTheme" data-setting="theme.default">
+                  <div class="form-hint">الثيم الذي يظهر للمستخدمين الجدد — كل مستخدم يقدر يغيّره لاحقاً</div>
                 </div>
 
                 <label class="form-toggle" for="setBgEffects">
@@ -707,22 +410,257 @@
                 </label>
 
                 <div class="form-group">
-                  <label class="form-label" for="setSplashAnim">مستوى حركة شاشة التحميل</label>
-                  <select class="form-select" id="setSplashAnim" data-setting="splash_animation">
-                    <option value="low">منخفض</option>
-                    <option value="medium">متوسط</option>
-                    <option value="high">عالي</option>
+                  <label class="form-label" for="setBgDensity">كثافة الجزيئات</label>
+                  <select class="form-select" id="setBgDensity" data-setting="background.density">
+                    <option value="low">قليلة</option>
+                    <option value="medium">متوسطة</option>
+                    <option value="high">كثيفة</option>
                   </select>
-                </div>
-
-                <div class="form-group">
-                  <label class="form-label" for="setSplashDur">مدة شاشة التحميل (ms)</label>
-                  <input type="number" class="form-input" id="setSplashDur" data-setting="splash_duration" min="200" max="5000" step="100" placeholder="1400">
-                  <div class="form-hint">المدة الإجمالية لشاشة التحميل</div>
                 </div>
               </section>
 
-              <!-- ===== CERTIFICATES ===== -->
+              <!-- ============ شاشة الترحيب ============ -->
+              <section class="settings-section" data-section="splash">
+                <div class="settings-panel-header">
+                  <h2 class="settings-panel-title">شاشة الترحيب</h2>
+                  <p class="settings-panel-desc">مدة التحميل، العنوان، والمؤثرات</p>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="setIndexTitle">عنوان شاشة الترحيب</label>
+                  <input type="text" class="form-input" id="setIndexTitle" data-setting="index_page_title" placeholder="جاري التحميل...">
+                  <div class="form-hint">يظهر في تاب المتصفح أثناء التحميل</div>
+                </div>
+
+                <div class="form-group splash-slider-wrap">
+                  <label class="form-label" for="setSplashDur">مدة شاشة الترحيب</label>
+                  <div class="splash-slider-display">
+                    <span class="splash-slider-value" id="splashDurValue">1.4</span>
+                    <span class="splash-slider-unit">ثانية</span>
+                  </div>
+                  <input type="range" class="splash-slider" id="setSplashDur" data-setting="splash_duration" min="0.5" max="5" step="0.1" value="1.4">
+                  <div class="splash-slider-labels">
+                    <span>0.5 ثانية</span>
+                    <span>2.5 ثانية</span>
+                    <span>5 ثواني</span>
+                  </div>
+                  <div class="form-hint">المدة الإجمالية لشاشة التحميل قبل التحويل</div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="setSplashAnim">مستوى الحركة</label>
+                    <select class="form-select" id="setSplashAnim" data-setting="index_animation">
+                      <option value="low">منخفض</option>
+                      <option value="medium">متوسط</option>
+                      <option value="high">عالي</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="setSplashProgress">نوع التقدم</label>
+                    <select class="form-select" id="setSplashProgress" data-setting="index_progress_type">
+                      <option value="circular">دائري</option>
+                      <option value="bar">شريط أفقي</option>
+                    </select>
+                  </div>
+                </div>
+
+                <label class="form-toggle" for="setSplashShowPres">
+                  <input type="checkbox" id="setSplashShowPres" data-setting="index_show_president" data-type="bool">
+                  <div class="form-toggle-switch"></div>
+                  <div class="form-toggle-label">
+                    إظهار اسم النقيب في الأسفل
+                    <div class="form-toggle-desc">يظهر "النقيب العام — [الاسم]" تحت شاشة التحميل</div>
+                  </div>
+                </label>
+              </section>
+
+              <!-- ============ محتوى الصفحات ============ -->
+              <section class="settings-section" data-section="pages">
+                <div class="settings-panel-header">
+                  <h2 class="settings-panel-title">محتوى الصفحات</h2>
+                  <p class="settings-panel-desc">تحكم كامل في نصوص كل صفحة</p>
+                </div>
+
+                <!-- HOME -->
+                <details class="page-accordion" open>
+                  <summary>🏠 الصفحة الرئيسية <span class="badge">Home</span></summary>
+                  <div class="page-accordion-content">
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">شارة Hero</label>
+                        <input type="text" class="form-input" data-setting="hero_badge" placeholder="المنصة الرسمية للنقابة">
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">عنوان Hero — السطر الأول</label>
+                        <input type="text" class="form-input" data-setting="hero_title_1" placeholder="تحقق من الشهادات">
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">عنوان Hero — السطر الثاني</label>
+                      <input type="text" class="form-input" data-setting="hero_title_2" placeholder="واكتشف الأكاديميات">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">وصف Hero</label>
+                      <textarea class="form-textarea" data-setting="hero_description" placeholder="منصة رقمية متكاملة..."></textarea>
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">عنوان قسم المميزات</label>
+                        <input type="text" class="form-input" data-setting="features_title" placeholder="لماذا المنصة؟">
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">وصف قسم المميزات</label>
+                        <input type="text" class="form-input" data-setting="features_subtitle" placeholder="منظومة رقمية شاملة...">
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">عنوان قسم الخدمات</label>
+                        <input type="text" class="form-input" data-setting="services_title" placeholder="خدمات المنصة">
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">وصف قسم الخدمات</label>
+                        <input type="text" class="form-input" data-setting="services_subtitle" placeholder="كل ما تحتاجه...">
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">عنوان قسم الخطوات</label>
+                        <input type="text" class="form-input" data-setting="steps_title" placeholder="كيف تستخدم المنصة؟">
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">وصف قسم الخطوات</label>
+                        <input type="text" class="form-input" data-setting="steps_subtitle" placeholder="4 خطوات بسيطة...">
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">عنوان CTA</label>
+                        <input type="text" class="form-input" data-setting="cta_title" placeholder="هل تدير أكاديمية تدريبية؟">
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">وصف CTA</label>
+                        <input type="text" class="form-input" data-setting="cta_subtitle" placeholder="قدم طلب الاعتماد...">
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">عنوان قسم "عن المنصة"</label>
+                      <input type="text" class="form-input" data-setting="about_title" placeholder="عن المنصة">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">نص قسم "عن المنصة"</label>
+                      <textarea class="form-textarea" data-setting="about_text" placeholder="نص تعريفي..."></textarea>
+                    </div>
+                  </div>
+                </details>
+
+                <!-- ACADEMIES -->
+                <details class="page-accordion">
+                  <summary>🏛️ صفحة الأكاديميات <span class="badge">Academies</span></summary>
+                  <div class="page-accordion-content">
+                    <div class="form-group">
+                      <label class="form-label">شارة Hero</label>
+                      <input type="text" class="form-input" data-setting="academies_badge" placeholder="دليل رسمي">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">عنوان Hero</label>
+                      <input type="text" class="form-input" data-setting="academies_title" placeholder="الأكاديميات المعتمدة">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">وصف Hero</label>
+                      <textarea class="form-textarea" data-setting="academies_subtitle" placeholder="تصفح جميع الأكاديميات..."></textarea>
+                    </div>
+                  </div>
+                </details>
+
+                <!-- TRACK -->
+                <details class="page-accordion">
+                  <summary>📋 صفحة المتابعة <span class="badge">Track</span></summary>
+                  <div class="page-accordion-content">
+                    <div class="form-group">
+                      <label class="form-label">شارة Hero</label>
+                      <input type="text" class="form-input" data-setting="track_badge" placeholder="متابعة الطلب">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">عنوان Hero</label>
+                      <input type="text" class="form-input" data-setting="track_title" placeholder="تتبع طلب الاعتماد">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">وصف Hero</label>
+                      <textarea class="form-textarea" data-setting="track_subtitle" placeholder="أدخل رقم طلب الاعتماد..."></textarea>
+                    </div>
+                  </div>
+                </details>
+
+                <!-- VERIFY -->
+                <details class="page-accordion">
+                  <summary>✅ صفحة التحقق <span class="badge">Verify</span></summary>
+                  <div class="page-accordion-content">
+                    <div class="form-group">
+                      <label class="form-label">شارة Hero</label>
+                      <input type="text" class="form-input" data-setting="verify_badge" placeholder="التحقق الرسمي">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">عنوان Hero</label>
+                      <input type="text" class="form-input" data-setting="verify_title" placeholder="تحقق من صحة الشهادة">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">وصف Hero</label>
+                      <textarea class="form-textarea" data-setting="verify_subtitle" placeholder="امسح رمز QR..."></textarea>
+                    </div>
+                  </div>
+                </details>
+
+                <!-- STUDENT -->
+                <details class="page-accordion">
+                  <summary>🎓 صفحة المتدرب <span class="badge">Student</span></summary>
+                  <div class="page-accordion-content">
+                    <div class="form-group">
+                      <label class="form-label">شارة Hero</label>
+                      <input type="text" class="form-input" data-setting="student_badge" placeholder="صفحة المتدرب الرسمية">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">عنوان Hero</label>
+                      <input type="text" class="form-input" data-setting="student_title" placeholder="اعرض شهاداتك في مكان واحد">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">وصف Hero</label>
+                      <textarea class="form-textarea" data-setting="student_subtitle" placeholder="أدخل رقمك القومي..."></textarea>
+                    </div>
+                  </div>
+                </details>
+              </section>
+
+              <!-- ============ الفوتر ============ -->
+              <section class="settings-section" data-section="footer">
+                <div class="settings-panel-header">
+                  <h2 class="settings-panel-title">الفوتر</h2>
+                  <p class="settings-panel-desc">نص حقوق النشر، الروابط، والوصف</p>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="setFooterText">نص حقوق النشر</label>
+                  <input type="text" class="form-input" id="setFooterText" data-setting="footer.copyright_text" placeholder="© 2026 نقابة تكنولوجيا المعلومات — جميع الحقوق محفوظة">
+                  <div class="form-hint">اتركه فارغاً لتوليده تلقائياً باسم النقابة</div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="setFooterDesc">وصف الفوتر</label>
+                  <textarea class="form-textarea" id="setFooterDesc" data-setting="footer_description" placeholder="المنصة الرسمية لنقابة تكنولوجيا المعلومات..."></textarea>
+                </div>
+
+                <label class="form-toggle" for="setFooterShowPres">
+                  <input type="checkbox" id="setFooterShowPres" data-setting="footer_show_president" data-type="bool">
+                  <div class="form-toggle-switch"></div>
+                  <div class="form-toggle-label">
+                    إظهار اسم النقيب في الفوتر
+                    <div class="form-toggle-desc">يظهر "النقيب العام: [الاسم]" في أسفل الصفحة</div>
+                  </div>
+                </label>
+              </section>
+
+              <!-- ============ الشهادات ============ -->
               <section class="settings-section" data-section="certificates">
                 <div class="settings-panel-header">
                   <h2 class="settings-panel-title">إعدادات الشهادات</h2>
@@ -735,7 +673,6 @@
                     <input type="text" class="form-input" id="setCertPrefix" data-setting="certificate.prefix" placeholder="ITWS" dir="ltr">
                     <div class="form-hint">مثال: ITWS → ITWS-26-1A2B-3C4D</div>
                   </div>
-
                   <div class="form-group">
                     <label class="form-label" for="setCertYearMode">طول السنة</label>
                     <select class="form-select" id="setCertYearMode" data-setting="certificate.yearMode">
@@ -747,16 +684,14 @@
 
                 <div class="form-group">
                   <label class="form-label" for="setVerifyBaseUrl">رابط التحقق الأساسي</label>
-                  <input type="url" class="form-input" id="setVerifyBaseUrl" data-setting="accreditation.verify_base_url" placeholder="https://itworkerssyndicate.github.io/academymangment/verify.html" dir="ltr">
+                  <input type="url" class="form-input" id="setVerifyBaseUrl" data-setting="accreditation.verify_base_url" placeholder="https://itworkssyndicate.github.io/academymangment/verify.html" dir="ltr">
                   <div class="form-hint">يُستخدم في QR والـ CV</div>
                 </div>
 
                 <label class="form-toggle" for="setShowQr">
                   <input type="checkbox" id="setShowQr" data-setting="certificate.show_qr" data-type="bool">
                   <div class="form-toggle-switch"></div>
-                  <div class="form-toggle-label">
-                    إظهار رمز QR على الشهادات
-                  </div>
+                  <div class="form-toggle-label">إظهار رمز QR على الشهادات</div>
                 </label>
 
                 <label class="form-toggle" for="setCvStamp">
@@ -778,7 +713,7 @@
                 </div>
               </section>
 
-              <!-- ===== ACCREDITATION ===== -->
+              <!-- ============ الاعتماد ============ -->
               <section class="settings-section" data-section="accreditation">
                 <div class="settings-panel-header">
                   <h2 class="settings-panel-title">إعدادات الاعتماد</h2>
@@ -807,7 +742,7 @@
                 </div>
               </section>
 
-              <!-- ===== SECURITY ===== -->
+              <!-- ============ الأمان ============ -->
               <section class="settings-section" data-section="security">
                 <div class="settings-panel-header">
                   <h2 class="settings-panel-title">إعدادات الأمان</h2>
@@ -829,7 +764,6 @@
                   <div class="form-group">
                     <label class="form-label" for="setMaxAttempts">الحد الأقصى لمحاولات الدخول</label>
                     <input type="number" class="form-input" id="setMaxAttempts" data-setting="security.max_login_attempts" min="1" max="20" placeholder="5">
-                    <div class="form-hint">بعدها يتم قفل الحساب مؤقتاً</div>
                   </div>
                   <div class="form-group">
                     <label class="form-label" for="setLockoutMin">مدة القفل (دقائق)</label>
@@ -840,28 +774,18 @@
                 <div class="form-group">
                   <label class="form-label" for="setSessionTimeout">مدة الجلسة (دقائق)</label>
                   <input type="number" class="form-input" id="setSessionTimeout" data-setting="security.session_timeout_minutes" min="5" max="1440" placeholder="60">
-                  <div class="form-hint">بعدها ينتهي تسجيل الدخول تلقائياً</div>
                 </div>
-
-                <label class="form-toggle" for="setRequire2FA">
-                  <input type="checkbox" id="setRequire2FA" data-setting="security.require_2fa" data-type="bool">
-                  <div class="form-toggle-switch"></div>
-                  <div class="form-toggle-label">
-                    تفعيل 2FA للأدمن
-                    <div class="form-toggle-desc">يتطلب رمز تحقق إضافي عند الدخول</div>
-                  </div>
-                </label>
               </section>
 
-              <!-- ===== ADVANCED ===== -->
+              <!-- ============ متقدم ============ -->
               <section class="settings-section" data-section="advanced">
                 <div class="settings-panel-header">
                   <h2 class="settings-panel-title">إعدادات متقدمة</h2>
                   <p class="settings-panel-desc">وضع الصيانة، التوجيه، الإحصائيات</p>
                 </div>
 
-                <label class="form-toggle" for="setMaintAdv">
-                  <input type="checkbox" id="setMaintAdv" data-setting="maintenance.enabled" data-type="bool">
+                <label class="form-toggle" for="setMaint">
+                  <input type="checkbox" id="setMaint" data-setting="general.maintenance_mode" data-type="bool">
                   <div class="form-toggle-switch"></div>
                   <div class="form-toggle-label">
                     وضع الصيانة
@@ -871,52 +795,47 @@
 
                 <div class="form-group">
                   <label class="form-label" for="setMaintMsg">رسالة الصيانة</label>
-                  <textarea class="form-textarea" id="setMaintMsg" data-setting="maintenance.message" placeholder="المنصة تحت الصيانة، يرجى العودة لاحقاً"></textarea>
+                  <textarea class="form-textarea" id="setMaintMsg" data-setting="general.maintenance_message" placeholder="المنصة تحت الصيانة..."></textarea>
                 </div>
 
                 <div class="form-row">
                   <div class="form-group">
                     <label class="form-label" for="setRedirectAdmin">توجيه الأدمن بعد الدخول</label>
-                    <input type="text" class="form-input" id="setRedirectAdmin" data-setting="redirect.admin_to" placeholder="admin/index.html" dir="ltr">
+                    <input type="text" class="form-input" id="setRedirectAdmin" data-setting="behavior.redirect_admin_to" placeholder="admin/index.html" dir="ltr">
                   </div>
                   <div class="form-group">
                     <label class="form-label" for="setRedirectUser">توجيه المستخدم بعد الدخول</label>
-                    <input type="text" class="form-input" id="setRedirectUser" data-setting="redirect.user_to" placeholder="home.html" dir="ltr">
+                    <input type="text" class="form-input" id="setRedirectUser" data-setting="behavior.redirect_user_to" placeholder="home.html" dir="ltr">
                   </div>
-                </div>
-
-                <div class="form-group">
-                  <label class="form-label" for="setFooterText">نص حقوق النشر (Footer)</label>
-                  <input type="text" class="form-input" id="setFooterText" data-setting="footer.text" placeholder="© 2026 نقابة تكنولوجيا المعلومات — جميع الحقوق محفوظة">
                 </div>
 
                 <label class="form-toggle" for="setAnalytics">
-                  <input type="checkbox" id="setAnalytics" data-setting="analytics.enabled" data-type="bool">
+                  <input type="checkbox" id="setAnalytics" data-setting="analytics.tracking_enabled" data-type="bool">
                   <div class="form-toggle-switch"></div>
-                  <div class="form-toggle-label">
-                    تفعيل التحليلات
-                    <div class="form-toggle-desc">تتبع الزيارات والإحصائيات</div>
-                  </div>
+                  <div class="form-toggle-label">تفعيل التحليلات</div>
                 </label>
 
                 <div class="form-group">
                   <label class="form-label" for="setOnlineWindow">نافذة "متصل الآن" (دقائق)</label>
                   <input type="number" class="form-input" id="setOnlineWindow" data-setting="analytics.online_window_minutes" min="1" max="60" placeholder="5">
-                  <div class="form-hint">الزائر يُعتبر "متصل الآن" خلال هذه المدة بعد آخر نشاط</div>
                 </div>
               </section>
 
+              <!-- Save bar -->
+              <div class="save-bar">
+                <div class="save-info" id="saveInfo">لا توجد تغييرات</div>
+                <button type="button" class="btn btn-primary" id="saveAllBtn" disabled>حفظ التغييرات</button>
+              </div>
+
             </div>
-
           </div>
-
         </div>
       </main>
-
     </div>
   </div>
 
-  <!-- ============ Scripts ============ -->
+  <div class="toast" id="toast"></div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js"></script>
   <script src="../assets/js/utils.js"></script>
@@ -927,7 +846,6 @@
   <script src="../assets/js/ui/modal.js"></script>
   <script src="../assets/js/pages/admin/settings.js"></script>
 
-  <!-- Fallback: hide boot loader -->
   <script>
     (function () {
       function hideLoader() {
@@ -936,9 +854,7 @@
         bl.classList.add('hidden');
         bl.style.opacity = '0';
         bl.style.pointerEvents = 'none';
-        setTimeout(function () {
-          if (bl.parentNode) bl.parentNode.removeChild(bl);
-        }, 400);
+        setTimeout(function () { if (bl.parentNode) bl.parentNode.removeChild(bl); }, 400);
       }
       setTimeout(hideLoader, 2500);
     })();
