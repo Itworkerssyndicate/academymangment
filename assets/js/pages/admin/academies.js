@@ -1,7 +1,7 @@
 /* ============================================================
    ITWS PLATFORM — ADMIN ACADEMIES
-   Connected to app_settings + Supabase tables (academies,
-   academy_branches, certificates) with safe boot loader & UI
+   Loads logo, branding & data from AppSettings / cache / DB
+   without blocking page open or overriding working flows
    ============================================================ */
 
 (function (window, document) {
@@ -40,9 +40,9 @@
     unionNameEn: 'IT WORKERS SYNDICATE',
     committeeName: 'منظومة الإدارة والاعتماد الإلكتروني',
     logoUrl: '',
+    faviconUrl: '',
     copyrightText: '© 2026 نقابة تكنولوجيا المعلومات والبرمجيات — جميع الحقوق محفوظة',
-    footerDescription: 'المنصة الرسمية لنقابة تكنولوجيا المعلومات والبرمجيات للإدارة والاعتماد الإلكتروني.',
-    splashDuration: 1.2
+    footerDescription: 'المنصة الرسمية لنقابة تكنولوجيا المعلومات والبرمجيات للإدارة والاعتماد الإلكتروني.'
   };
 
   const PAGE_SIZE = 12;
@@ -96,37 +96,87 @@
     });
   }
 
-  function notify(message, type = 'info') {
-    if (window.Utils && typeof window.Utils.showToast === 'function') {
-      window.Utils.showToast(message, type);
-      return;
+  function cleanValue(val) {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'boolean' || typeof val === 'number') return String(val);
+    let str = String(val).trim();
+    if ((str.startsWith('"') && str.endsWith('"')) || (str.startsWith("'") && str.endsWith("'"))) {
+      try {
+        const parsed = JSON.parse(str);
+        if (typeof parsed === 'string') str = parsed.trim();
+      } catch (e) {
+        str = str.slice(1, -1).trim();
+      }
     }
-    if (typeof window.showToast === 'function') {
-      window.showToast(message, type);
-      return;
-    }
-    if (typeof window.toast === 'function') {
-      window.toast(message, type);
-      return;
-    }
-    console[type === 'error' ? 'error' : 'log']('[ITWS Academies]', message);
+    return str;
   }
 
-  function refreshIcons() {
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
-    }
+  function readLocalSettingsCache() {
+    const out = {};
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i);
+        if (!k) continue;
+        if (k.includes('app_settings') || k.includes('itws_settings') || k.includes('settings')) {
+          const raw = window.localStorage.getItem(k);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed)) {
+              parsed.forEach(item => {
+                if (item && item.key) out[item.key] = item.value;
+              });
+            } else {
+              Object.assign(out, parsed);
+            }
+          }
+        }
+      }
+    } catch (e) {}
+    return out;
   }
 
-  /* ============================================================
-     PLATFORM SETTINGS & BRANDING
-     ============================================================ */
+  function readAppSettingsObject() {
+    const out = {};
+    const appSet = window.AppSettings;
+    if (!appSet) return out;
+
+    try {
+      if (typeof appSet.getAll === 'function') {
+        Object.assign(out, appSet.getAll() || {});
+      }
+      if (appSet.state && typeof appSet.state === 'object') {
+        Object.assign(out, appSet.state);
+      }
+      if (appSet.cache && typeof appSet.cache === 'object') {
+        Object.assign(out, appSet.cache);
+      }
+      if (typeof appSet.get === 'function') {
+        [
+          'app_identity.union_name',
+          'app_identity.union_name_en',
+          'app_identity.committee_name',
+          'app_identity.logo_url',
+          'app_identity.favicon_url',
+          'footer.copyright_text',
+          'footer_description'
+        ].forEach(key => {
+          const val = appSet.get(key);
+          if (val !== undefined && val !== null && val !== '') {
+            out[key] = val;
+          }
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
 
   function applyBrandingToUI() {
     const s = state.settings;
     const unionName = s.unionName || DEFAULTS.unionName;
     const committeeName = s.committeeName || DEFAULTS.committeeName;
     const logoUrl = s.logoUrl || '';
+    const faviconUrl = s.faviconUrl || logoUrl;
 
     const setText = (id, text) => {
       const el = document.getElementById(id);
@@ -145,73 +195,76 @@
       const box = document.getElementById(id);
       if (!box) return;
       if (logoUrl) {
-        box.innerHTML = `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(unionName)}" onerror="this.parentElement.textContent='ITWS'">`;
+        box.innerHTML = `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(unionName)}" style="width:100%;height:100%;object-fit:contain;padding:6px;display:block;">`;
       } else {
         box.textContent = 'ITWS';
       }
     });
 
-    if (s.faviconUrl) {
-      let iconLink = document.querySelector('link[rel="icon"]');
-      if (!iconLink) {
-        iconLink = document.createElement('link');
-        iconLink.rel = 'icon';
-        document.head.appendChild(iconLink);
+    if (faviconUrl) {
+      let link = document.querySelector('link[rel="icon"]');
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
       }
-      iconLink.href = s.faviconUrl;
+      link.href = faviconUrl;
+    }
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
     }
   }
 
-  async function loadPlatformSettings() {
-    const map = {};
-
-    if (window.AppSettings && typeof window.AppSettings.getAll === 'function') {
-      try {
-        Object.assign(map, window.AppSettings.getAll() || {});
-      } catch (e) {}
-    }
-
-    const client = getClient();
-    if (client && typeof client.from === 'function') {
-      try {
-        const { data, error } = await client
-          .from(TABLES.settings)
-          .select('key, value')
-          .in('key', [
-            'app_identity.union_name',
-            'app_identity.union_name_en',
-            'app_identity.committee_name',
-            'app_identity.logo_url',
-            'app_identity.favicon_url',
-            'footer.copyright_text',
-            'footer_description',
-            'splash_duration'
-          ]);
-
-        if (!error && Array.isArray(data)) {
-          data.forEach(row => {
-            map[row.key] = row.value;
-          });
-        }
-      } catch (err) {
-        console.warn('[ITWS Academies] Settings fetch fallback:', err);
-      }
-    }
-
-    const parseStr = v => (typeof v === 'string' ? v.replace(/^"|"$/g, '') : v);
+  function hydrateSettingsFromLocalSources() {
+    const merged = {
+      ...readLocalSettingsCache(),
+      ...readAppSettingsObject()
+    };
 
     state.settings = {
-      unionName: parseStr(map['app_identity.union_name']) || DEFAULTS.unionName,
-      unionNameEn: parseStr(map['app_identity.union_name_en']) || DEFAULTS.unionNameEn,
-      committeeName: parseStr(map['app_identity.committee_name']) || DEFAULTS.committeeName,
-      logoUrl: parseStr(map['app_identity.logo_url']) || DEFAULTS.logoUrl,
-      faviconUrl: parseStr(map['app_identity.favicon_url']) || '',
-      copyrightText: parseStr(map['footer.copyright_text']) || DEFAULTS.copyrightText,
-      footerDescription: parseStr(map['footer_description']) || DEFAULTS.footerDescription,
-      splashDuration: Number(map['splash_duration']) || DEFAULTS.splashDuration
+      unionName: cleanValue(merged['app_identity.union_name'] || merged.union_name) || DEFAULTS.unionName,
+      unionNameEn: cleanValue(merged['app_identity.union_name_en'] || merged.union_name_en) || DEFAULTS.unionNameEn,
+      committeeName: cleanValue(merged['app_identity.committee_name'] || merged.committee_name) || DEFAULTS.committeeName,
+      logoUrl: cleanValue(merged['app_identity.logo_url'] || merged.logo_url) || DEFAULTS.logoUrl,
+      faviconUrl: cleanValue(merged['app_identity.favicon_url'] || merged.favicon_url) || DEFAULTS.faviconUrl,
+      copyrightText: cleanValue(merged['footer.copyright_text'] || merged.copyright_text) || DEFAULTS.copyrightText,
+      footerDescription: cleanValue(merged['footer_description'] || merged.footer_description) || DEFAULTS.footerDescription
     };
 
     applyBrandingToUI();
+  }
+
+  async function loadPlatformSettingsFromDB() {
+    const client = getClient();
+    if (!client || typeof client.from !== 'function') return;
+
+    try {
+      const { data, error } = await client
+        .from(TABLES.settings)
+        .select('key, value');
+
+      if (error || !Array.isArray(data) || !data.length) return;
+
+      const map = {};
+      data.forEach(row => {
+        if (row && row.key) map[row.key] = row.value;
+      });
+
+      state.settings = {
+        unionName: cleanValue(map['app_identity.union_name']) || state.settings.unionName || DEFAULTS.unionName,
+        unionNameEn: cleanValue(map['app_identity.union_name_en']) || state.settings.unionNameEn || DEFAULTS.unionNameEn,
+        committeeName: cleanValue(map['app_identity.committee_name']) || state.settings.committeeName || DEFAULTS.committeeName,
+        logoUrl: cleanValue(map['app_identity.logo_url']) || state.settings.logoUrl || DEFAULTS.logoUrl,
+        faviconUrl: cleanValue(map['app_identity.favicon_url']) || state.settings.faviconUrl || '',
+        copyrightText: cleanValue(map['footer.copyright_text']) || state.settings.copyrightText || DEFAULTS.copyrightText,
+        footerDescription: cleanValue(map['footer_description']) || state.settings.footerDescription || DEFAULTS.footerDescription
+      };
+
+      applyBrandingToUI();
+    } catch (e) {
+      console.warn('[ITWS Academies] Settings DB load:', e);
+    }
   }
 
   function hideBootLoader() {
@@ -220,7 +273,23 @@
     loader.classList.add('is-hidden');
     window.setTimeout(() => {
       if (loader.parentNode) loader.parentNode.removeChild(loader);
-    }, 400);
+    }, 350);
+  }
+
+  function notify(message, type = 'info') {
+    if (window.Utils && typeof window.Utils.showToast === 'function') {
+      window.Utils.showToast(message, type);
+      return;
+    }
+    if (typeof window.showToast === 'function') {
+      window.showToast(message, type);
+      return;
+    }
+    if (typeof window.toast === 'function') {
+      window.toast(message, type);
+      return;
+    }
+    console[type === 'error' ? 'error' : 'log']('[ITWS Academies]', message);
   }
 
   function getUser() {
@@ -228,9 +297,7 @@
       if (window.AuthGuard && typeof window.AuthGuard.getUser === 'function') {
         return window.AuthGuard.getUser();
       }
-    } catch (error) {
-      console.warn('[ITWS Academies] AuthGuard:', error);
-    }
+    } catch (e) {}
     return null;
   }
 
@@ -239,9 +306,7 @@
       if (window.Permissions && typeof window.Permissions.can === 'function' && window.Permissions.can(permission)) {
         return true;
       }
-    } catch (error) {
-      console.warn('[ITWS Academies] Permission check:', error);
-    }
+    } catch (e) {}
 
     const user = getUser();
     const role = String(user?.role || '').toLowerCase();
@@ -256,23 +321,6 @@
       (document.querySelector('main') || document.body).appendChild(root);
     }
     return root;
-  }
-
-  /* ============================================================
-     LOADING & ERROR STATES
-     ============================================================ */
-
-  function showLoader() {
-    const root = getRoot();
-    const logo = state.settings.logoUrl || '';
-
-    root.innerHTML = `
-      <div class="loading-state">
-        ${logo ? `<img src="${escapeHTML(logo)}" class="loading-logo" alt="ITWS" onerror="this.style.display='none'">` : ''}
-        <div class="spinner"></div>
-        <div>جاري تحميل بيانات الأكاديميات...</div>
-      </div>
-    `;
   }
 
   function showError(message) {
@@ -296,10 +344,6 @@
     const grid = $('.academies-grid', root);
     if (grid) root.insertBefore(notice, grid);
   }
-
-  /* ============================================================
-     DATABASE QUERIES
-     ============================================================ */
 
   async function loadAcademies() {
     const client = getClient();
@@ -326,7 +370,6 @@
       .in('academy_id', ids);
 
     if (error) {
-      console.warn('[ITWS Academies] Branches:', error.message);
       state.branches = [];
       state.additionalDataError = error.message;
       return;
@@ -348,7 +391,6 @@
       .in('academy_id', ids);
 
     if (error) {
-      console.warn('[ITWS Academies] Certificates:', error.message);
       state.certificates = [];
       state.additionalDataError = error.message;
       return;
@@ -359,18 +401,18 @@
   async function loadAllData() {
     if (state.loading) return;
 
-    await loadPlatformSettings();
+    hydrateSettingsFromLocalSources();
+    await loadPlatformSettingsFromDB();
 
     const client = getClient();
     if (!client || typeof client.from !== 'function') {
-      showError('عميل Supabase غير متاح حالياً. تأكد من تحميل SDK وملف supabase-client.js.');
+      hideBootLoader();
       return;
     }
 
     state.loading = true;
     state.lastError = null;
     state.additionalDataError = null;
-    showLoader();
 
     try {
       await loadAcademies();
@@ -392,10 +434,6 @@
       hideBootLoader();
     }
   }
-
-  /* ============================================================
-     FILTERS & HELPERS
-     ============================================================ */
 
   function getBranchCount(id) {
     return state.branches.filter(item => String(item.academy_id) === String(id)).length;
@@ -456,10 +494,6 @@
     state.page = 1;
     render();
   }
-
-  /* ============================================================
-     RENDER SECTIONS
-     ============================================================ */
 
   function renderStats() {
     const total = state.academies.length;
@@ -535,10 +569,13 @@
     const branches = getBranchCount(academy.id);
     const certificates = getCertificateCount(academy.id);
     const status = academy.status || '';
+    const fallbackLogo = state.settings.logoUrl
+      ? `<img class="academy-logo" src="${escapeHTML(state.settings.logoUrl)}" alt="ITWS">`
+      : `<div class="academy-placeholder">ITWS</div>`;
 
     const logo = academy.logo_url
-      ? `<img class="academy-logo" src="${escapeHTML(academy.logo_url)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=academy-placeholder>ITWS</div>'">`
-      : `<div class="academy-placeholder">ITWS</div>`;
+      ? `<img class="academy-logo" src="${escapeHTML(academy.logo_url)}" alt="" loading="lazy" onerror="this.outerHTML='${fallbackLogo.replace(/'/g, '&#39;')}'">`
+      : fallbackLogo;
 
     const canApprove = String(status).toLowerCase() === 'pending' && hasPermission('academies.approve');
 
@@ -582,10 +619,6 @@
       </article>
     `;
   }
-
-  /* ============================================================
-     MODAL & APPROVAL
-     ============================================================ */
 
   function viewAcademy(id) {
     const academy = state.academies.find(item => String(item.id) === String(id));
@@ -758,7 +791,9 @@
     `;
 
     bindEvents();
-    refreshIcons();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
   }
 
   function bindEvents() {
@@ -830,10 +865,6 @@
     });
   }
 
-  /* ============================================================
-     PUBLIC API
-     ============================================================ */
-
   window.AdminAcademies = {
     __initialized: true,
     init: loadAllData,
@@ -857,10 +888,6 @@
     }
   };
 
-  /* ============================================================
-     STARTUP
-     ============================================================ */
-
   let started = false;
 
   async function start() {
@@ -868,42 +895,22 @@
     started = true;
 
     initSidebarControls();
-    await loadPlatformSettings();
+    hydrateSettingsFromLocalSources();
 
-    // إغلاق أمان للودر حتى لو تأخر Supabase
-    const safetyTimer = window.setTimeout(hideBootLoader, 2000);
+    // افتح الشاشة فوراً ولا تعلق اللودر
+    window.setTimeout(hideBootLoader, 300);
 
-    const runLoad = async () => {
-      window.clearTimeout(safetyTimer);
-      await loadAllData();
-    };
+    await loadAllData();
+    hideBootLoader();
 
-    if (getClient()) {
-      runLoad();
-      return;
-    }
-
-    showLoader();
-
-    window.addEventListener('supabase:ready', runLoad, { once: true });
-    window.addEventListener('supabase:error', event => {
-      window.clearTimeout(safetyTimer);
-      showError(event.detail?.message || 'تعذر تهيئة اتصال قاعدة البيانات.');
+    window.addEventListener('supabase:ready', () => {
+      loadAllData();
     }, { once: true });
 
-    let attempts = 0;
-    const poll = window.setInterval(() => {
-      attempts++;
-      if (getClient()) {
-        window.clearInterval(poll);
-        runLoad();
-      } else if (attempts >= 25) {
-        window.clearInterval(poll);
-        if (!state.initialized) {
-          showError('تعذر الاتصال بقاعدة البيانات حالياً. تأكد من إعدادات الاتصال وأعد المحاولة.');
-        }
-      }
-    }, 100);
+    window.addEventListener('settings:changed', () => {
+      hydrateSettingsFromLocalSources();
+      loadPlatformSettingsFromDB();
+    });
   }
 
   const modal = $('#academyModal');
