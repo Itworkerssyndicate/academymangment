@@ -8,19 +8,19 @@
 (function () {
   'use strict';
 
-  const VerifyService = {
+  var VerifyService = {
     /* -------- Config -------- */
-    getTable() {
+    getTable: function () {
       try {
         if (window.AppSettings && typeof window.AppSettings.get === 'function') {
-          const t = window.AppSettings.get('certificates.table_name', 'certificates');
+          var t = window.AppSettings.get('certificates.table_name', 'certificates');
           if (t) return t;
         }
       } catch (e) { /* noop */ }
       return 'certificates';
     },
 
-    getClient() {
+    getClient: function () {
       return window.SupabaseClient
           || window.supabaseClient
           || window.supabase
@@ -29,19 +29,21 @@
     },
 
     /* -------- Verify -------- */
-    async verify(input) {
-      const client = this.getClient();
+    verify: function (input) {
+      var self = this;
+      var client = this.getClient();
+
       if (!client || typeof client.from !== 'function') {
-        throw new Error('Supabase client not available');
+        return Promise.reject(new Error('Supabase client not available'));
       }
 
-      const norm = String(input || '').trim().toUpperCase();
-      if (!norm || norm.length < 4) return null;
+      var norm = String(input || '').trim().toUpperCase();
+      if (!norm || norm.length < 4) return Promise.resolve(null);
 
-      const table = this.getTable();
+      var table = this.getTable();
 
       // Try multiple likely field names — defensive against schema
-      const attempts = [
+      var attempts = [
         { field: 'certificate_code',   value: norm },
         { field: 'certificate_code',   value: norm.toLowerCase() },
         { field: 'code',               value: norm },
@@ -52,37 +54,36 @@
         { field: 'verification_token', value: norm },
       ];
 
-      for (const a of attempts) {
-        try {
-          const { data, error } = await client
+      return attempts.reduce(function (chain, attempt) {
+        return chain.then(function (found) {
+          if (found) return found;
+
+          return client
             .from(table)
             .select('*')
-            .eq(a.field, a.value)
-            .maybeSingle();
-
-          // No rows = keep trying
-          if (error && error.code === 'PGRST116') continue;
-
-          // Column doesn't exist = keep trying
-          if (error && (error.code === '42703' || error.code === 'PGRST204')) continue;
-
-          if (error) throw error;
-
-          if (data) return this._normalize(data);
-        } catch (e) {
-          if (e.code === '42703' || e.code === 'PGRST204') continue;
-          // Network or permission error = stop
-          throw e;
-        }
-      }
-
-      return null;
+            .eq(attempt.field, attempt.value)
+            .maybeSingle()
+            .then(function (res) {
+              if (res.error) {
+                // Column doesn't exist or no rows → try next
+                if (res.error.code === 'PGRST116' ||
+                    res.error.code === '42703'   ||
+                    res.error.code === 'PGRST204') {
+                  return null;
+                }
+                throw res.error;
+              }
+              if (res.data) return self._normalize(res.data);
+              return null;
+            });
+        });
+      }, Promise.resolve(null));
     },
 
     /* -------- Normalize -------- */
-    _normalize(c) {
-      const statusRaw = String(c.status || 'verified').toLowerCase();
-      const revoked =
+    _normalize: function (c) {
+      var statusRaw = String(c.status || 'verified').toLowerCase();
+      var revoked =
         c.revoked === true ||
         c.is_revoked === true ||
         statusRaw === 'revoked' ||
@@ -94,15 +95,15 @@
         raw: c,
         code:         c.certificate_code || c.code || c.cert_code || '',
         token:        c.verify_token || c.verification_token || '',
-        studentName:  c.student_name || c.full_name || c.name || c.student?.name || '',
+        studentName:  c.student_name || c.full_name || c.name || (c.student && c.student.name) || '',
         nationalId:   c.national_id || '',
         courseName:   c.course_name || c.course || c.title || c.training_course || '',
-        academyName:  c.academy_name || c.academy || c.provider || c.academy?.name || '',
+        academyName:  c.academy_name || c.academy || c.provider || (c.academy && c.academy.name) || '',
         issuedAt:     c.issued_at || c.issue_date || c.date || c.created_at || null,
         grade:        c.grade || c.result || c.score || '',
         hours:        Number(c.hours || c.training_hours || c.duration_hours || 0) || 0,
         status:       revoked ? 'revoked' : (statusRaw === 'pending' ? 'pending' : 'verified'),
-        revoked,
+        revoked:      revoked,
         revokeReason: c.revoke_reason || c.revocation_reason || c.cancellation_reason || '',
         revokedAt:    c.revoked_at || c.cancelled_at || null,
         verifyUrl:    c.verify_url || '',
