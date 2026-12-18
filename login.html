@@ -463,12 +463,12 @@
        ═══════════════════════════════════════════════════════════ */
 
     var ROLE_ROUTES = {
-      'super_admin': 'admin/academies.html',
-      'admin': 'admin/academies.html',
-      'committee_member': 'admin/academies.html',
-      'academy': 'academy/dashboard.html',
-      'visitor': 'index.html'
-    };
+   'super_admin': 'admin/dashboard.html',
+   'admin': 'admin/dashboard.html',
+   'committee_member': 'admin/dashboard.html',
+   'academy': 'academy/dashboard.html',
+   'visitor': 'index.html'
+ };
 
     function routeByRole(role) {
       return ROLE_ROUTES[role] || 'index.html';
