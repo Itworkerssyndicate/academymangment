@@ -12,1004 +12,343 @@
 
   <style>
     :root {
-      --primary: #48a9e8; --primary-hover: #2698d8; --primary-dark: #17669f;
+      --primary: #48a9e8;
+      --primary-hover: #2698d8;
+      --primary-dark: #17669f;
       --primary-soft: rgba(72,169,232,.15);
-      --bg: #0a0e14; --surface: #111827; --surface-2: #1a2332;
+      --bg: #0a0e14;
+      --surface: #111827;
       --border: rgba(255,255,255,.08);
-      --text: #f1f5f9; --text-muted: #94a3b8;
-      --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #3b82f6;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
     }
-    [hidden] { display: none !important; }
+
     *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
     html, body {
-      margin: 0; padding: 0; min-height: 100vh;
-      direction: rtl; overflow-x: hidden;
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      direction: rtl;
       font-family: 'Cairo', Tahoma, sans-serif;
-      background: var(--bg); color: var(--text); line-height: 1.6;
+      background: var(--bg);
+      color: var(--text);
       -webkit-font-smoothing: antialiased;
     }
-    body::before {
-      content: ""; position: fixed; inset: 0;
+
+    /* Full screen container */
+    #splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    /* Animated background */
+    #splash::before {
+      content: "";
+      position: absolute;
+      inset: 0;
       background:
-        radial-gradient(ellipse 50% 40% at 20% 20%, var(--primary-soft) 0%, transparent 70%),
-        radial-gradient(ellipse 40% 30% at 80% 80%, var(--primary-soft) 0%, transparent 70%);
-      pointer-events: none; z-index: 0;
-      animation: bgFloat 12s ease-in-out infinite;
+        radial-gradient(ellipse 55% 45% at 20% 20%, var(--primary-soft) 0%, transparent 65%),
+        radial-gradient(ellipse 45% 35% at 80% 80%, var(--primary-soft) 0%, transparent 65%);
+      pointer-events: none;
+      z-index: 0;
+      animation: bgFloat 8s ease-in-out infinite;
     }
     @keyframes bgFloat {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: .65; transform: scale(1.06); }
+      50% { opacity: .65; transform: scale(1.08); }
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       WELCOME OVERLAY
-       ═══════════════════════════════════════════════════════════ */
-    #welcomeOverlay {
-      position: fixed; inset: 0; z-index: 10000;
-      background: var(--bg);
-      display: flex; align-items: center; justify-content: center;
-      padding: 20px;
-      opacity: 0; pointer-events: none;
-      transition: opacity .5s ease;
+    /* Decorative rings */
+    #splash::after {
+      content: "";
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      border: 1px solid var(--primary-soft);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+      animation: ringFloat 4s ease-in-out infinite;
     }
-    #welcomeOverlay.show { opacity: 1; pointer-events: auto; }
-    #welcomeOverlay.hidden { display: none; }
-    .welcome-content {
+    @keyframes ringFloat {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: .5; }
+      50% { transform: translate(-50%, -50%) scale(1.15); opacity: .2; }
+    }
+
+    /* Content */
+    .splash-content {
+      position: relative;
+      z-index: 2;
+      max-width: 620px;
+      width: 100%;
       text-align: center;
-      max-width: 500px;
-      animation: welcomeIn .7s cubic-bezier(.34,1.56,.64,1);
+      animation: contentIn .9s cubic-bezier(.34,1.56,.64,1);
     }
-    @keyframes welcomeIn {
-      0% { opacity: 0; transform: scale(.8) translateY(20px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+    @keyframes contentIn {
+      0% { opacity: 0; transform: translateY(30px) scale(.9); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .welcome-logo {
-      width: 110px; height: 110px; border-radius: 26px;
-      margin: 0 auto 24px;
+
+    /* Logo */
+    .splash-logo {
+      width: 140px;
+      height: 140px;
+      border-radius: 32px;
+      margin: 0 auto 28px;
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      display: grid; place-items: center;
-      color: #fff; font-weight: 900; font-size: 36px;
-      box-shadow: 0 0 0 12px var(--primary-soft), 0 25px 70px var(--primary-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: 42px;
+      letter-spacing: -2px;
       overflow: hidden;
-      animation: logoPulse 2.5s ease-in-out infinite;
+      box-shadow:
+        0 0 0 14px var(--primary-soft),
+        0 30px 80px var(--primary-soft);
+      animation: logoPulse 2.6s ease-in-out infinite;
+      position: relative;
+    }
+    .splash-logo::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.25), transparent 55%);
+      pointer-events: none;
     }
     @keyframes logoPulse {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.05); }
+      50% { transform: scale(1.06); }
     }
-    .welcome-logo img { width: 100%; height: 100%; object-fit: contain; padding: 12px; }
-    .welcome-title {
-      margin: 0 0 8px; font-size: 24px; font-weight: 900;
-      color: var(--text); line-height: 1.3;
-    }
-    .welcome-subtitle {
-      margin: 0 0 14px; font-size: 14px; color: var(--primary);
-      font-weight: 700;
-    }
-    .welcome-desc {
-      margin: 0 0 22px; font-size: 13px; color: var(--text-muted);
-      line-height: 1.8;
-    }
-    .welcome-skip {
-      padding: 8px 20px; border-radius: 10px;
-      background: transparent; border: 1px solid var(--border);
-      color: var(--text-muted); font-family: inherit;
-      font-size: 12px; font-weight: 700;
-      cursor: pointer; transition: .2s;
-    }
-    .welcome-skip:hover {
-      border-color: var(--primary); color: var(--primary);
-    }
-    .welcome-progress {
-      height: 3px; margin-top: 24px;
-      background: var(--border); border-radius: 2px;
-      overflow: hidden;
-    }
-    .welcome-progress-bar {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, var(--primary), var(--primary-hover));
-      transition: width linear;
+    .splash-logo img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       TOP NAV
-       ═══════════════════════════════════════════════════════════ */
-    .topnav {
-      position: sticky; top: 0; z-index: 100;
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; padding: 14px clamp(16px, 2.5vw, 28px);
-      background: rgba(17,24,39,.85);
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(12px);
-    }
-    .topnav-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .brand-logo {
-      width: 42px; height: 42px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      display: grid; place-items: center;
-      color: #fff; font-weight: 900; font-size: 13px;
-      overflow: hidden; flex-shrink: 0;
-      box-shadow: 0 4px 12px var(--primary-soft);
-    }
-    .brand-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
-    .brand-info { min-width: 0; }
-    .brand-name {
-      font-size: 14px; font-weight: 800;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .brand-sub {
-      font-size: 11px; color: var(--text-muted);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .topnav-actions { display: flex; gap: 8px; flex-shrink: 0; }
-    .nav-btn {
-      padding: 8px 16px; border-radius: 10px;
-      font-family: inherit; font-size: 12px; font-weight: 700;
-      text-decoration: none; cursor: pointer;
-      border: 1.5px solid transparent;
-      transition: .2s; display: inline-flex; align-items: center; gap: 6px;
-      white-space: nowrap;
-    }
-    .nav-btn.outline {
-      background: transparent; border-color: var(--border);
-      color: var(--text-muted);
-    }
-    .nav-btn.outline:hover { border-color: var(--primary); color: var(--primary); }
-    .nav-btn.primary {
-      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-      color: #fff; box-shadow: 0 4px 12px var(--primary-soft);
-    }
-    .nav-btn.primary:hover { transform: translateY(-1px); }
-
-    /* ═══════════════════════════════════════════════════════════
-       MAIN
-       ═══════════════════════════════════════════════════════════ */
-    main { position: relative; z-index: 1; }
-    section { padding: clamp(30px, 5vw, 60px) clamp(16px, 2.5vw, 28px); }
-    .container { max-width: 1280px; margin-inline: auto; width: 100%; }
-
-    /* ─── HERO ─── */
-    .hero {
-      text-align: center;
-      padding-top: clamp(40px, 7vw, 80px);
-    }
-    .hero-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 14px; border-radius: 20px;
-      background: var(--primary-soft); color: var(--primary);
-      font-size: 11px; font-weight: 800;
-      margin-bottom: 16px;
-    }
-    .hero h1 {
-      margin: 0 0 14px;
-      font-size: clamp(24px, 4vw, 40px);
-      font-weight: 900; line-height: 1.25;
-      background: linear-gradient(135deg, var(--text) 30%, var(--primary));
-      -webkit-background-clip: text; background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .hero p {
-      margin: 0 auto 28px; max-width: 600px;
-      font-size: clamp(13px, 1.5vw, 15px);
-      color: var(--text-muted); line-height: 1.9;
-    }
-    .hero-verify {
-      display: flex; gap: 10px; max-width: 540px;
-      margin: 0 auto 20px;
-    }
-    .hero-verify input {
-      flex: 1; padding: 14px 16px;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      color: var(--text); font-family: inherit;
-      font-size: 14px; font-weight: 700;
-      outline: none; text-align: center; letter-spacing: 1px;
-      min-height: 50px;
-    }
-    .hero-verify input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 4px var(--primary-soft);
-    }
-    .hero-verify input::placeholder {
-      color: var(--text-muted); font-weight: 400; letter-spacing: 0;
-    }
-    .hero-verify button {
-      padding: 0 22px; min-height: 50px;
-      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-      color: #fff; border: none; border-radius: 12px;
-      font-family: inherit; font-size: 14px; font-weight: 800;
-      cursor: pointer; transition: .25s;
-      box-shadow: 0 6px 20px var(--primary-soft);
-      white-space: nowrap;
-    }
-    .hero-verify button:hover { transform: translateY(-2px); }
-    .hero-ctas {
-      display: flex; gap: 10px; justify-content: center;
-      flex-wrap: wrap;
-    }
-    .hero-cta {
-      padding: 11px 22px; border-radius: 12px;
-      font-family: inherit; font-size: 13px; font-weight: 800;
-      cursor: pointer; text-decoration: none;
-      display: inline-flex; align-items: center; gap: 8px;
-      transition: .25s;
-    }
-    .hero-cta.primary {
-      background: var(--primary); color: #fff;
-      border: 1.5px solid var(--primary);
-    }
-    .hero-cta.primary:hover { background: var(--primary-hover); }
-    .hero-cta.outline {
-      background: transparent; color: var(--text);
-      border: 1.5px solid var(--border);
-    }
-    .hero-cta.outline:hover {
-      border-color: var(--primary); color: var(--primary);
-    }
-
-    /* ─── STATS ─── */
-    .stats-section {
-      padding-top: 0; padding-bottom: 20px;
-    }
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      max-width: 800px; margin-inline: auto;
-    }
-    .stat-box {
-      padding: 20px 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      text-align: center;
-      transition: .25s;
-    }
-    .stat-box:hover {
-      transform: translateY(-3px); border-color: var(--primary);
-      box-shadow: 0 12px 30px rgba(0,0,0,.15);
-    }
-    .stat-box-icon {
-      width: 40px; height: 40px;
-      margin: 0 auto 10px;
-      border-radius: 10px;
-      background: var(--primary-soft);
-      color: var(--primary);
-      display: grid; place-items: center;
-    }
-    .stat-box-value {
-      font-size: 28px; font-weight: 900; color: var(--text);
-      line-height: 1.2;
-    }
-    .stat-box-label {
-      font-size: 11px; color: var(--text-muted);
-      font-weight: 700; margin-top: 4px;
-    }
-
-    /* ─── DIRECTORY ─── */
-    .directory-header {
-      text-align: center; margin-bottom: 28px;
-    }
-    .directory-header h2 {
-      margin: 0 0 8px;
-      font-size: clamp(20px, 2.5vw, 26px);
+    /* Title */
+    .splash-title {
+      margin: 0 0 12px;
+      font-size: clamp(22px, 4vw, 36px);
       font-weight: 900;
-    }
-    .directory-header p {
-      margin: 0; font-size: 13px; color: var(--text-muted);
-      line-height: 1.8;
+      line-height: 1.25;
+      color: var(--text);
+      letter-spacing: -.5px;
     }
 
-    .directory-filters {
-      display: flex; gap: 10px; margin-bottom: 22px;
-      flex-wrap: wrap; justify-content: center;
-    }
-    .filter-input, .filter-select {
-      padding: 10px 14px; min-height: 42px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text); font-family: inherit;
-      font-size: 13px; outline: none;
-      transition: .25s;
-    }
-    .filter-input { flex: 1; min-width: 220px; max-width: 360px; }
-    .filter-select { min-width: 150px; cursor: pointer; }
-    .filter-input:focus, .filter-select:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-soft);
-    }
-    .filter-select option { background: var(--surface); color: var(--text); }
-
-    .directory-count {
-      text-align: center; margin-bottom: 16px;
-      font-size: 12px; color: var(--text-muted);
-    }
-    .directory-count strong { color: var(--primary); }
-
-    .directory-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .academy-card {
-      padding: 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      transition: .25s;
-      cursor: pointer;
-      display: flex; flex-direction: column;
-      min-width: 0;
-    }
-    .academy-card:hover {
-      transform: translateY(-4px);
-      border-color: var(--primary);
-      box-shadow: 0 15px 40px rgba(0,0,0,.2);
-    }
-    .academy-head {
-      display: flex; align-items: center; gap: 12px;
-      margin-bottom: 14px; min-width: 0;
-    }
-    .academy-logo {
-      width: 52px; height: 52px; flex-shrink: 0;
-      border-radius: 12px;
-      background: linear-gradient(145deg, var(--primary), var(--primary-dark));
-      display: grid; place-items: center;
-      color: #fff; font-weight: 900; font-size: 14px;
-      overflow: hidden;
-    }
-    .academy-logo img { width: 100%; height: 100%; object-fit: cover; }
-    .academy-title {
-      flex: 1; min-width: 0;
-    }
-    .academy-name {
-      margin: 0; font-size: 14px; font-weight: 800;
-      overflow-wrap: anywhere; line-height: 1.3;
-    }
-    .academy-name-en {
-      font-size: 11px; color: var(--text-muted);
-      margin-top: 2px; overflow-wrap: anywhere;
-    }
-    .academy-badge {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 4px 10px; border-radius: 20px;
-      background: rgba(16,185,129,.15);
-      color: #54dfae;
-      font-size: 10px; font-weight: 800;
-      margin-bottom: 10px;
-      align-self: flex-start;
-    }
-    .academy-meta {
-      display: grid; gap: 6px;
-      margin-top: auto;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-    .academy-meta-row {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; font-size: 11px;
-    }
-    .academy-meta-row .label {
-      color: var(--text-muted); flex-shrink: 0;
-    }
-    .academy-meta-row .value {
-      font-weight: 700; color: var(--text);
-      overflow-wrap: anywhere; text-align: left;
-    }
-    .academy-meta-row .value.accred {
+    /* Subtitle */
+    .splash-subtitle {
+      margin: 0 0 16px;
+      font-size: clamp(13px, 1.8vw, 16px);
+      font-weight: 700;
       color: var(--primary);
-      font-family: monospace; direction: ltr;
-      letter-spacing: .5px;
+      line-height: 1.4;
     }
 
-    .directory-loadmore {
-      display: flex; justify-content: center; margin-top: 24px;
+    /* Description */
+    .splash-desc {
+      margin: 0 0 32px;
+      font-size: clamp(12px, 1.4vw, 14px);
+      color: var(--text-muted);
+      line-height: 1.9;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
     }
-    .loadmore-btn {
-      padding: 10px 22px; border-radius: 10px;
-      background: transparent;
-      border: 1.5px solid var(--border);
-      color: var(--text-muted); font-family: inherit;
-      font-size: 12px; font-weight: 700;
-      cursor: pointer; transition: .2s;
-    }
-    .loadmore-btn:hover {
-      border-color: var(--primary); color: var(--primary);
-    }
-    .loadmore-btn:disabled { opacity: .45; cursor: not-allowed; }
 
-    .directory-empty {
-      grid-column: 1 / -1;
-      padding: 40px 20px; text-align: center;
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: 16px;
+    /* Loading indicator */
+    .splash-loading {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
       color: var(--text-muted);
-      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
     }
-    .directory-loading {
-      grid-column: 1 / -1;
-      padding: 50px 20px; text-align: center;
-      color: var(--text-muted);
-    }
-    .directory-loading .spinner {
-      width: 32px; height: 32px;
-      margin: 0 auto 12px;
-      border: 3px solid var(--primary-soft);
+    .splash-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--primary-soft);
       border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin .8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* ─── ABOUT ─── */
-    .about-section {
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-    }
-    .about-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 40px;
-      align-items: center;
-    }
-    .about-info h2 {
-      margin: 0 0 14px;
-      font-size: clamp(20px, 2.5vw, 26px);
-      font-weight: 900;
-    }
-    .about-info p {
-      margin: 0 0 20px;
-      font-size: 14px; color: var(--text-muted);
-      line-height: 1.9;
-    }
-    .about-contact {
-      display: grid; gap: 10px;
-    }
-    .about-contact-item {
-      display: flex; align-items: center; gap: 12px;
-      padding: 12px 14px;
-      background: var(--bg);
-      border-radius: 10px;
-      transition: .2s;
-    }
-    .about-contact-item:hover {
-      background: var(--surface-2);
-    }
-    .about-contact-icon {
-      width: 36px; height: 36px; flex-shrink: 0;
-      border-radius: 10px;
-      background: var(--primary-soft);
-      color: var(--primary);
-      display: grid; place-items: center;
-    }
-    .about-contact-body { min-width: 0; flex: 1; }
-    .about-contact-label {
-      font-size: 10px; color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-    .about-contact-value {
-      font-size: 13px; font-weight: 700; color: var(--text);
-      overflow-wrap: anywhere;
-    }
-    .about-contact-value a {
-      color: var(--text); text-decoration: none;
-    }
-    .about-contact-value a:hover { color: var(--primary); }
-
-    .about-viz {
-      display: grid; place-items: center;
-      aspect-ratio: 1;
-      max-width: 380px; margin-inline: auto;
-      border-radius: 30px;
-      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      box-shadow: 0 30px 80px var(--primary-soft);
-      position: relative; overflow: hidden;
-    }
-    .about-viz::before {
-      content: ""; position: absolute; inset: 0;
-      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.2), transparent 60%);
-    }
-    .about-viz-logo {
-      position: relative; z-index: 1;
-      width: 130px; height: 130px;
-      border-radius: 30px;
-      background: rgba(255,255,255,.15);
-      backdrop-filter: blur(10px);
-      display: grid; place-items: center;
-      color: #fff; font-weight: 900; font-size: 42px;
+    /* Progress bar */
+    .splash-progress {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--border);
+      z-index: 10;
       overflow: hidden;
-      border: 1px solid rgba(255,255,255,.2);
     }
-    .about-viz-logo img {
-      width: 100%; height: 100%; object-fit: contain; padding: 14px;
+    .splash-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--primary-hover));
+      box-shadow: 0 0 12px var(--primary);
+      transition: width linear;
     }
 
-    /* ─── REGISTER CTA ─── */
-    .register-cta {
-      text-align: center;
-      padding: clamp(30px, 5vw, 60px) clamp(16px, 2.5vw, 28px);
-    }
-    .register-cta-box {
-      max-width: 720px; margin-inline: auto;
-      padding: 34px 26px;
-      background: linear-gradient(135deg, var(--surface), var(--surface-2));
+    /* Skip button */
+    .skip-btn {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 22px;
+      background: rgba(255,255,255,.05);
       border: 1px solid var(--border);
-      border-radius: 22px;
-      position: relative; overflow: hidden;
-    }
-    .register-cta-box::before {
-      content: ""; position: absolute; top: -50%; left: -20%;
-      width: 400px; height: 400px;
-      background: radial-gradient(circle, var(--primary-soft), transparent 70%);
-      pointer-events: none;
-    }
-    .register-cta h2 {
-      margin: 0 0 10px;
-      font-size: clamp(18px, 2.5vw, 24px);
-      font-weight: 900;
-      position: relative;
-    }
-    .register-cta p {
-      margin: 0 0 22px;
-      font-size: 13px; color: var(--text-muted);
-      line-height: 1.8;
-      position: relative;
-      max-width: 560px; margin-inline: auto;
-    }
-    .register-cta-actions {
-      display: flex; gap: 10px; justify-content: center;
-      flex-wrap: wrap; position: relative;
-    }
-    .register-btn {
-      padding: 12px 24px; border-radius: 12px;
-      font-family: inherit; font-size: 13px; font-weight: 800;
-      cursor: pointer; text-decoration: none;
-      display: inline-flex; align-items: center; gap: 8px;
+      border-radius: 10px;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
       transition: .25s;
+      z-index: 11;
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .register-btn.primary {
+    .skip-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Developer credit (optional) */
+    .dev-credit {
+      position: fixed;
+      bottom: 14px;
+      right: 18px;
+      font-size: 10px;
+      color: var(--text-muted);
+      opacity: .5;
+      z-index: 11;
+      font-weight: 600;
+    }
+
+    /* Error state */
+    .splash-error {
+      max-width: 480px;
+      padding: 30px 24px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid rgba(245,158,11,.3);
+      border-radius: 16px;
+      position: relative;
+      z-index: 2;
+    }
+    .splash-error h2 {
+      margin: 0 0 10px;
+      color: #f4c66f;
+      font-size: 18px;
+    }
+    .splash-error p {
+      margin: 0 0 20px;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+    .splash-error-btn {
+      padding: 10px 24px;
       background: linear-gradient(135deg, var(--primary), var(--primary-hover));
       color: #fff;
-      box-shadow: 0 6px 20px var(--primary-soft);
-    }
-    .register-btn.primary:hover { transform: translateY(-2px); }
-    .register-btn.outline {
-      background: transparent;
-      border: 1.5px solid var(--border);
-      color: var(--text);
-    }
-    .register-btn.outline:hover {
-      border-color: var(--primary); color: var(--primary);
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       MODAL (Academy details)
-       ═══════════════════════════════════════════════════════════ */
-    .modal-overlay {
-      position: fixed; inset: 0; z-index: 9999;
-      display: none; align-items: center; justify-content: center;
-      padding: 16px; background: rgba(0,0,0,.78);
-      backdrop-filter: blur(9px);
-      animation: fadeIn .25s ease;
-    }
-    .modal-overlay.show { display: flex; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .modal-box {
-      width: min(680px, 100%); max-height: 90vh; overflow: auto;
-      padding: 24px;
-      border: 1px solid var(--border);
-      border-radius: 20px; background: var(--surface);
-      box-shadow: 0 25px 80px rgba(0,0,0,.5);
-      animation: modalIn .3s cubic-bezier(.34,1.56,.64,1);
-    }
-    @keyframes modalIn {
-      from { opacity: 0; transform: scale(.92) translateY(20px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .modal-head {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 15px; margin-bottom: 18px;
-      padding-bottom: 14px; border-bottom: 1px solid var(--border);
-    }
-    .modal-head h3 { margin: 0; font-size: 17px; font-weight: 800; }
-    .modal-close {
-      width: 36px; height: 36px; color: #fff;
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 10px; font-size: 20px; line-height: 1;
-      cursor: pointer; font-family: inherit;
-      display: grid; place-items: center; transition: .2s;
-    }
-    .modal-close:hover { background: var(--danger); }
-    .modal-academy-hero {
-      display: flex; gap: 16px; align-items: center;
-      margin-bottom: 20px;
-      padding: 16px;
-      background: var(--surface-2);
-      border-radius: 14px;
-    }
-    .modal-academy-logo {
-      width: 72px; height: 72px; flex-shrink: 0;
-      border-radius: 16px;
-      background: linear-gradient(145deg, var(--primary), var(--primary-dark));
-      display: grid; place-items: center;
-      color: #fff; font-weight: 900; font-size: 20px;
-      overflow: hidden;
-    }
-    .modal-academy-logo img { width: 100%; height: 100%; object-fit: cover; }
-    .modal-academy-info { min-width: 0; flex: 1; }
-    .modal-academy-name {
-      margin: 0 0 4px; font-size: 17px; font-weight: 800;
-      overflow-wrap: anywhere; line-height: 1.3;
-    }
-    .modal-academy-name-en {
-      font-size: 12px; color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-    .modal-academy-verified {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 10px; border-radius: 20px;
-      background: rgba(16,185,129,.15); color: #54dfae;
-      font-size: 11px; font-weight: 800;
-    }
-    .modal-section { margin-bottom: 18px; }
-    .modal-section h4 {
-      margin: 0 0 8px;
-      font-size: 12px; font-weight: 800; color: var(--text-muted);
-      text-transform: uppercase; letter-spacing: .5px;
-    }
-    .modal-info-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .modal-info-item {
-      padding: 10px 12px;
-      background: var(--bg); border-radius: 10px;
-    }
-    .modal-info-label {
-      font-size: 10px; color: var(--text-muted);
-      margin-bottom: 3px;
-    }
-    .modal-info-value {
-      font-size: 13px; font-weight: 700; color: var(--text);
-      overflow-wrap: anywhere;
-    }
-    .modal-info-value.accred {
-      color: var(--primary);
-      font-family: monospace; direction: ltr;
-    }
-    .modal-branches { display: grid; gap: 6px; }
-    .modal-branch {
-      padding: 10px 12px;
-      background: var(--bg); border-radius: 10px;
-      display: flex; justify-content: space-between;
-      gap: 12px; font-size: 12px;
-    }
-    .modal-branch-gov { color: var(--primary); font-weight: 800; }
-    .modal-branch-addr { color: var(--text-muted); flex: 1; text-align: left; }
-    .modal-empty-branches {
-      padding: 20px; text-align: center;
-      color: var(--text-muted); font-size: 12px;
-      background: var(--bg); border-radius: 10px;
+    /* Welcome animations - applied via class */
+    body.anim-fade .splash-content { animation: fadeIn .9s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       FOOTER
-       ═══════════════════════════════════════════════════════════ */
-    .site-footer {
-      position: relative; z-index: 1;
-      padding: 26px 20px;
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-      text-align: center;
-      color: var(--text-muted); font-size: 11px;
+    body.anim-slide .splash-content { animation: slideUp .9s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(60px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .footer-brand {
-      display: inline-flex; align-items: center; gap: 10px;
-      margin-bottom: 12px;
-      font-size: 12px; font-weight: 700;
-      color: var(--text);
-    }
-    .footer-brand-logo {
-      width: 28px; height: 28px; border-radius: 8px;
-      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      display: grid; place-items: center;
-      color: #fff; font-weight: 900; font-size: 9px;
-      overflow: hidden;
-    }
-    .footer-brand-logo img {
-      width: 100%; height: 100%; object-fit: contain; padding: 2px;
-    }
-    .footer-links {
-      display: flex; justify-content: center; gap: 18px;
-      margin-bottom: 14px; flex-wrap: wrap;
-    }
-    .footer-links a {
-      color: var(--text-muted); text-decoration: none;
-      font-size: 11px; font-weight: 700;
-      transition: .2s;
-    }
-    .footer-links a:hover { color: var(--primary); }
 
-    /* ═══════════════════════════════════════════════════════════
-       TOAST
-       ═══════════════════════════════════════════════════════════ */
-    #toast {
-      position: fixed; bottom: 24px; left: 50%;
-      transform: translateX(-50%) translateY(140px);
-      background: var(--surface); border: 1.5px solid var(--border);
-      border-radius: 14px; padding: 14px 22px;
-      box-shadow: 0 12px 32px rgba(0,0,0,.4);
-      z-index: 99999; font-size: 13px; font-weight: 700;
-      opacity: 0; transition: all .4s cubic-bezier(.34,1.56,.64,1);
-      max-width: 90vw; color: var(--text); pointer-events: none;
+    body.anim-zoom .splash-content { animation: zoomIn .9s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes zoomIn {
+      from { opacity: 0; transform: scale(.5); }
+      to { opacity: 1; transform: scale(1); }
     }
-    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-    #toast.success { border-color: var(--success); color: var(--success); }
-    #toast.error { border-color: var(--danger); color: var(--danger); }
 
-    /* ═══════════════════════════════════════════════════════════
-       RESPONSIVE
-       ═══════════════════════════════════════════════════════════ */
-    @media (max-width: 1100px) {
-      .directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 900px) {
-      .about-grid { grid-template-columns: 1fr; gap: 26px; }
-      .about-viz { max-width: 280px; }
-    }
+    /* Responsive */
     @media (max-width: 640px) {
-      .topnav { padding: 10px 12px; gap: 8px; }
-      .brand-name { font-size: 12px; }
-      .brand-sub { display: none; }
-      .brand-logo { width: 36px; height: 36px; font-size: 11px; }
-      .nav-btn { padding: 6px 12px; font-size: 11px; }
-      .hero-verify { flex-direction: column; }
-      .hero-verify button { width: 100%; }
-      .stats-row { grid-template-columns: 1fr; gap: 10px; max-width: 320px; margin-inline: auto; }
-      .directory-grid { grid-template-columns: 1fr; }
-      .directory-filters { flex-direction: column; align-items: stretch; }
-      .filter-input, .filter-select { width: 100%; max-width: none; }
-      .modal-info-grid { grid-template-columns: 1fr; }
-      .modal-box { padding: 16px; border-radius: 16px; }
-      .modal-academy-logo { width: 56px; height: 56px; font-size: 16px; }
-      .welcome-logo { width: 90px; height: 90px; font-size: 30px; }
-      .welcome-title { font-size: 20px; }
-      .register-cta-box { padding: 24px 18px; }
+      .splash-logo { width: 110px; height: 110px; font-size: 34px; border-radius: 26px; margin-bottom: 22px; }
+      .splash-title { margin-bottom: 10px; }
+      .splash-subtitle { margin-bottom: 12px; }
+      .splash-desc { margin-bottom: 24px; }
+      .skip-btn { bottom: 32px; padding: 9px 18px; font-size: 11px; }
+      #splash::after { width: 380px; height: 380px; }
+      .dev-credit { display: none; }
     }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: .01ms !important;
         transition-duration: .01ms !important;
       }
+      .splash-progress-bar { transition: width 3s linear !important; }
     }
   </style>
 </head>
 <body>
 
-  <!-- WELCOME OVERLAY -->
-  <div id="welcomeOverlay" class="hidden">
-    <div class="welcome-content">
-      <div class="welcome-logo" id="welcomeLogo">ITWS</div>
-      <h1 class="welcome-title" id="welcomeTitle">—</h1>
-      <div class="welcome-subtitle" id="welcomeSubtitle"></div>
-      <p class="welcome-desc" id="welcomeDesc"></p>
-      <button class="welcome-skip" id="welcomeSkip" type="button">تخطي</button>
-      <div class="welcome-progress">
-        <div class="welcome-progress-bar" id="welcomeProgressBar"></div>
+  <div id="splash">
+    <div class="splash-content" id="splashContent">
+      <div class="splash-logo" id="splashLogo">ITWS</div>
+      <h1 class="splash-title" id="splashTitle">نقابة تكنولوجيا المعلومات و البرمجيات</h1>
+      <div class="splash-subtitle" id="splashSubtitle">منظومة الاعتماد الإلكتروني</div>
+      <p class="splash-desc" id="splashDesc">
+        منصة اعتماد الشهادات والأكاديميات — تحقق من صحة أي شهادة في ثوانٍ.
+      </p>
+      <div class="splash-loading" id="splashLoading">
+        <span class="splash-spinner"></span>
+        <span>جاري التحضير...</span>
       </div>
     </div>
   </div>
 
-  <!-- TOP NAV -->
-  <header class="topnav">
-    <div class="topnav-brand">
-      <div class="brand-logo" id="brandLogo">ITWS</div>
-      <div class="brand-info">
-        <div class="brand-name" id="brandName">نقابة تكنولوجيا المعلومات و البرمجيات</div>
-        <div class="brand-sub" id="brandSub">منظومة الاعتماد الإلكتروني</div>
-      </div>
-    </div>
-    <nav class="topnav-actions">
-      <a href="login.html" class="nav-btn outline">تسجيل الدخول</a>
-      <a href="verify.html" class="nav-btn primary">تحقق من شهادة</a>
-    </nav>
-  </header>
-
-  <main>
-
-    <!-- HERO -->
-    <section class="hero">
-      <div class="container">
-        <div class="hero-badge">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          </svg>
-          منصة الاعتماد الرسمية
-        </div>
-        <h1 id="heroTitle">منظومة اعتماد الشهادات والأكاديميات</h1>
-        <p id="heroSubtitle">
-          تحقق من صحة الشهادات الصادرة من الأكاديميات المعتمدة لدى نقابة تكنولوجيا المعلومات والبرمجيات
-        </p>
-
-        <form class="hero-verify" id="heroVerifyForm" novalidate>
-          <input type="text" id="heroCodeInput" placeholder="ITWS-26-XXXX-XXXX"
-                 dir="ltr" autocomplete="off" spellcheck="false" maxlength="30">
-          <button type="submit">تحقق الآن</button>
-        </form>
-
-        <div class="hero-ctas">
-          <a href="#directory" class="hero-cta primary">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-              <polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
-            تصفح الأكاديميات
-          </a>
-          <a href="verify.html" class="hero-cta outline">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"/>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            صفحة التحقق
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- STATS -->
-    <section class="stats-section">
-      <div class="container">
-        <div class="stats-row">
-          <div class="stat-box">
-            <div class="stat-box-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-              </svg>
-            </div>
-            <div class="stat-box-value" id="statAcademies">—</div>
-            <div class="stat-box-label">أكاديمية معتمدة</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-box-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
-            </div>
-            <div class="stat-box-value" id="statBranches">—</div>
-            <div class="stat-box-label">فرع في المحافظات</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-box-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-                <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-              </svg>
-            </div>
-            <div class="stat-box-value" id="statCertificates">—</div>
-            <div class="stat-box-label">شهادة موثقة</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- DIRECTORY -->
-    <section id="directory">
-      <div class="container">
-
-        <div class="directory-header">
-          <h2>دليل الأكاديميات المعتمدة</h2>
-          <p>الأكاديميات المرخصة والمعتمدة رسمياً من النقابة</p>
-        </div>
-
-        <div class="directory-filters">
-          <input class="filter-input" id="directorySearch" type="search"
-                 placeholder="ابحث بالاسم أو التصنيف أو المحافظة...">
-          <select class="filter-select" id="directoryCategory">
-            <option value="">كل التصنيفات</option>
-          </select>
-          <select class="filter-select" id="directoryGovernorate">
-            <option value="">كل المحافظات</option>
-          </select>
-        </div>
-
-        <div class="directory-count" id="directoryCount">
-          جاري التحميل...
-        </div>
-
-        <div class="directory-grid" id="directoryGrid">
-          <div class="directory-loading">
-            <div class="spinner"></div>
-            جاري تحميل الأكاديميات...
-          </div>
-        </div>
-
-        <div class="directory-loadmore" id="directoryLoadMore" hidden>
-          <button class="loadmore-btn" id="loadMoreBtn" type="button">عرض المزيد</button>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- ABOUT -->
-    <section class="about-section">
-      <div class="container">
-        <div class="about-grid">
-
-          <div class="about-info">
-            <h2 id="aboutTitle">عن النقابة</h2>
-            <p id="aboutDesc"></p>
-
-            <div class="about-contact" id="aboutContact"></div>
-          </div>
-
-          <div class="about-viz">
-            <div class="about-viz-logo" id="aboutLogo">ITWS</div>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- REGISTER CTA -->
-    <section class="register-cta">
-      <div class="container">
-        <div class="register-cta-box">
-          <h2>هل تدير أكاديمية؟</h2>
-          <p id="registerDesc">
-            انضم إلى منظومة الاعتماد الرسمية. أكاديميتك ستظهر في دليل النقابة،
-            وستحصل على رقم اعتماد رسمي وشهادات موثقة قابلة للتحقق.
-          </p>
-          <div class="register-cta-actions">
-            <a href="login.html" class="register-btn primary">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-              </svg>
-              تسجيل الدخول
-            </a>
-            <a href="#about" class="register-btn outline">
-              تواصل معنا
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- FOOTER -->
-  <footer class="site-footer">
-    <div class="footer-brand">
-      <div class="footer-brand-logo" id="footerLogo">ITWS</div>
-      <span id="footerBrandName">—</span>
-    </div>
-    <div class="footer-links">
-      <a href="#directory">الأكاديميات</a>
-      <a href="verify.html">التحقق</a>
-      <a href="login.html">تسجيل الدخول</a>
-    </div>
-    <div id="footerCopyright"></div>
-  </footer>
-
-  <!-- ACADEMY MODAL -->
-  <div class="modal-overlay" id="academyModal">
-    <div class="modal-box" role="dialog" aria-modal="true">
-      <div class="modal-head">
-        <h3>تفاصيل الأكاديمية</h3>
-        <button class="modal-close" data-close="academyModal" type="button">×</button>
-      </div>
-      <div id="academyModalBody"></div>
-    </div>
+  <div class="splash-progress">
+    <div class="splash-progress-bar" id="progressBar"></div>
   </div>
 
-  <div id="toast"></div>
+  <button type="button" class="skip-btn" id="skipBtn">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="13 17 18 12 13 7"/>
+      <polyline points="6 17 11 12 6 7"/>
+    </svg>
+    تخطي
+  </button>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/config.js"></script>
@@ -1017,55 +356,26 @@
   (function () {
     'use strict';
 
+    var HOME_URL = 'home.html';
+    var SEEN_KEY = 'itws_welcome_seen';
+    var MAX_WAIT_MS = 15000; // 15 ثانية كحد أقصى
+
     var CFG = window.ITWS_CONFIG || {};
     var SB_URL = CFG.SUPABASE_URL || '';
     var SB_KEY = CFG.SUPABASE_ANON_KEY || '';
 
-    if (!SB_URL || !SB_KEY || SB_URL.indexOf('YOUR-') !== -1) {
-      document.body.innerHTML =
-        '<div style="max-width:500px;margin:60px auto;padding:30px;text-align:center;color:#94a3b8;font-family:Cairo,sans-serif">' +
-          '<h2 style="color:#f59e0b">الإعدادات غير مكتملة</h2>' +
-          '<p>لم يتم إعداد ملف config.js بعد</p>' +
-        '</div>';
-      return;
-    }
-
-    var sb = window.supabase.createClient(SB_URL, SB_KEY, {
-      auth: { persistSession: false }
-    });
-
-    var PAGE_SIZE = 9;
-
-    var S = {
-      settings: {},
-      identity: {},
-      contact: {},
-      welcomeScreen: {},
-      academies: [],
-      filtered: [],
-      categories: [],
-      governorates: [],
-      displayCount: PAGE_SIZE,
-      searchQuery: '',
-      categoryFilter: '',
-      governorateFilter: '',
-      loaded: false
-    };
-
     var $ = function (id) { return document.getElementById(id); };
-    var $$ = function (sel, root) {
-      return Array.prototype.slice.call((root || document).querySelectorAll(sel));
-    };
+
+    var startTime = Date.now();
+    var redirectTimer = null;
+    var progressTimer = null;
+    var isLeaving = false;
 
     function escapeHTML(v) {
       return String(v === undefined || v === null ? '' : v)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
-    }
-
-    function formatNumber(v) {
-      return Number(v || 0).toLocaleString('ar-EG');
     }
 
     function hexToRgb(hex) {
@@ -1076,605 +386,242 @@
       return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
     }
 
-    function notify(msg, type) {
-      var t = $('toast');
-      t.textContent = msg;
-      t.className = 'show ' + (type || 'info');
-      clearTimeout(notify._t);
-      notify._t = setTimeout(function () { t.className = ''; }, 3500);
+    function navigateHome(reason) {
+      if (isLeaving) return;
+      isLeaving = true;
+
+      if (redirectTimer) clearTimeout(redirectTimer);
+      if (progressTimer) clearInterval(progressTimer);
+
+      try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+
+      // Small delay for visual smoothness
+      setTimeout(function () {
+        window.location.href = HOME_URL;
+      }, reason === 'skip' ? 50 : 150);
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       BRANDING
-       ═══════════════════════════════════════════════════════════ */
+    function applyBranding(identity, welcome, themeColors) {
+      var tc = themeColors || {};
 
-    function applyBranding(identity, themeColors) {
-      var c = themeColors || {};
-      if (c.primary) document.documentElement.style.setProperty('--primary', c.primary);
-      if (c.primary_hover) document.documentElement.style.setProperty('--primary-hover', c.primary_hover);
-      if (c.primary_dark) document.documentElement.style.setProperty('--primary-dark', c.primary_dark);
-      if (c.background) document.documentElement.style.setProperty('--bg', c.background);
-      if (c.surface) document.documentElement.style.setProperty('--surface', c.surface);
-      if (c.surface_2) document.documentElement.style.setProperty('--surface-2', c.surface_2);
-      if (c.border) document.documentElement.style.setProperty('--border', c.border);
-      if (c.text) document.documentElement.style.setProperty('--text', c.text);
-      if (c.text_muted) document.documentElement.style.setProperty('--text-muted', c.text_muted);
+      // Apply theme colors first
+      if (tc.primary) document.documentElement.style.setProperty('--primary', tc.primary);
+      if (tc.primary_hover) document.documentElement.style.setProperty('--primary-hover', tc.primary_hover);
+      if (tc.primary_dark) document.documentElement.style.setProperty('--primary-dark', tc.primary_dark);
+      if (tc.background) document.documentElement.style.setProperty('--bg', tc.background);
+      if (tc.surface) document.documentElement.style.setProperty('--surface', tc.surface);
+      if (tc.border) document.documentElement.style.setProperty('--border', tc.border);
+      if (tc.text) document.documentElement.style.setProperty('--text', tc.text);
+      if (tc.text_muted) document.documentElement.style.setProperty('--text-muted', tc.text_muted);
 
-      var primary = c.primary || (identity && identity.primary_color) || '#48a9e8';
+      // Welcome-specific overrides
+      if (welcome && welcome.background_color) {
+        document.documentElement.style.setProperty('--bg', welcome.background_color);
+      }
+      if (welcome && welcome.text_color) {
+        document.documentElement.style.setProperty('--text', welcome.text_color);
+      }
+
+      var primary = tc.primary ||
+                    (identity && identity.primary_color) ||
+                    '#48a9e8';
       document.documentElement.style.setProperty(
         '--primary-soft',
         'rgba(' + hexToRgb(primary) + ', 0.15)'
       );
 
-      if (identity) {
-        var name = identity.name || 'نقابة تكنولوجيا المعلومات و البرمجيات';
-        var subtitle = identity.subtitle || 'منظومة الاعتماد الإلكتروني';
+      // Identity defaults
+      var name = (identity && identity.name) || 'نقابة تكنولوجيا المعلومات و البرمجيات';
+      var subtitle = (identity && identity.subtitle) || 'منظومة الاعتماد الإلكتروني';
+      var description = (identity && identity.description) || '';
 
-        document.title = name;
-        $('brandName').textContent = name;
-        $('brandSub').textContent = subtitle;
-        $('heroTitle').textContent = 'منظومة اعتماد الشهادات والأكاديميات';
-        $('aboutTitle').textContent = 'عن ' + name;
+      // Welcome overrides
+      var title = (welcome && welcome.title) || name;
+      var wSubtitle = (welcome && welcome.subtitle) || subtitle;
+      var wDesc = (welcome && welcome.description) || description ||
+                  'منصة اعتماد الشهادات والأكاديميات — تحقق من صحة أي شهادة في ثوانٍ.';
 
-        if (identity.logo_url) {
-          $('brandLogo').innerHTML = '<img src="' + escapeHTML(identity.logo_url) +
-            '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
-          $('footerLogo').innerHTML = '<img src="' + escapeHTML(identity.logo_url) +
-            '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
-          $('aboutLogo').innerHTML = '<img src="' + escapeHTML(identity.logo_url) +
-            '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
-          var fav = $('dynamicFavicon');
-          if (fav) fav.href = identity.logo_url;
-        }
+      var logo = (welcome && welcome.logo_url) ||
+                 (identity && identity.logo_url) || '';
 
-        $('footerBrandName').textContent = name;
-        $('footerCopyright').textContent =
-          identity.footer_text || ('جميع الحقوق محفوظة © ' + name);
+      document.title = title;
+      $('splashTitle').textContent = title;
 
-        $('aboutDesc').textContent =
-          identity.description ||
-          ('نقابة تكنولوجيا المعلومات والبرمجيات - الجهة الرسمية المسؤولة عن اعتماد الأكاديميات ' +
-           'والمؤسسات التعليمية في مجال تكنولوجيا المعلومات، والتحقق من صحة الشهادات الصادرة عنها.');
-      }
-    }
-
-    function renderContact(contact) {
-      var el = $('aboutContact');
-      if (!contact) { el.innerHTML = ''; return; }
-
-      var items = [];
-
-      if (contact.phone) {
-        items.push({
-          icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
-          label: 'الهاتف',
-          value: '<a href="tel:' + escapeHTML(contact.phone) + '" dir="ltr">' + escapeHTML(contact.phone) + '</a>'
-        });
-      }
-      if (contact.email) {
-        items.push({
-          icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>',
-          label: 'البريد الإلكتروني',
-          value: '<a href="mailto:' + escapeHTML(contact.email) + '" dir="ltr">' + escapeHTML(contact.email) + '</a>'
-        });
-      }
-      if (contact.whatsapp) {
-        var waNum = contact.whatsapp.replace(/[^0-9]/g, '');
-        items.push({
-          icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
-          label: 'واتساب',
-          value: '<a href="https://wa.me/' + escapeHTML(waNum) + '" target="_blank" rel="noopener" dir="ltr">' + escapeHTML(contact.whatsapp) + '</a>'
-        });
-      }
-      if (contact.address) {
-        items.push({
-          icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
-          label: 'العنوان',
-          value: escapeHTML(contact.address)
-        });
-      }
-      if (contact.working_hours) {
-        items.push({
-          icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-          label: 'ساعات العمل',
-          value: escapeHTML(contact.working_hours)
-        });
+      if (wSubtitle) {
+        $('splashSubtitle').textContent = wSubtitle;
+        $('splashSubtitle').hidden = false;
+      } else {
+        $('splashSubtitle').hidden = true;
       }
 
-      el.innerHTML = items.map(function (it) {
-        return '<div class="about-contact-item">' +
-          '<div class="about-contact-icon">' + it.icon + '</div>' +
-          '<div class="about-contact-body">' +
-            '<div class="about-contact-label">' + it.label + '</div>' +
-            '<div class="about-contact-value">' + it.value + '</div>' +
-          '</div>' +
-        '</div>';
-      }).join('');
-    }
-
-    /* ═══════════════════════════════════════════════════════════
-       WELCOME SCREEN
-       ═══════════════════════════════════════════════════════════ */
-
-    function showWelcome(welcome) {
-      var seenKey = 'itws_welcome_seen';
-      var seen = false;
-      try { seen = !!localStorage.getItem(seenKey); } catch (e) {}
-
-      var shouldShow = false;
-      if (welcome.show_on_every_visit) shouldShow = true;
-      else if (welcome.show_on_first_visit && !seen) shouldShow = true;
-
-      if (!shouldShow) return;
-
-      var logo = welcome.logo_url || (S.identity && S.identity.logo_url) || '';
-      var title = welcome.title || (S.identity && S.identity.name) || '';
-      var subtitle = welcome.subtitle || (S.identity && S.identity.subtitle) || '';
-      var desc = welcome.description || '';
-      var bg = welcome.background_color || '';
-      var textColor = welcome.text_color || '';
-      var duration = Math.max(1, Number(welcome.duration_seconds) || 3);
-
-      if (bg) $('welcomeOverlay').style.background = bg;
-      if (textColor) {
-        $('welcomeOverlay').style.color = textColor;
-        $('welcomeTitle').style.color = textColor;
+      if (wDesc) {
+        $('splashDesc').textContent = wDesc;
+        $('splashDesc').hidden = false;
+      } else {
+        $('splashDesc').hidden = true;
       }
 
       if (logo) {
-        $('welcomeLogo').innerHTML = '<img src="' + escapeHTML(logo) +
+        $('splashLogo').innerHTML =
+          '<img src="' + escapeHTML(logo) +
           '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
+        var fav = $('dynamicFavicon');
+        if (fav) fav.href = logo;
       }
-      $('welcomeTitle').textContent = title;
-      $('welcomeSubtitle').textContent = subtitle;
-      $('welcomeDesc').textContent = desc;
-      if (subtitle) $('welcomeSubtitle').hidden = false; else $('welcomeSubtitle').hidden = true;
-      if (desc) $('welcomeDesc').hidden = false; else $('welcomeDesc').hidden = true;
 
-      var overlay = $('welcomeOverlay');
-      overlay.classList.remove('hidden');
-      // force reflow
-      void overlay.offsetWidth;
-      overlay.classList.add('show');
+      // Animation
+      if (welcome && welcome.animation) {
+        var anim = welcome.animation;
+        if (['fade', 'slide', 'zoom'].indexOf(anim) !== -1) {
+          document.body.classList.add('anim-' + anim);
+        }
+      }
+    }
 
-      // progress bar animation
-      var bar = $('welcomeProgressBar');
+    function showError(message) {
+      $('splash').innerHTML =
+        '<div class="splash-error">' +
+          '<h2>تعذر تحميل الصفحة</h2>' +
+          '<p>' + escapeHTML(message || 'حدث خطأ غير متوقع') + '</p>' +
+          '<a href="' + HOME_URL + '" class="splash-error-btn">المتابعة للصفحة الرئيسية</a>' +
+        '</div>';
+    }
+
+    function startProgress(durationMs) {
+      var bar = $('progressBar');
       bar.style.transition = 'none';
       bar.style.width = '0%';
+
+      // Force reflow
+      void bar.offsetWidth;
+
       setTimeout(function () {
-        bar.style.transition = 'width ' + duration + 's linear';
+        bar.style.transition = 'width ' + durationMs + 'ms linear';
         bar.style.width = '100%';
-      }, 50);
-
-      var hideTimer = setTimeout(function () {
-        hideWelcome();
-      }, duration * 1000);
-
-      $('welcomeSkip').onclick = function () {
-        clearTimeout(hideTimer);
-        hideWelcome();
-      };
-
-      function hideWelcome() {
-        overlay.classList.remove('show');
-        setTimeout(function () {
-          overlay.classList.add('hidden');
-        }, 500);
-        try { localStorage.setItem(seenKey, '1'); } catch (e) {}
-      }
+      }, 30);
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       DIRECTORY
-       ═══════════════════════════════════════════════════════════ */
-
-    async function loadAcademies() {
-      try {
-        var res = await sb.from('academies')
-          .select('id, name, name_en, logo_url, category, governorate, city, ' +
-                  'accreditation_number, accreditation_scope, ' +
-                  'accreditation_issued_at, accreditation_expires_at, created_at, ' +
-                  'academy_branches(id, name, governorate, address, phone, is_active)')
-          .eq('is_public', true)
-          .eq('status', 'approved')
-          .order('created_at', { ascending: false });
-
-        if (res.error) throw res.error;
-
-        S.academies = (res.data || []).map(function (a) {
-          a._branches = (a.academy_branches || []).filter(function (b) {
-            return b.is_active !== false;
-          });
-          return a;
-        });
-
-        // collect categories and governorates
-        var cats = {};
-        var govs = {};
-        S.academies.forEach(function (a) {
-          if (a.category) cats[a.category] = true;
-          if (a.governorate) govs[a.governorate] = true;
-        });
-        S.categories = Object.keys(cats).sort();
-        S.governorates = Object.keys(govs).sort();
-
-        populateFilters();
-        applyFilters();
-        updateStats();
-        S.loaded = true;
-
-      } catch (err) {
-        console.error('[Home] Load academies failed:', err);
-        $('directoryGrid').innerHTML =
-          '<div class="directory-empty">تعذر تحميل الأكاديميات</div>';
-        $('directoryCount').textContent = '—';
-      }
-    }
-
-    function updateStats() {
-      $('statAcademies').textContent = formatNumber(S.academies.length);
-
-      var totalBranches = 0;
-      S.academies.forEach(function (a) {
-        totalBranches += (a._branches || []).length;
+    async function boot() {
+      // Skip button
+      $('skipBtn').addEventListener('click', function () {
+        navigateHome('skip');
       });
-      $('statBranches').textContent = formatNumber(totalBranches);
 
-      // certificates - separate count
-      sb.from('certificates')
-        .select('*', { count: 'exact', head: true })
-        .eq('is_public', true)
-        .eq('status', 'approved')
-        .then(function (r) {
-          var count = (r && r.count) || 0;
-          $('statCertificates').textContent = formatNumber(count);
-        }).catch(function () {
-          $('statCertificates').textContent = '0';
-        });
-    }
-
-    function populateFilters() {
-      var catSel = $('directoryCategory');
-      var govSel = $('directoryGovernorate');
-
-      var catHTML = '<option value="">كل التصنيفات</option>';
-      S.categories.forEach(function (c) {
-        catHTML += '<option value="' + escapeHTML(c) + '">' + escapeHTML(c) + '</option>';
-      });
-      catSel.innerHTML = catHTML;
-
-      var govHTML = '<option value="">كل المحافظات</option>';
-      S.governorates.forEach(function (g) {
-        govHTML += '<option value="' + escapeHTML(g) + '">' + escapeHTML(g) + '</option>';
-      });
-      govSel.innerHTML = govHTML;
-    }
-
-    function applyFilters() {
-      var search = S.searchQuery.trim().toLowerCase();
-
-      S.filtered = S.academies.filter(function (a) {
-        if (search) {
-          var hay = [
-            a.name, a.name_en, a.category, a.governorate,
-            a.accreditation_number
-          ].join(' ').toLowerCase();
-          if (hay.indexOf(search) === -1) return false;
+      // Safety: force-redirect after MAX_WAIT_MS
+      setTimeout(function () {
+        if (!isLeaving) {
+          console.warn('[Splash] Force redirect after timeout');
+          navigateHome('timeout');
         }
-        if (S.categoryFilter && a.category !== S.categoryFilter) return false;
-        if (S.governorateFilter && a.governorate !== S.governorateFilter) return false;
-        return true;
-      });
+      }, MAX_WAIT_MS);
 
-      S.displayCount = PAGE_SIZE;
-      renderDirectory();
-    }
-
-    function renderDirectory() {
-      var grid = $('directoryGrid');
-      var total = S.filtered.length;
-      var shown = Math.min(S.displayCount, total);
-
-      if (total === 0) {
-        grid.innerHTML =
-          '<div class="directory-empty">' +
-            (S.academies.length === 0
-              ? 'لا توجد أكاديميات معتمدة بعد'
-              : 'لا توجد نتائج مطابقة لمعايير البحث') +
-          '</div>';
-        $('directoryCount').innerHTML = 'لا توجد نتائج';
-        $('directoryLoadMore').hidden = true;
+      // Check config
+      if (!SB_URL || !SB_KEY || SB_URL.indexOf('YOUR-') !== -1) {
+        // No config — go to home immediately
+        navigateHome('no-config');
         return;
       }
 
-      var slice = S.filtered.slice(0, shown);
-      grid.innerHTML = slice.map(renderAcademyCard).join('');
-
-      $$('.academy-card', grid).forEach(function (card) {
-        card.addEventListener('click', function () {
-          var id = card.getAttribute('data-id');
-          openAcademyModal(id);
-        });
-      });
-
-      $('directoryCount').innerHTML =
-        'يعرض ' + formatNumber(shown) + ' من <strong>' +
-        formatNumber(total) + '</strong> أكاديمية معتمدة';
-
-      $('directoryLoadMore').hidden = shown >= total;
-    }
-
-    function renderAcademyCard(a) {
-      var logoHTML = a.logo_url
-        ? '<img src="' + escapeHTML(a.logo_url) + '" alt="" loading="lazy" ' +
-          'onerror="this.style.display=\'none\'">'
-        : escapeHTML((a.name || 'IT').substring(0, 2));
-
-      var branchCount = (a._branches || []).length;
-
-      return '<article class="academy-card" data-id="' + escapeHTML(a.id) + '">' +
-        '<div class="academy-head">' +
-          '<div class="academy-logo">' + logoHTML + '</div>' +
-          '<div class="academy-title">' +
-            '<h3 class="academy-name">' + escapeHTML(a.name || 'بدون اسم') + '</h3>' +
-            (a.name_en ? '<div class="academy-name-en" dir="ltr">' +
-              escapeHTML(a.name_en) + '</div>' : '') +
-          '</div>' +
-        '</div>' +
-        '<div class="academy-badge">' +
-          '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
-            '<polyline points="20 6 9 17 4 12"/>' +
-          '</svg>' +
-          'معتمدة رسمياً' +
-        '</div>' +
-        '<div class="academy-meta">' +
-          (a.accreditation_number
-            ? '<div class="academy-meta-row">' +
-                '<span class="label">رقم الاعتماد</span>' +
-                '<span class="value accred">' + escapeHTML(a.accreditation_number) + '</span>' +
-              '</div>'
-            : '') +
-          (a.category
-            ? '<div class="academy-meta-row">' +
-                '<span class="label">التصنيف</span>' +
-                '<span class="value">' + escapeHTML(a.category) + '</span>' +
-              '</div>'
-            : '') +
-          (a.governorate
-            ? '<div class="academy-meta-row">' +
-                '<span class="label">المحافظة</span>' +
-                '<span class="value">' + escapeHTML(a.governorate) + '</span>' +
-              '</div>'
-            : '') +
-          '<div class="academy-meta-row">' +
-            '<span class="label">الفروع</span>' +
-            '<span class="value">' + formatNumber(branchCount) + ' فرع</span>' +
-          '</div>' +
-        '</div>' +
-      '</article>';
-    }
-
-    /* ═══════════════════════════════════════════════════════════
-       ACADEMY MODAL
-       ═══════════════════════════════════════════════════════════ */
-
-    function openAcademyModal(id) {
-      var a = S.academies.find(function (x) { return String(x.id) === String(id); });
-      if (!a) return;
-
-      var logoHTML = a.logo_url
-        ? '<img src="' + escapeHTML(a.logo_url) + '" alt="" ' +
-          'onerror="this.parentNode.textContent=\'ITWS\'">'
-        : 'ITWS';
-
-      var infoItems = [];
-      if (a.accreditation_number) {
-        infoItems.push({
-          label: 'رقم الاعتماد',
-          value: a.accreditation_number,
-          accred: true
-        });
-      }
-      if (a.category) {
-        infoItems.push({ label: 'التصنيف', value: a.category });
-      }
-      if (a.governorate) {
-        infoItems.push({ label: 'المحافظة', value: a.governorate });
-      }
-      if (a.city) {
-        infoItems.push({ label: 'المدينة', value: a.city });
-      }
-      if (a.accreditation_scope) {
-        infoItems.push({ label: 'نطاق الاعتماد', value: a.accreditation_scope });
-      }
-      if (a.accreditation_issued_at) {
-        infoItems.push({
-          label: 'تاريخ الإصدار',
-          value: formatDate(a.accreditation_issued_at)
-        });
-      }
-      if (a.accreditation_expires_at) {
-        infoItems.push({
-          label: 'تاريخ الانتهاء',
-          value: formatDate(a.accreditation_expires_at)
-        });
-      }
-
-      var branches = (a._branches || []);
-
-      var html =
-        '<div class="modal-academy-hero">' +
-          '<div class="modal-academy-logo">' + logoHTML + '</div>' +
-          '<div class="modal-academy-info">' +
-            '<h3 class="modal-academy-name">' + escapeHTML(a.name || '—') + '</h3>' +
-            (a.name_en ? '<div class="modal-academy-name-en" dir="ltr">' +
-              escapeHTML(a.name_en) + '</div>' : '') +
-            '<div class="modal-academy-verified">' +
-              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
-                '<polyline points="20 6 9 17 4 12"/>' +
-              '</svg>' +
-              'معتمدة من النقابة' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-
-      if (infoItems.length) {
-        html += '<div class="modal-section">' +
-          '<h4>بيانات الاعتماد</h4>' +
-          '<div class="modal-info-grid">' +
-          infoItems.map(function (it) {
-            return '<div class="modal-info-item">' +
-              '<div class="modal-info-label">' + escapeHTML(it.label) + '</div>' +
-              '<div class="modal-info-value' + (it.accred ? ' accred' : '') + '">' +
-                escapeHTML(it.value) +
-              '</div>' +
-            '</div>';
-          }).join('') +
-          '</div>' +
-        '</div>';
-      }
-
-      html += '<div class="modal-section">' +
-        '<h4>الفروع (' + formatNumber(branches.length) + ')</h4>';
-
-      if (branches.length) {
-        html += '<div class="modal-branches">' +
-          branches.map(function (b) {
-            return '<div class="modal-branch">' +
-              '<span class="modal-branch-gov">' + escapeHTML(b.governorate || '—') + '</span>' +
-              '<span class="modal-branch-addr">' +
-                escapeHTML(b.address || b.name || '—') +
-              '</span>' +
-            '</div>';
-          }).join('') +
-        '</div>';
-      } else {
-        html += '<div class="modal-empty-branches">لا توجد فروع مسجلة</div>';
-      }
-
-      html += '</div>';
-
-      $('academyModalBody').innerHTML = html;
-      $('academyModal').classList.add('show');
-    }
-
-    function closeAcademyModal() {
-      $('academyModal').classList.remove('show');
-    }
-
-    function formatDate(v) {
-      if (!v) return '—';
-      var d = new Date(v);
-      if (isNaN(d.getTime())) return '—';
+      var sb;
       try {
-        return d.toLocaleDateString('ar-EG', {
-          year: 'numeric', month: 'long', day: 'numeric'
+        sb = window.supabase.createClient(SB_URL, SB_KEY, {
+          auth: { persistSession: false }
         });
-      } catch (e) { return d.toISOString().slice(0, 10); }
-    }
+      } catch (e) {
+        navigateHome('client-error');
+        return;
+      }
 
-    /* ═══════════════════════════════════════════════════════════
-       EVENTS
-       ═══════════════════════════════════════════════════════════ */
-
-    function bindEvents() {
-      // Hero verify form
-      $('heroVerifyForm').addEventListener('submit', function (e) {
-        e.preventDefault();
-        var code = $('heroCodeInput').value.trim();
-        if (!code) {
-          notify('أدخل كود الشهادة', 'error');
-          return;
-        }
-        location.href = 'verify.html?code=' + encodeURIComponent(code);
-      });
-
-      // Directory filters
-      var searchInput = $('directorySearch');
-      var t;
-      searchInput.addEventListener('input', function (e) {
-        clearTimeout(t);
-        t = setTimeout(function () {
-          S.searchQuery = e.target.value;
-          applyFilters();
-        }, 250);
-      });
-
-      $('directoryCategory').addEventListener('change', function (e) {
-        S.categoryFilter = e.target.value;
-        applyFilters();
-      });
-
-      $('directoryGovernorate').addEventListener('change', function (e) {
-        S.governorateFilter = e.target.value;
-        applyFilters();
-      });
-
-      // Load more
-      $('loadMoreBtn').addEventListener('click', function () {
-        S.displayCount += PAGE_SIZE;
-        renderDirectory();
-      });
-
-      // Modal close
-      $$('[data-close]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var target = btn.getAttribute('data-close');
-          $(target).classList.remove('show');
-        });
-      });
-
-      $('academyModal').addEventListener('click', function (e) {
-        if (e.target === $('academyModal')) closeAcademyModal();
-      });
-
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeAcademyModal();
-      });
-    }
-
-    /* ═══════════════════════════════════════════════════════════
-       BOOT
-       ═══════════════════════════════════════════════════════════ */
-
-    async function loadSettings() {
       try {
+        // Load settings (public only)
         var res = await sb.from('settings')
           .select('key, value')
           .eq('is_public', true);
 
-        if (res.error) throw res.error;
+        if (res.error) {
+          console.warn('[Splash] Settings load error:', res.error);
+          // Continue with defaults
+        }
 
         var settings = {};
         (res.data || []).forEach(function (s) { settings[s.key] = s.value; });
 
-        S.settings = settings;
-        S.identity = settings.app_identity || {};
-        S.contact = settings.contact || {};
-        S.welcomeScreen = settings.welcome_screen || {};
+        var identity = settings.app_identity || {};
+        var welcome = settings.welcome_screen || {};
 
+        // Load theme colors (optional)
         var themeColors = null;
         try {
-          var themeRes = await sb.rpc('get_active_theme_colors');
-          if (themeRes && themeRes.data) themeColors = themeRes.data;
-        } catch (e) {}
-
-        applyBranding(S.identity, themeColors);
-        renderContact(S.contact);
-
-        if (S.welcomeScreen.enabled !== false) {
-          showWelcome(S.welcomeScreen);
+          var tRes = await sb.rpc('get_active_theme_colors');
+          if (tRes && tRes.data) themeColors = tRes.data;
+        } catch (e) {
+          // RPC might not exist yet — safe
         }
 
-      } catch (err) {
-        console.warn('[Home] Settings load failed:', err);
-      }
-    }
+        // Check if welcome should show
+        var enabled = welcome.enabled !== false;
+        var showEvery = welcome.show_on_every_visit === true;
+        var showFirst = welcome.show_on_first_visit !== false;
 
-    async function boot() {
-      bindEvents();
-      await loadSettings();
-      await loadAcademies();
+        var seen = false;
+        try { seen = !!localStorage.getItem(SEEN_KEY); } catch (e) {}
+
+        // Determine visibility
+        var shouldShow = false;
+        if (!enabled) {
+          shouldShow = false;
+        } else if (showEvery) {
+          shouldShow = true;
+        } else if (showFirst && !seen) {
+          shouldShow = true;
+        } else {
+          shouldShow = false;
+        }
+
+        if (!shouldShow) {
+          // Redirect immediately
+          navigateHome('disabled');
+          return;
+        }
+
+        // Apply branding
+        applyBranding(identity, welcome, themeColors);
+
+        // Duration (seconds)
+        var durationSec = Math.max(1, Math.min(60, Number(welcome.duration_seconds) || 3));
+        var durationMs = durationSec * 1000;
+
+        // Start progress bar
+        startProgress(durationMs);
+
+        // Update loading text
+        var loadingEl = $('splashLoading');
+        if (loadingEl) {
+          var label = loadingEl.querySelector('span:last-child');
+          if (label) label.textContent = 'جاري التحميل...';
+        }
+
+        // Timer to navigate
+        redirectTimer = setTimeout(function () {
+          navigateHome('timer');
+        }, durationMs);
+
+        // Remove loading indicator after first moment (it's fine)
+        setTimeout(function () {
+          if (loadingEl && loadingEl.parentNode) {
+            loadingEl.style.opacity = '0';
+            loadingEl.style.transition = 'opacity .4s';
+            setTimeout(function () {
+              loadingEl.style.display = 'none';
+            }, 400);
+          }
+        }, 800);
+
+      } catch (err) {
+        console.error('[Splash] Boot failed:', err);
+        // Fallback — go to home
+        navigateHome('error');
+      }
     }
 
     if (document.readyState === 'loading') {
