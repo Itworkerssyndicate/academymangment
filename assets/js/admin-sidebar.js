@@ -1,20 +1,41 @@
 /* ============================================================
    ITWS PLATFORM — ADMIN SIDEBAR
-   Shared component for all admin pages
+   SVG icons + exists: true for ready pages
    ============================================================ */
 
 (function (window, document) {
   'use strict';
 
+  /* ═══════════════════════════════════════════════════════════
+     SVG ICONS
+     ═══════════════════════════════════════════════════════════ */
+
+  var ICONS = {
+    dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+    academies: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    certificates: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
+    requests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>',
+    users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    visitors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+    audit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    themes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2a10 10 0 1 0 0 20 2 2 0 0 0 0-4 6 6 0 0 1 0-12 2 2 0 0 0 0-4z"/></svg>',
+    logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'
+  };
+
+  /* ═══════════════════════════════════════════════════════════
+     MENU ITEMS
+     ═══════════════════════════════════════════════════════════ */
+
   var MENU_ITEMS = [
-    { page: 'dashboard',   label: 'لوحة التحكم',   icon: '📊', href: 'dashboard.html',   roles: ['super_admin', 'admin', 'committee_member'], exists: true },
-    { page: 'academies',   label: 'الأكاديميات',   icon: '🏛',  href: 'academies.html',   roles: ['super_admin', 'admin', 'committee_member'], exists: true, badge: 'academies' },
-    { page: 'certificates', label: 'الشهادات',     icon: '🎓', href: 'certificates.html', roles: ['super_admin', 'admin', 'committee_member'], exists: false },
-    { page: 'requests',    label: 'الطلبات',       icon: '📋', href: 'requests.html',    roles: ['super_admin', 'admin', 'committee_member'], exists: false },
-    { page: 'users',       label: 'المستخدمين',    icon: '👥', href: 'users.html',       roles: ['super_admin', 'admin'], exists: false },
-    { page: 'visitors',    label: 'الزوار',        icon: '👁',  href: 'visitors.html',    roles: ['super_admin', 'admin', 'committee_member'], exists: false },
-    { page: 'audit',       label: 'سجل الأحداث',   icon: '📜', href: 'audit.html',       roles: ['super_admin'], exists: false },
-    { page: 'settings',    label: 'الإعدادات',     icon: '⚙',  href: 'settings.html',    roles: ['super_admin'], exists: false }
+    { page: 'dashboard',    label: 'لوحة التحكم',   icon: ICONS.dashboard,    href: 'dashboard.html',    roles: ['super_admin','admin','committee_member'], exists: true },
+    { page: 'academies',    label: 'الأكاديميات',   icon: ICONS.academies,    href: 'academies.html',    roles: ['super_admin','admin','committee_member'], exists: true, badge: 'academies' },
+    { page: 'certificates', label: 'الشهادات',      icon: ICONS.certificates, href: 'certificates.html', roles: ['super_admin','admin','committee_member'], exists: false },
+    { page: 'requests',     label: 'الطلبات',       icon: ICONS.requests,     href: 'requests.html',     roles: ['super_admin','admin','committee_member'], exists: true, badge: 'requests' },
+    { page: 'users',        label: 'المستخدمين',    icon: ICONS.users,        href: 'users.html',        roles: ['super_admin','admin'], exists: false },
+    { page: 'visitors',     label: 'الزوار',        icon: ICONS.visitors,     href: 'visitors.html',     roles: ['super_admin','admin','committee_member'], exists: false },
+    { page: 'audit',        label: 'سجل الأحداث',   icon: ICONS.audit,        href: 'audit.html',        roles: ['super_admin'], exists: false },
+    { page: 'settings',     label: 'الإعدادات',     icon: ICONS.settings,     href: 'settings.html',     roles: ['super_admin'], exists: true }
   ];
 
   var ROLE_LABELS = {
@@ -26,12 +47,8 @@
   };
 
   var state = {
-    sb: null,
-    user: null,
-    profile: null,
-    activePage: 'dashboard',
-    identity: {},
-    mounted: false
+    sb: null, user: null, profile: null, activePage: 'dashboard',
+    identity: {}, mounted: false
   };
 
   function escapeHTML(v) {
@@ -47,10 +64,6 @@
     if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
     return String(name).trim().substring(0, 2).toUpperCase();
   }
-
-  /* ─────────────────────────────────────────────────────────
-     Inject styles once
-     ───────────────────────────────────────────────────────── */
 
   function injectStyles() {
     if (document.getElementById('adminSidebarStyles')) return;
@@ -73,7 +86,8 @@
       '.nav-item.active::before{content:"";position:absolute;right:0;top:50%;transform:translateY(-50%);width:3px;height:20px;background:var(--primary,#48a9e8);border-radius:2px 0 0 2px;}',
       '.nav-item[data-coming-soon="1"]{opacity:.55;}',
       '.nav-item[data-coming-soon="1"]:hover{opacity:.75;}',
-      '.nav-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0;}',
+      '.nav-icon{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}',
+      '.nav-icon svg{width:18px;height:18px;}',
       '.nav-label{flex:1;}',
       '.nav-soon{font-size:9px;opacity:.7;padding:1px 6px;border-radius:6px;background:rgba(245,158,11,.15);color:#f4c66f;font-weight:700;}',
       '.nav-badge{background:var(--danger,#ef4444);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:10px;min-width:18px;text-align:center;line-height:1.4;}',
@@ -83,7 +97,8 @@
       '.user-info{flex:1;min-width:0;}',
       '.user-name{font-size:12px;font-weight:800;color:var(--text,#f1f5f9);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.user-role{font-size:10px;color:var(--text-muted,#94a3b8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
-      '.user-logout{width:34px;height:34px;border:1px solid var(--border,rgba(255,255,255,.08));border-radius:8px;background:transparent;color:var(--danger,#ef4444);cursor:pointer;font-size:15px;display:grid;place-items:center;transition:.2s;flex-shrink:0;font-family:inherit;}',
+      '.user-logout{width:34px;height:34px;border:1px solid var(--border,rgba(255,255,255,.08));border-radius:8px;background:transparent;color:var(--danger,#ef4444);cursor:pointer;display:grid;place-items:center;transition:.2s;flex-shrink:0;}',
+      '.user-logout svg{width:16px;height:16px;}',
       '.user-logout:hover{background:rgba(239,68,68,.15);}',
       'body.has-sidebar{padding-right:260px;}',
       '.sidebar-toggle-btn{width:40px;height:40px;border:1.5px solid var(--border,rgba(255,255,255,.08));border-radius:10px;background:transparent;color:var(--text,#f1f5f9);cursor:pointer;display:none;align-items:center;justify-content:center;flex-shrink:0;transition:.2s;}',
@@ -98,10 +113,6 @@
     ].join('\n');
     document.head.appendChild(style);
   }
-
-  /* ─────────────────────────────────────────────────────────
-     Render
-     ───────────────────────────────────────────────────────── */
 
   function renderSidebarHTML() {
     var p = state.profile || {};
@@ -119,7 +130,7 @@
 
     var menuHTML = '';
     MENU_ITEMS.forEach(function (item) {
-      if (!item.roles.includes(role)) return;
+      if (item.roles.indexOf(role) === -1) return;
       var active = item.page === state.activePage ? ' active' : '';
       var comingAttr = item.exists === false ? ' data-coming-soon="1"' : '';
       var label = item.exists === false
@@ -149,14 +160,10 @@
           '<div class="user-name">' + escapeHTML(name) + '</div>' +
           '<div class="user-role">' + escapeHTML(roleLabel) + '</div>' +
         '</div>' +
-        '<button class="user-logout" id="sidebarLogout" type="button" title="تسجيل الخروج">↩</button>' +
+        '<button class="user-logout" id="sidebarLogout" type="button" title="تسجيل الخروج">' + ICONS.logout + '</button>' +
       '</div>'
     );
   }
-
-  /* ─────────────────────────────────────────────────────────
-     Mount
-     ───────────────────────────────────────────────────────── */
 
   function mount(containerId, options) {
     options = options || {};
@@ -173,19 +180,15 @@
     container.className = 'admin-sidebar';
     container.innerHTML = renderSidebarHTML();
 
-    // Logout
     var logoutBtn = document.getElementById('sidebarLogout');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async function () {
         if (!window.confirm('تسجيل الخروج؟')) return;
-        try {
-          if (state.sb) await state.sb.auth.signOut();
-        } catch (e) {}
+        try { if (state.sb) await state.sb.auth.signOut(); } catch (e) {}
         location.href = '../login.html';
       });
     }
 
-    // Coming soon links
     container.querySelectorAll('[data-coming-soon="1"]').forEach(function (el) {
       el.addEventListener('click', function (e) {
         e.preventDefault();
@@ -193,7 +196,6 @@
       });
     });
 
-    // Sidebar toggle (mobile)
     var toggleBtn = document.getElementById('sidebarToggleBtn');
     if (toggleBtn && !toggleBtn.dataset.sbBound) {
       toggleBtn.dataset.sbBound = '1';
@@ -202,7 +204,6 @@
       });
     }
 
-    // Click outside to close
     if (!document.__sbOutsideBound) {
       document.__sbOutsideBound = true;
       document.addEventListener('click', function (e) {
@@ -219,18 +220,12 @@
     state.mounted = true;
   }
 
-  /* ─────────────────────────────────────────────────────────
-     Update user / identity / badge
-     ───────────────────────────────────────────────────────── */
-
   function updateUser(user, profile) {
     state.user = user;
     state.profile = profile;
-
     var nameEl = document.querySelector('.sidebar-user .user-name');
     var roleEl = document.querySelector('.sidebar-user .user-role');
     var avatarEl = document.querySelector('.sidebar-user .user-avatar');
-
     if (profile) {
       if (nameEl) nameEl.textContent = profile.full_name || profile.email || 'مستخدم';
       if (roleEl) roleEl.textContent = ROLE_LABELS[profile.role] || profile.role || '';
@@ -240,11 +235,9 @@
 
   function updateIdentity(identity) {
     state.identity = identity || {};
-
     var logoEl = document.querySelector('.sidebar-brand .brand-logo');
     var nameEl = document.querySelector('.sidebar-brand .brand-name');
     var subEl = document.querySelector('.sidebar-brand .brand-sub');
-
     if (identity && identity.logo_url && logoEl) {
       logoEl.innerHTML = '<img src="' + escapeHTML(identity.logo_url) +
         '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
