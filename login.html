@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0E14">
+  <meta name="robots" content="noindex,nofollow">
+  <title>تسجيل الدخول | ITWS</title>
+  <link rel="icon" id="dynamicFavicon" type="image/png" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #48a9e8;
+      --primary-hover: #2698d8;
+      --primary-dark: #17669f;
+      --primary-soft: rgba(72,169,232,.15);
+      --bg: #0a0e14;
+      --surface: #111827;
+      --surface-2: #1a2332;
+      --border: rgba(255,255,255,.08);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      direction: rtl; overflow-x: hidden;
+      font-family: 'Cairo', Tahoma, sans-serif;
+      background: var(--bg); color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 55% 45% at 20% 20%, var(--primary-soft) 0%, transparent 70%),
+        radial-gradient(ellipse 45% 35% at 80% 80%, var(--primary-soft) 0%, transparent 70%);
+      animation: bgFloat 12s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes bgFloat {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%     { opacity: .65; transform: scale(1.06); }
+    }
+
+    .login-card {
+      position: relative; z-index: 1;
+      width: min(440px, 100%);
+      padding: 36px 30px 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 25px 80px rgba(0,0,0,.4),
+                  0 0 0 1px rgba(255,255,255,.02);
+      animation: cardIn .5s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(24px) scale(.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .login-card::before {
+      content: ""; position: absolute;
+      top: 0; left: 15%; right: 15%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--primary), transparent);
+      border-radius: 2px;
+    }
+
+    .logo-box {
+      width: 84px; height: 84px;
+      margin: 0 auto 18px;
+      border-radius: 20px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; font-weight: 900; font-size: 30px;
+      letter-spacing: -1px;
+      box-shadow:
+        0 0 0 8px var(--primary-soft),
+        0 20px 50px var(--primary-soft);
+      overflow: hidden;
+      animation: logoIn .7s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes logoIn {
+      0%   { opacity: 0; transform: scale(.3) rotate(-180deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .logo-box img {
+      width: 100%; height: 100%;
+      object-fit: contain; padding: 8px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      text-align: center;
+      font-size: 20px; font-weight: 900;
+      line-height: 1.3;
+    }
+    .subtitle {
+      margin: 0 0 26px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12px; font-weight: 600;
+    }
+
+    .form-group { margin-bottom: 16px; }
+    label {
+      display: flex; align-items: center; gap: 6px;
+      margin-bottom: 8px;
+      font-size: 12px; font-weight: 800;
+      color: var(--text);
+    }
+    label::before {
+      content: "";
+      display: inline-block;
+      width: 3px; height: 12px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+    input {
+      width: 100%;
+      padding: 13px 15px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: inherit; font-size: 14px;
+      outline: none;
+      transition: all .25s;
+      min-height: 48px;
+    }
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-soft);
+      background: var(--surface);
+    }
+    input::placeholder {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    input:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .btn-submit {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 8px;
+      padding: 12px 18px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit; font-size: 14px; font-weight: 800;
+      cursor: pointer;
+      transition: all .25s;
+      box-shadow: 0 6px 20px var(--primary-soft);
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .btn-submit:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px var(--primary-soft);
+    }
+    .btn-submit:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-submit .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      display: none;
+    }
+    .btn-submit.loading .spinner { display: inline-block; }
+    .btn-submit.loading .label { opacity: .6; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      margin-top: 14px;
+      padding: 12px 15px;
+      background: rgba(239,68,68,.1);
+      border: 1px solid rgba(239,68,68,.3);
+      border-radius: 10px;
+      color: #ff8b8b;
+      font-size: 12px; font-weight: 700;
+      line-height: 1.7;
+      display: none;
+      animation: shake .4s;
+    }
+    .error-box.show { display: block; }
+    .error-box.info {
+      background: rgba(72,169,232,.1);
+      border-color: rgba(72,169,232,.3);
+      color: #85c5f0;
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%     { transform: translateX(-6px); }
+      75%     { transform: translateX(6px); }
+    }
+
+    .footer {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .dev-hint {
+      margin-top: 16px;
+      padding: 12px;
+      background: rgba(245,158,11,.08);
+      border: 1px solid rgba(245,158,11,.25);
+      border-radius: 10px;
+      color: #f4c66f;
+      font-size: 11px;
+      line-height: 1.7;
+      display: none;
+    }
+    .dev-hint.show { display: block; }
+    .dev-hint code {
+      background: rgba(0,0,0,.3);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      color: #e9c47e;
+    }
+
+    @media (max-width: 480px) {
+      .login-card { padding: 26px 20px 22px; }
+      .logo-box { width: 72px; height: 72px; font-size: 26px; }
+      h1 { font-size: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-card">
+    <div class="logo-box" id="logoBox">ITWS</div>
+    <h1 id="orgName">نقابة تكنولوجيا المعلومات و البرمجيات</h1>
+    <p class="subtitle" id="orgSubtitle">منظومة الاعتماد الإلكتروني</p>
+
+    <form id="loginForm" novalidate>
+      <div class="form-group">
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" autocomplete="username" required dir="ltr" placeholder="name@example.com">
+      </div>
+
+      <div class="form-group">
+        <label for="password">كلمة المرور</label>
+        <input id="password" type="password" autocomplete="current-password" required dir="ltr">
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">
+        <span class="spinner"></span>
+        <span class="label">تسجيل الدخول</span>
+      </button>
+
+      <div class="error-box" id="errorBox"></div>
+      <div class="dev-hint" id="devHint"></div>
+    </form>
+
+    <div class="footer" id="footerText">
+      جميع الحقوق محفوظة © نقابة تكنولوجيا المعلومات و البرمجيات ITWS
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    /* ═══════════════════════════════════════════════════════════
+       CONFIG
+       ═══════════════════════════════════════════════════════════ */
+
+    var CFG = window.ITWS_CONFIG || {};
+    var SUPABASE_URL = CFG.SUPABASE_URL || '';
+    var SUPABASE_KEY = CFG.SUPABASE_ANON_KEY || '';
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    var form = $('loginForm');
+    var emailEl = $('email');
+    var passEl = $('password');
+    var btn = $('submitBtn');
+    var errBox = $('errorBox');
+    var devHint = $('devHint');
+    var logoBox = $('logoBox');
+    var orgName = $('orgName');
+    var orgSubtitle = $('orgSubtitle');
+    var footerText = $('footerText');
+
+    /* ═══════════════════════════════════════════════════════════
+       HELPERS
+       ═══════════════════════════════════════════════════════════ */
+
+    function showError(msg, isInfo) {
+      errBox.textContent = msg;
+      errBox.className = 'error-box show' + (isInfo ? ' info' : '');
+    }
+
+    function clearError() {
+      errBox.className = 'error-box';
+      errBox.textContent = '';
+    }
+
+    function setLoading(on) {
+      if (on) {
+        btn.classList.add('loading');
+        btn.disabled = true;
+        btn.querySelector('.label').textContent = 'جاري التحقق...';
+      } else {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+        btn.querySelector('.label').textContent = 'تسجيل الدخول';
+      }
+    }
+
+    function applyBranding(identity, themeColors) {
+      var colors = themeColors || identity || {};
+
+      if (colors.primary) {
+        document.documentElement.style.setProperty('--primary', colors.primary);
+      }
+      if (colors.primary_hover) {
+        document.documentElement.style.setProperty('--primary-hover', colors.primary_hover);
+      }
+      if (colors.primary_dark) {
+        document.documentElement.style.setProperty('--primary-dark', colors.primary_dark);
+      }
+      if (colors.background) {
+        document.documentElement.style.setProperty('--bg', colors.background);
+      }
+      if (colors.surface) {
+        document.documentElement.style.setProperty('--surface', colors.surface);
+      }
+      if (colors.surface_2) {
+        document.documentElement.style.setProperty('--surface-2', colors.surface_2);
+      }
+      if (colors.border) {
+        document.documentElement.style.setProperty('--border', colors.border);
+      }
+      if (colors.text) {
+        document.documentElement.style.setProperty('--text', colors.text);
+      }
+      if (colors.text_muted) {
+        document.documentElement.style.setProperty('--text-muted', colors.text_muted);
+      }
+
+      var primary = colors.primary || '#48a9e8';
+      document.documentElement.style.setProperty(
+        '--primary-soft',
+        'rgba(' + hexToRgb(primary) + ', 0.15)'
+      );
+
+      if (identity) {
+        var name = identity.name || 'نقابة تكنولوجيا المعلومات و البرمجيات';
+        var subtitle = identity.subtitle || 'منظومة الاعتماد الإلكتروني';
+        var footer = identity.footer_text || 'جميع الحقوق محفوظة © ' + name;
+        var logo = identity.logo_url || identity.favicon_url;
+
+        document.title = 'تسجيل الدخول | ' + name;
+        orgName.textContent = name;
+        orgSubtitle.textContent = subtitle;
+        footerText.textContent = footer;
+
+        if (logo) {
+          logoBox.innerHTML = '<img src="' + logo + '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
+          updateFavicon(logo);
+        }
+      }
+    }
+
+    function hexToRgb(hex) {
+      var clean = hex.replace('#', '');
+      if (clean.length === 3) {
+        clean = clean.split('').map(function (c) { return c + c; }).join('');
+      }
+      var n = parseInt(clean, 16);
+      return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+    }
+
+    function updateFavicon(url) {
+      if (!url) return;
+      var f = document.getElementById('dynamicFavicon');
+      if (f) {
+        f.href = url;
+        return;
+      }
+      var link = document.createElement('link');
+      link.id = 'dynamicFavicon';
+      link.rel = 'icon';
+      link.href = url;
+      document.head.appendChild(link);
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       CONFIG VALIDATION
+       ═══════════════════════════════════════════════════════════ */
+
+    if (!SUPABASE_URL || !SUPABASE_KEY || SUPABASE_URL.indexOf('YOUR-') !== -1) {
+      showError('⚠️ ملف assets/js/config.js لم يتم إعداده بعد');
+      devHint.className = 'dev-hint show';
+      devHint.innerHTML =
+        '<strong>خطوات الإعداد:</strong><br>' +
+        '1. افتح Supabase Dashboard → مشروعك<br>' +
+        '2. Settings → API<br>' +
+        '3. انسخ <code>Project URL</code> و <code>anon public key</code><br>' +
+        '4. افتح <code>assets/js/config.js</code> وضعهم<br>' +
+        '5. أعد تحميل الصفحة';
+      btn.disabled = true;
+      return;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       CREATE CLIENT
+       ═══════════════════════════════════════════════════════════ */
+
+    var sb;
+    try {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storage: window.localStorage
+        }
+      });
+    } catch (e) {
+      showError('⚠️ فشل إنشاء اتصال Supabase: ' + e.message);
+      btn.disabled = true;
+      return;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ROUTE BY ROLE
+       ═══════════════════════════════════════════════════════════ */
+
+    var ROLE_ROUTES = {
+      'super_admin': 'admin/academies.html',
+      'admin': 'admin/academies.html',
+      'committee_member': 'admin/academies.html',
+      'academy': 'academy/dashboard.html',
+      'visitor': 'index.html'
+    };
+
+    function routeByRole(role) {
+      return ROLE_ROUTES[role] || 'index.html';
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       CHECK EXISTING SESSION
+       ═══════════════════════════════════════════════════════════ */
+
+    async function checkExistingSession() {
+      try {
+        var result = await sb.auth.getSession();
+        var session = result && result.data && result.data.session;
+        if (!session || !session.user) return;
+
+        var profileRes = await sb
+          .from('profiles')
+          .select('role, is_active, is_suspended')
+          .eq('id', session.user.id)
+          .single();
+
+        if (profileRes.error || !profileRes.data) return;
+
+        var profile = profileRes.data;
+        if (profile.is_suspended) return;
+
+        window.location.href = routeByRole(profile.role);
+      } catch (e) {
+        console.warn('[ITWS Login] Session check failed:', e);
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       LOAD PUBLIC SETTINGS
+       ═══════════════════════════════════════════════════════════ */
+
+    async function loadBranding() {
+      try {
+        var settingsRes = await sb
+          .from('settings')
+          .select('key, value')
+          .eq('is_public', true);
+
+        var settings = {};
+        if (settingsRes.data) {
+          settingsRes.data.forEach(function (s) {
+            settings[s.key] = s.value;
+          });
+        }
+
+        var identity = settings.app_identity || {};
+
+        var themeColors = null;
+        try {
+          var themeRes = await sb.rpc('get_active_theme_colors');
+          if (themeRes && themeRes.data) {
+            themeColors = themeRes.data;
+          }
+        } catch (e) {
+          // RPC might not exist or fail — safe fallback
+          console.warn('[ITWS Login] Theme load skipped:', e.message);
+        }
+
+        applyBranding(identity, themeColors);
+      } catch (e) {
+        console.warn('[ITWS Login] Branding load failed:', e);
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       LOGIN SUBMIT
+       ═══════════════════════════════════════════════════════════ */
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      clearError();
+
+      var email = emailEl.value.trim().toLowerCase();
+      var password = passEl.value;
+
+      if (!email || !password) {
+        showError('الرجاء إدخال البريد وكلمة المرور');
+        return;
+      }
+      if (password.length < 6) {
+        showError('كلمة المرور قصيرة جداً');
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        var authRes = await sb.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
+
+        if (authRes.error) {
+          handleAuthError(authRes.error);
+          setLoading(false);
+          return;
+        }
+
+        var user = authRes.data.user;
+        if (!user) {
+          showError('لم يتم استلام بيانات المستخدم');
+          setLoading(false);
+          return;
+        }
+
+        // Get profile
+        var profileRes = await sb
+          .from('profiles')
+          .select('role, is_active, is_suspended, suspension_reason, full_name')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (profileRes.error) {
+          console.warn('[ITWS Login] Profile fetch error:', profileRes.error);
+        }
+
+        var profile = profileRes.data;
+
+        if (!profile) {
+          // Profile missing (rare) — create one as visitor
+          await sb.from('profiles').insert({
+            id: user.id,
+            email: user.email,
+            full_name: user.email.split('@')[0],
+            role: 'visitor'
+          });
+          profile = { role: 'visitor', is_active: true, is_suspended: false };
+        }
+
+        if (profile.is_suspended) {
+          await sb.auth.signOut();
+          showError(
+            '⛔ الحساب موقوف' +
+            (profile.suspension_reason ? ': ' + profile.suspension_reason : '') +
+            '\nتواصل مع النقابة للمزيد.'
+          );
+          setLoading(false);
+          return;
+        }
+
+        if (profile.is_active === false) {
+          await sb.auth.signOut();
+          showError('الحساب غير مفعّل — تواصل مع النقابة.');
+          setLoading(false);
+          return;
+        }
+
+        // Update last_login_at (best effort)
+        sb.from('profiles')
+          .update({ last_login_at: new Date().toISOString() })
+          .eq('id', user.id)
+          .then(function () {}, function () {});
+
+        // Success — redirect
+        btn.querySelector('.label').textContent = 'تم الدخول ✅';
+        window.location.href = routeByRole(profile.role);
+
+      } catch (err) {
+        console.error('[ITWS Login] Unexpected:', err);
+        showError('حدث خطأ غير متوقع. حاول مرة أخرى.');
+        setLoading(false);
+      }
+    });
+
+    function handleAuthError(error) {
+      var msg = error.message || '';
+      var lmsg = msg.toLowerCase();
+
+      if (lmsg.indexOf('invalid login') !== -1 || lmsg.indexOf('invalid credentials') !== -1) {
+        showError('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+      } else if (lmsg.indexOf('email not confirmed') !== -1) {
+        showError('البريد غير مؤكد — راجع صندوق الوارد');
+      } else if (lmsg.indexOf('too many') !== -1 || lmsg.indexOf('rate limit') !== -1) {
+        showError('محاولات كثيرة — انتظر دقيقة وحاول مرة أخرى');
+      } else if (lmsg.indexOf('network') !== -1 || lmsg.indexOf('fetch') !== -1) {
+        showError('مشكلة في الاتصال — تحقق من الإنترنت');
+      } else {
+        showError(msg || 'فشل تسجيل الدخول');
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       BOOT
+       ═══════════════════════════════════════════════════════════ */
+
+    (async function boot() {
+      await checkExistingSession();
+      await loadBranding();
+      emailEl.focus();
+    })();
+
+  })();
+  </script>
+</body>
+</html>
