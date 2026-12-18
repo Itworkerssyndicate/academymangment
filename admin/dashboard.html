@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0E14">
+  <meta name="robots" content="noindex,nofollow">
+  <title>لوحة التحكم | ITWS</title>
+  <link rel="icon" id="dynamicFavicon" type="image/png" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #48a9e8;
+      --primary-hover: #2698d8;
+      --primary-dark: #17669f;
+      --primary-soft: rgba(72,169,232,.15);
+      --bg: #0a0e14;
+      --surface: #111827;
+      --surface-2: #1a2332;
+      --border: rgba(255,255,255,.08);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+    }
+
+    [hidden] { display: none !important; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      direction: rtl; overflow-x: hidden;
+      font-family: 'Cairo', Tahoma, sans-serif;
+      background: var(--bg); color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: ""; position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 50% 40% at 20% 20%, var(--primary-soft) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 30% at 80% 80%, var(--primary-soft) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+      animation: bgFloat 12s ease-in-out infinite;
+    }
+    @keyframes bgFloat {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .65; transform: scale(1.06); }
+    }
+
+    #bootLoader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(ellipse at center, var(--primary-soft) 0%, var(--bg) 70%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 20px; transition: opacity .4s ease;
+    }
+    #bootLoader.hidden { opacity: 0; pointer-events: none; }
+    .loader-logo {
+      width: 84px; height: 84px; border-radius: 20px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 30px; font-weight: 900;
+      box-shadow: 0 0 0 8px var(--primary-soft), 0 20px 60px var(--primary-soft);
+      overflow: hidden;
+      animation: logoPop .6s cubic-bezier(.34,1.56,.64,1);
+    }
+    .loader-logo img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
+    @keyframes logoPop {
+      0%   { opacity: 0; transform: scale(.3) rotate(-180deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .loader-spinner {
+      width: 44px; height: 44px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%; animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
+    #app {
+      position: relative; z-index: 1;
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 14px clamp(16px, 2.5vw, 28px);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .topbar-title-wrap { min-width: 0; }
+    .topbar-title {
+      margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap;
+      background: linear-gradient(135deg, var(--text), var(--primary));
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .topbar-subtitle {
+      margin: 0; font-size: 11px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 10px 18px; border-radius: 12px;
+      font-family: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      transition: all .25s; min-height: 40px;
+      border: 1.5px solid transparent;
+      background: transparent; color: var(--text);
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff; box-shadow: 0 4px 12px var(--primary-soft);
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text-muted); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-sm { padding: 7px 14px; font-size: 12px; min-height: 34px; border-radius: 10px; }
+
+    .content { flex: 1; padding: clamp(16px, 2.5vw, 28px); }
+    .content-inner { max-width: 1360px; margin-inline: auto; width: 100%; }
+
+    /* Welcome banner */
+    .welcome-banner {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border-radius: 20px;
+      padding: 26px 28px;
+      margin-bottom: 22px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 15px 50px var(--primary-soft);
+    }
+    .welcome-banner::before {
+      content: ""; position: absolute;
+      top: -50%; right: -10%; width: 350px; height: 350px;
+      background: radial-gradient(circle, rgba(255,255,255,.15), transparent 70%);
+      pointer-events: none;
+    }
+    .welcome-greeting {
+      font-size: 13px; opacity: .9; font-weight: 600;
+      margin: 0 0 4px;
+    }
+    .welcome-name {
+      font-size: 24px; font-weight: 900; margin: 0 0 8px;
+      position: relative;
+    }
+    .welcome-meta {
+      font-size: 12px; opacity: .85;
+      display: flex; flex-wrap: wrap; gap: 14px;
+      position: relative;
+    }
+    .welcome-meta span { display: inline-flex; align-items: center; gap: 6px; }
+    .welcome-role-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px;
+      background: rgba(255,255,255,.2);
+      border-radius: 20px;
+      font-size: 11px; font-weight: 800;
+      backdrop-filter: blur(10px);
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      position: relative; overflow: hidden;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      transition: .25s;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .stat-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      box-shadow: 0 12px 30px rgba(0,0,0,.15);
+    }
+    .stat-card.link { cursor: pointer; }
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 11px; font-weight: 700;
+    }
+    .stat-value {
+      display: block; margin-top: 8px;
+      font-size: 28px; font-weight: 900; color: var(--text);
+      line-height: 1.2;
+    }
+    .stat-icon {
+      position: absolute; left: 16px; top: 16px;
+      width: 38px; height: 38px;
+      display: grid; place-items: center;
+      color: var(--primary);
+      border-radius: 10px;
+      background: var(--primary-soft);
+      font-size: 17px;
+    }
+    .stat-card.warn .stat-icon { color: var(--warning); background: rgba(245,158,11,.15); }
+    .stat-card.warn .stat-value { color: var(--warning); }
+    .stat-card.success .stat-icon { color: var(--success); background: rgba(16,185,129,.15); }
+    .stat-card.success .stat-value { color: var(--success); }
+    .stat-card.danger .stat-icon { color: var(--danger); background: rgba(239,68,68,.15); }
+    .stat-card.danger .stat-value { color: var(--danger); }
+    .stat-sub {
+      display: block; margin-top: 4px;
+      font-size: 10px; color: var(--text-muted);
+    }
+
+    /* Quick actions */
+    .section-title {
+      font-size: 15px; font-weight: 800;
+      margin: 0 0 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-title::before {
+      content: "";
+      width: 4px; height: 16px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .quick-action {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 8px;
+      padding: 18px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      transition: .2s;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .quick-action:hover:not(.disabled) {
+      border-color: var(--primary);
+      background: var(--surface-2);
+      transform: translateY(-2px);
+    }
+    .quick-action.disabled {
+      opacity: .5; cursor: not-allowed;
+    }
+    .qa-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid; place-items: center;
+      font-size: 20px;
+    }
+    .qa-label {
+      font-size: 12px; font-weight: 800;
+      text-align: center;
+    }
+    .qa-soon {
+      font-size: 9px; color: var(--warning);
+      padding: 2px 8px;
+      background: rgba(245,158,11,.15);
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    /* Recent grid */
+    .recent-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .recent-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .recent-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .recent-head h3 {
+      margin: 0; font-size: 14px; font-weight: 800;
+    }
+    .recent-head a {
+      font-size: 11px; color: var(--primary);
+      text-decoration: none; font-weight: 700;
+    }
+    .recent-head a:hover { text-decoration: underline; }
+    .recent-list { padding: 6px; }
+    .recent-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      transition: .2s;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+    .recent-item:hover { background: var(--surface-2); }
+    .recent-item-logo {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, var(--primary), var(--primary-dark));
+      display: grid; place-items: center;
+      color: #fff; font-weight: 900; font-size: 11px;
+      flex-shrink: 0; overflow: hidden;
+    }
+    .recent-item-logo img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .recent-item-body { flex: 1; min-width: 0; }
+    .recent-item-title {
+      font-size: 12px; font-weight: 800;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .recent-item-meta {
+      font-size: 10px; color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .recent-item-status {
+      padding: 3px 8px; border-radius: 10px;
+      font-size: 9px; font-weight: 800;
+      flex-shrink: 0;
+    }
+    .status-approved { background: rgba(16,185,129,.15); color: #54dfae; }
+    .status-pending { background: rgba(245,158,11,.15); color: #f4c66f; }
+    .status-committee_approved { background: var(--primary-soft); color: var(--primary); }
+    .status-rejected, .status-suspended { background: rgba(239,68,68,.15); color: #ff8b8b; }
+    .status-inactive { background: rgba(148,163,184,.15); color: #94a3b8; }
+
+    .empty-list {
+      padding: 30px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    /* Loading skeleton */
+    .loading-skeleton {
+      padding: 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .loading-skeleton .spinner {
+      margin: 0 auto 10px;
+    }
+    .spinner {
+      width: 24px; height: 24px;
+      border: 2.5px solid var(--primary-soft);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    .footer {
+      margin-top: 20px; padding: 14px 0;
+      text-align: center;
+      color: var(--text-muted); font-size: 11px;
+      border-top: 1px solid var(--border);
+    }
+
+    .notice {
+      padding: 12px 16px;
+      margin: 12px 0;
+      border-radius: 10px;
+      background: rgba(245,158,11,.1);
+      border: 1px solid rgba(245,158,11,.25);
+      color: #f4c66f;
+      font-size: 12px; font-weight: 700;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 960px) {
+      .recent-grid { grid-template-columns: 1fr; }
+      .content { padding: 14px; }
+    }
+    @media (max-width: 600px) {
+      .topbar { padding: 10px 12px; gap: 8px; }
+      .topbar-title { font-size: 14px; }
+      .topbar-subtitle { display: none; }
+      .content { padding: 10px; }
+      .stats-grid { gap: 8px; }
+      .stat-card { padding: 14px 12px; }
+      .stat-value { font-size: 20px; }
+      .welcome-banner { padding: 20px 18px; border-radius: 16px; }
+      .welcome-name { font-size: 18px; }
+      .quick-actions { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="has-sidebar">
+
+  <aside id="adminSidebar"></aside>
+
+  <div id="bootLoader">
+    <div class="loader-logo" id="bootLogo">ITWS</div>
+    <div class="loader-spinner"></div>
+    <div class="loader-text" id="bootText">جاري التحميل...</div>
+  </div>
+
+  <div id="app" hidden>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="sidebar-toggle-btn" id="sidebarToggleBtn" type="button" aria-label="القائمة">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+        <div class="topbar-title-wrap">
+          <h1 class="topbar-title">لوحة التحكم</h1>
+          <p class="topbar-subtitle" id="topSubtitle">—</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-outline btn-sm" id="refreshBtn" type="button">تحديث</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="content-inner">
+
+        <section id="welcomeBanner" class="welcome-banner"></section>
+
+        <section class="stats-grid" id="statsGrid">
+          <div class="stat-card"><div class="loading-skeleton"><div class="spinner"></div></div></div>
+          <div class="stat-card"><div class="loading-skeleton"><div class="spinner"></div></div></div>
+          <div class="stat-card"><div class="loading-skeleton"><div class="spinner"></div></div></div>
+          <div class="stat-card"><div class="loading-skeleton"><div class="spinner"></div></div></div>
+        </section>
+
+        <h2 class="section-title">إجراءات سريعة</h2>
+        <section class="quick-actions" id="quickActions"></section>
+
+        <div class="recent-grid">
+          <div class="recent-card">
+            <div class="recent-head">
+              <h3>آخر الأكاديميات</h3>
+              <a href="academies.html">عرض الكل ←</a>
+            </div>
+            <div class="recent-list" id="recentAcademies">
+              <div class="loading-skeleton"><div class="spinner"></div></div>
+            </div>
+          </div>
+
+          <div class="recent-card">
+            <div class="recent-head">
+              <h3>آخر الطلبات</h3>
+              <a href="#" onclick="alert('قيد التطوير');return false;">عرض الكل ←</a>
+            </div>
+            <div class="recent-list" id="recentRequests">
+              <div class="loading-skeleton"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer" id="footer"></footer>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/admin-sidebar.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var CFG = window.ITWS_CONFIG || {};
+    if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY ||
+        CFG.SUPABASE_URL.indexOf('YOUR-') !== -1) {
+      document.getElementById('bootText').textContent = '⚠️ config.js غير مهيأ';
+      return;
+    }
+
+    var sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    window.__sb = sb;
+
+    var ROLE_LABELS = {
+      'super_admin': 'النقيب العام',
+      'admin': 'رئيس اللجنة',
+      'committee_member': 'عضو لجنة'
+    };
+
+    var STATUS_LABELS = {
+      'pending': 'قيد المراجعة',
+      'committee_review': 'مراجعة اللجنة',
+      'committee_approved': 'معتمدة من اللجنة',
+      'committee_rejected': 'مرفوضة من اللجنة',
+      'president_review': 'مراجعة النقيب',
+      'approved': 'معتمدة',
+      'rejected': 'مرفوضة',
+      'suspended': 'موقوفة',
+      'inactive': 'غير نشطة'
+    };
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    function escapeHTML(v) {
+      return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatNumber(v) {
+      return Number(v || 0).toLocaleString('ar-EG');
+    }
+
+    function formatDate(v) {
+      if (!v) return '—';
+      var d = new Date(v);
+      if (isNaN(d.getTime())) return '—';
+      try {
+        return d.toLocaleDateString('ar-EG', {
+          year: 'numeric', month: 'short', day: 'numeric'
+        });
+      } catch (e) { return d.toISOString().slice(0, 10); }
+    }
+
+    function getInitials(name) {
+      if (!name) return '?';
+      var parts = String(name).trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(name).trim().substring(0, 2).toUpperCase();
+    }
+
+    function hexToRgb(hex) {
+      var c = String(hex).replace('#', '');
+      if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join('');
+      var n = parseInt(c, 16);
+      if (isNaN(n)) return '72,169,232';
+      return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+    }
+
+    function applyBranding(identity, themeColors) {
+      var c = themeColors || {};
+      if (c.primary) document.documentElement.style.setProperty('--primary', c.primary);
+      if (c.primary_hover) document.documentElement.style.setProperty('--primary-hover', c.primary_hover);
+      if (c.primary_dark) document.documentElement.style.setProperty('--primary-dark', c.primary_dark);
+      if (c.background) document.documentElement.style.setProperty('--bg', c.background);
+      if (c.surface) document.documentElement.style.setProperty('--surface', c.surface);
+      if (c.surface_2) document.documentElement.style.setProperty('--surface-2', c.surface_2);
+      if (c.border) document.documentElement.style.setProperty('--border', c.border);
+      if (c.text) document.documentElement.style.setProperty('--text', c.text);
+      if (c.text_muted) document.documentElement.style.setProperty('--text-muted', c.text_muted);
+
+      var primary = c.primary || (identity && identity.primary_color) || '#48a9e8';
+      document.documentElement.style.setProperty(
+        '--primary-soft',
+        'rgba(' + hexToRgb(primary) + ', 0.15)'
+      );
+
+      var name = (identity && identity.name) || 'ITWS';
+      var footer = (identity && identity.footer_text) || ('جميع الحقوق محفوظة © ' + name);
+      var logo = (identity && identity.logo_url) || '';
+
+      document.title = 'لوحة التحكم | ' + name;
+      $('topSubtitle').textContent = name;
+      $('footer').textContent = footer;
+
+      if (logo) {
+        $('bootLogo').innerHTML = '<img src="' + escapeHTML(logo) + '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
+        var fav = $('dynamicFavicon');
+        if (fav) fav.href = logo;
+      }
+    }
+
+    var state = {
+      user: null,
+      profile: null,
+      role: '',
+      identity: {},
+      stats: null,
+      academies: [],
+      requests: []
+    };
+
+    function isAdminRole() {
+      return state.role === 'admin' || state.role === 'super_admin';
+    }
+
+    function isSuperAdminRole() {
+      return state.role === 'super_admin';
+    }
+
+    async function checkAuth() {
+      var sessRes = await sb.auth.getSession();
+      var session = sessRes && sessRes.data && sessRes.data.session;
+      if (!session || !session.user) {
+        location.href = '../login.html';
+        return false;
+      }
+      state.user = session.user;
+
+      var profRes = await sb.from('profiles')
+        .select('id, role, full_name, email, is_active, is_suspended')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      if (profRes.error || !profRes.data) {
+        setTimeout(function () { location.href = '../login.html'; }, 1000);
+        return false;
+      }
+
+      state.profile = profRes.data;
+      state.role = profRes.data.role;
+
+      if (profRes.data.is_suspended) {
+        setTimeout(function () { location.href = '../login.html'; }, 1000);
+        return false;
+      }
+
+      if (!['super_admin', 'admin', 'committee_member'].includes(state.role)) {
+        setTimeout(function () { location.href = '../login.html'; }, 1000);
+        return false;
+      }
+
+      return true;
+    }
+
+    function renderWelcomeBanner() {
+      var p = state.profile || {};
+      var name = p.full_name || p.email || 'مستخدم';
+      var roleLabel = ROLE_LABELS[state.role] || state.role;
+      var now = new Date();
+      var hour = now.getHours();
+      var greeting = hour < 12 ? 'صباح الخير' : hour < 18 ? 'مساء الخير' : 'مساء الخير';
+
+      $('welcomeBanner').innerHTML =
+        '<p class="welcome-greeting">' + greeting + ' 👋</p>' +
+        '<h2 class="welcome-name">' + escapeHTML(name) + '</h2>' +
+        '<div class="welcome-meta">' +
+          '<span class="welcome-role-badge">' +
+            '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' +
+            escapeHTML(roleLabel) +
+          '</span>' +
+          '<span>' +
+            '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' +
+            now.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) +
+          '</span>' +
+        '</div>';
+    }
+
+    function renderStats(stats) {
+      var grid = $('statsGrid');
+      var s = stats || {};
+
+      var acadTotal = (s.academies && s.academies.total) || 0;
+      var acadApproved = (s.academies && s.academies.approved) || 0;
+      var acadPending = (s.academies && s.academies.pending) || 0;
+      var acadRejected = (s.academies && s.academies.rejected) || 0;
+
+      var certTotal = (s.certificates && s.certificates.total) || 0;
+      var certApproved = (s.certificates && s.certificates.approved) || 0;
+
+      var reqPending = (s.requests && s.requests.pending) || 0;
+      var reqTotal = (s.requests && s.requests.total) || 0;
+
+      var usersTotal = (s.users && s.users.total) || 0;
+
+      var visitorsToday = (s.visitors && s.visitors.today) || 0;
+
+      var html = '';
+      html +=
+        '<a href="academies.html" class="stat-card link">' +
+          '<div class="stat-icon">🏛</div>' +
+          '<div class="stat-label">إجمالي الأكاديميات</div>' +
+          '<strong class="stat-value">' + formatNumber(acadTotal) + '</strong>' +
+          '<span class="stat-sub">' + formatNumber(acadPending) + ' قيد المراجعة</span>' +
+        '</a>';
+      html +=
+        '<div class="stat-card success">' +
+          '<div class="stat-icon">✓</div>' +
+          '<div class="stat-label">معتمدة نهائياً</div>' +
+          '<strong class="stat-value">' + formatNumber(acadApproved) + '</strong>' +
+          '<span class="stat-sub">' + (acadTotal > 0 ? Math.round(acadApproved / acadTotal * 100) + '%' : '—') + ' من الإجمالي</span>' +
+        '</div>';
+      html +=
+        '<a href="#" onclick="alert(\'قيد التطوير\');return false;" class="stat-card link warn">' +
+          '<div class="stat-icon">◷</div>' +
+          '<div class="stat-label">طلبات معلقة</div>' +
+          '<strong class="stat-value">' + formatNumber(reqPending) + '</strong>' +
+          '<span class="stat-sub">' + formatNumber(reqTotal) + ' إجمالي الطلبات</span>' +
+        '</a>';
+      html +=
+        '<div class="stat-card">' +
+          '<div class="stat-icon">🎓</div>' +
+          '<div class="stat-label">الشهادات</div>' +
+          '<strong class="stat-value">' + formatNumber(certTotal) + '</strong>' +
+          '<span class="stat-sub">' + formatNumber(certApproved) + ' معتمدة</span>' +
+        '</div>';
+
+      if (isAdminRole()) {
+        html +=
+          '<div class="stat-card">' +
+            '<div class="stat-icon">👥</div>' +
+            '<div class="stat-label">المستخدمين</div>' +
+            '<strong class="stat-value">' + formatNumber(usersTotal) + '</strong>' +
+            '<span class="stat-sub">' + formatNumber((s.users && s.users.committee) || 0) + ' لجنة</span>' +
+          '</div>';
+        html +=
+          '<div class="stat-card">' +
+            '<div class="stat-icon">👁</div>' +
+            '<div class="stat-label">زوار اليوم</div>' +
+            '<strong class="stat-value">' + formatNumber(visitorsToday) + '</strong>' +
+            '<span class="stat-sub">' + formatNumber((s.visitors && s.visitors.week) || 0) + ' هذا الأسبوع</span>' +
+          '</div>';
+      }
+
+      grid.innerHTML = html;
+    }
+
+    function renderQuickActions() {
+      var items = [
+        { label: 'الأكاديميات', icon: '🏛', href: 'academies.html', enabled: true },
+        { label: 'الشهادات', icon: '🎓', enabled: false },
+        { label: 'الطلبات', icon: '📋', enabled: false },
+        { label: 'الزوار', icon: '👁', enabled: false }
+      ];
+
+      if (isAdminRole()) {
+        items.push({ label: 'المستخدمين', icon: '👥', enabled: false });
+      }
+      if (isSuperAdminRole()) {
+        items.push({ label: 'الإعدادات', icon: '⚙', enabled: false });
+        items.push({ label: 'الثيمات', icon: '🎨', enabled: false });
+      }
+
+      var html = items.map(function (it) {
+        return '<a href="' + (it.href || '#') + '" class="quick-action' + (it.enabled ? '' : ' disabled') + '" ' +
+          (it.enabled ? '' : 'onclick="alert(\'قيد التطوير\');return false;"') + '>' +
+          '<div class="qa-icon">' + it.icon + '</div>' +
+          '<div class="qa-label">' + it.label + '</div>' +
+          (it.enabled ? '' : '<span class="qa-soon">قريباً</span>') +
+        '</a>';
+      }).join('');
+
+      $('quickActions').innerHTML = html;
+    }
+
+    function renderRecentAcademies() {
+      var list = $('recentAcademies');
+      if (!state.academies.length) {
+        list.innerHTML = '<div class="empty-list">لا توجد أكاديميات مسجلة بعد</div>';
+        return;
+      }
+
+      var html = state.academies.map(function (a) {
+        var logoHTML = a.logo_url
+          ? '<img src="' + escapeHTML(a.logo_url) + '" alt="" onerror="this.style.display=\'none\'">'
+          : escapeHTML((a.name || 'IT').substring(0, 2));
+
+        var statusClass = 'status-' + (a.status || 'pending');
+        var statusLabel = STATUS_LABELS[a.status] || a.status || '—';
+
+        return '<a href="academies.html" class="recent-item">' +
+          '<div class="recent-item-logo">' + logoHTML + '</div>' +
+          '<div class="recent-item-body">' +
+            '<div class="recent-item-title">' + escapeHTML(a.name || 'بدون اسم') + '</div>' +
+            '<div class="recent-item-meta">' + escapeHTML(a.governorate || '—') +
+              ' • ' + formatDate(a.created_at) + '</div>' +
+          '</div>' +
+          '<span class="recent-item-status ' + statusClass + '">' +
+            escapeHTML(statusLabel) +
+          '</span>' +
+        '</a>';
+      }).join('');
+
+      list.innerHTML = html;
+    }
+
+    function renderRecentRequests() {
+      var list = $('recentRequests');
+      if (!state.requests.length) {
+        list.innerHTML = '<div class="empty-list">لا توجد طلبات مسجلة بعد</div>';
+        return;
+      }
+
+      var html = state.requests.map(function (r) {
+        var statusClass = 'status-' + (r.status || 'pending');
+        var statusLabel = STATUS_LABELS[r.status] || r.status || '—';
+
+        return '<div class="recent-item">' +
+          '<div class="recent-item-logo">📋</div>' +
+          '<div class="recent-item-body">' +
+            '<div class="recent-item-title">' + escapeHTML(r.title || r.request_code || '—') + '</div>' +
+            '<div class="recent-item-meta">' + escapeHTML(r.request_code || '') +
+              ' • ' + formatDate(r.created_at) + '</div>' +
+          '</div>' +
+          '<span class="recent-item-status ' + statusClass + '">' +
+            escapeHTML(statusLabel) +
+          '</span>' +
+        '</div>';
+      }).join('');
+
+      list.innerHTML = html;
+    }
+
+    async function loadStats() {
+      try {
+        var statsRes = await sb.rpc('get_dashboard_stats');
+        state.stats = statsRes.data || null;
+        renderStats(state.stats);
+      } catch (e) {
+        console.warn('[Dashboard] Stats failed:', e);
+        renderStats({});
+      }
+    }
+
+    async function loadRecent() {
+      try {
+        var results = await Promise.all([
+          sb.from('academies').select('id,name,name_en,status,logo_url,governorate,created_at')
+            .order('created_at', { ascending: false })
+            .limit(5),
+          sb.from('requests').select('id,request_code,type,title,status,priority,created_at')
+            .order('created_at', { ascending: false })
+            .limit(5)
+        ]);
+
+        state.academies = (results[0] && results[0].data) || [];
+        state.requests = (results[1] && results[1].data) || [];
+
+        renderRecentAcademies();
+        renderRecentRequests();
+      } catch (e) {
+        console.warn('[Dashboard] Recent failed:', e);
+      }
+    }
+
+    async function loadBranding() {
+      try {
+        var settingsRes = await sb.from('settings')
+          .select('key, value')
+          .eq('is_public', true);
+
+        var settings = {};
+        if (settingsRes.data) {
+          settingsRes.data.forEach(function (s) { settings[s.key] = s.value; });
+        }
+
+        state.identity = settings.app_identity || {};
+
+        var themeColors = null;
+        try {
+          var themeRes = await sb.rpc('get_active_theme_colors');
+          if (themeRes && themeRes.data) themeColors = themeRes.data;
+        } catch (e) {}
+
+        applyBranding(state.identity, themeColors);
+      } catch (e) {
+        console.warn('[Dashboard] Branding failed:', e);
+      }
+    }
+
+    async function loadAll() {
+      await Promise.all([loadStats(), loadRecent()]);
+    }
+
+    async function boot() {
+      try {
+        var ok = await checkAuth();
+        if (!ok) return;
+
+        await loadBranding();
+
+        AdminSidebar.mount('adminSidebar', { activePage: 'dashboard', sb: sb });
+        AdminSidebar.updateUser(state.user, state.profile);
+        AdminSidebar.updateIdentity(state.identity);
+
+        renderWelcomeBanner();
+        renderQuickActions();
+
+        var bl = $('bootLoader');
+        bl.classList.add('hidden');
+        setTimeout(function () {
+          if (bl && bl.parentNode) bl.parentNode.removeChild(bl);
+        }, 500);
+
+        $('app').hidden = false;
+
+        await loadAll();
+
+        $('refreshBtn').addEventListener('click', loadAll);
+
+      } catch (err) {
+        console.error('[Dashboard] Boot failed:', err);
+        $('bootText').textContent = '⚠️ ' + (err.message || 'فشل التحميل');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+
+  })();
+  </script>
+</body>
+</html>
