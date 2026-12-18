@@ -467,6 +467,7 @@
 
     var SECTIONS = [
       { key: 'identity', label: 'الهوية' },
+      { key: 'president', label: 'النقيب العام' },
       { key: 'appearance', label: 'المظهر والثيمات' },
       { key: 'welcome', label: 'شاشة الترحيب' },
       { key: 'screens', label: 'أسماء الشاشات' },
@@ -624,6 +625,7 @@
 
       try {
         if (key === 'identity') renderIdentitySection();
+        else if (key === 'president') renderPresidentSection();
         else if (key === 'appearance') await renderAppearanceSection();
         else if (key === 'welcome') renderWelcomeSection();
         else if (key === 'screens') renderScreensSection();
@@ -919,6 +921,59 @@
       }
     }
 
+    /* ═══════════════════════════════════════════════════════════
+       SECTION: PRESIDENT
+       ═══════════════════════════════════════════════════════════ */
+
+    function renderPresidentSection() {
+      var v = getSettingValue('president');
+      var html =
+        '<div class="section-header">' +
+          '<h2>النقيب العام</h2>' +
+          '<p>الصورة والاسم والكلمة التي تظهر في الصفحة الرئيسية</p>' +
+        '</div>' +
+        imageField('pr_image_url', 'صورة النقيب العام', v.image_url, 'president') +
+        '<div class="form-row">' +
+          formField('pr_name', 'اسم النقيب العام <span style="color:var(--danger)">*</span>', v.name, 'text') +
+          formField('pr_title', 'المسمى الوظيفي', v.title, 'text') +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label class="form-label">كلمة النقيب العام</label>' +
+          '<textarea class="form-textarea" id="pr_quote" placeholder="اكتب كلمة تظهر في الصفحة الرئيسية...">' +
+            escapeHTML(v.quote || '') +
+          '</textarea>' +
+          '<div class="form-hint">تظهر في بطاقة النقيب العام بالصفحة الرئيسية</div>' +
+        '</div>' +
+        imageField('pr_signature_url', 'صورة التوقيع', v.signature_url, 'signature') +
+        '<div class="form-actions">' +
+          '<button class="btn btn-primary" id="savePresident" type="button">حفظ</button>' +
+        '</div>';
+
+      $('settingsContent').innerHTML = html;
+      bindImageInputs('pr_image_url', 'president');
+      bindImageInputs('pr_signature_url', 'signature');
+      $('savePresident').addEventListener('click', savePresident);
+    }
+
+    async function savePresident() {
+      var name = $('pr_name').value.trim();
+      if (!name) {
+        notify('اسم النقيب العام مطلوب', 'error');
+        $('pr_name').focus();
+        return;
+      }
+
+      var value = {
+        name: name,
+        title: $('pr_title').value.trim(),
+        image_url: $('pr_image_url').value || '',
+        quote: $('pr_quote').value.trim(),
+        signature_url: $('pr_signature_url').value || ''
+      };
+
+      await saveSetting('president', value, 'savePresident');
+    }
+    
     /* ═══════════════════════════════════════════════════════════
        SECTION: APPEARANCE
        ═══════════════════════════════════════════════════════════ */
