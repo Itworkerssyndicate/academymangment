@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0E14">
+  <meta name="robots" content="noindex,nofollow">
+  <title>الطلبات | ITWS</title>
+  <link rel="icon" id="dynamicFavicon" type="image/png" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #48a9e8; --primary-hover: #2698d8; --primary-dark: #17669f;
+      --primary-soft: rgba(72,169,232,.15);
+      --bg: #0a0e14; --surface: #111827; --surface-2: #1a2332;
+      --border: rgba(255,255,255,.08);
+      --text: #f1f5f9; --text-muted: #94a3b8;
+      --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #3b82f6;
+      --radius: 16px;
+    }
+    [hidden] { display: none !important; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      direction: rtl; overflow-x: hidden;
+      font-family: 'Cairo', Tahoma, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 50% 40% at 20% 20%, var(--primary-soft) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 30% at 80% 80%, var(--primary-soft) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+      animation: bgFloat 12s ease-in-out infinite;
+    }
+    @keyframes bgFloat {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .65; transform: scale(1.06); }
+    }
+
+    #bootLoader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(ellipse at center, var(--primary-soft) 0%, var(--bg) 70%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; transition: opacity .4s ease;
+    }
+    #bootLoader.hidden { opacity: 0; pointer-events: none; }
+    .loader-logo {
+      width: 84px; height: 84px; border-radius: 20px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 30px; font-weight: 900;
+      box-shadow: 0 0 0 8px var(--primary-soft), 0 20px 60px var(--primary-soft);
+      overflow: hidden; animation: logoPop .6s cubic-bezier(.34,1.56,.64,1);
+    }
+    .loader-logo img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
+    @keyframes logoPop {
+      0% { opacity: 0; transform: scale(.3) rotate(-180deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .loader-spinner {
+      width: 44px; height: 44px; border: 3px solid var(--border);
+      border-top-color: var(--primary); border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
+    #app { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 14px clamp(16px, 2.5vw, 28px);
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .topbar-title-wrap { min-width: 0; }
+    .topbar-title {
+      margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap;
+      background: linear-gradient(135deg, var(--text), var(--primary));
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .topbar-subtitle {
+      margin: 0; font-size: 11px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 10px 18px; border-radius: 12px;
+      font-family: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      transition: all .25s; min-height: 40px;
+      border: 1.5px solid transparent;
+      background: transparent; color: var(--text); white-space: nowrap;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff; box-shadow: 0 4px 12px var(--primary-soft);
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text-muted); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .btn-danger { background: linear-gradient(135deg, var(--danger), #dc2626); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, var(--success), #059669); color: #fff; }
+    .btn-warning { background: linear-gradient(135deg, var(--warning), #d97706); color: #fff; }
+    .btn-sm { padding: 7px 14px; font-size: 12px; min-height: 34px; border-radius: 10px; }
+    .btn-xs { padding: 5px 10px; font-size: 11px; min-height: 28px; border-radius: 8px; }
+
+    .content { flex: 1; padding: clamp(16px, 2.5vw, 28px); }
+    .content-inner { max-width: 1400px; margin-inline: auto; width: 100%; }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .stat-card {
+      position: relative; overflow: hidden; padding: 18px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface); transition: .25s;
+    }
+    .stat-card:hover {
+      transform: translateY(-3px); border-color: var(--primary);
+      box-shadow: 0 12px 30px rgba(0,0,0,.15);
+    }
+    .stat-label { color: var(--text-muted); font-size: 11px; font-weight: 700; }
+    .stat-value {
+      display: block; margin-top: 8px; font-size: 26px; font-weight: 900;
+      color: var(--text); line-height: 1.2;
+    }
+    .stat-icon {
+      position: absolute; left: 16px; top: 16px;
+      width: 36px; height: 36px; display: grid; place-items: center;
+      color: var(--primary); border-radius: 10px;
+      background: var(--primary-soft); font-size: 16px; font-weight: 900;
+    }
+    .stat-card.warn .stat-icon { color: var(--warning); background: rgba(245,158,11,.15); }
+    .stat-card.warn .stat-value { color: var(--warning); }
+    .stat-card.success .stat-icon { color: var(--success); background: rgba(16,185,129,.15); }
+    .stat-card.success .stat-value { color: var(--success); }
+    .stat-card.danger .stat-icon { color: var(--danger); background: rgba(239,68,68,.15); }
+    .stat-card.danger .stat-value { color: var(--danger); }
+
+    .toolbar {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding: 14px; margin-bottom: 18px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .field {
+      height: 42px; min-width: 140px; padding: 0 12px;
+      color: var(--text); outline: none;
+      border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); font-size: 13px; font-family: inherit;
+      transition: .25s;
+    }
+    .field:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .field option { background: var(--surface); color: var(--text); }
+    .search-field { flex: 1; min-width: 220px; }
+
+    .results-header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; margin: 0 0 14px; flex-wrap: wrap;
+    }
+    .results-header strong { font-size: 15px; }
+    .results-header span { color: var(--text-muted); font-size: 12px; }
+    .results-header-actions { display: flex; gap: 10px; align-items: center; }
+
+    .requests-list { display: grid; gap: 12px; }
+    .request-card {
+      padding: 16px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface); transition: .25s;
+      cursor: pointer;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .request-card:hover {
+      transform: translateY(-2px); border-color: var(--primary);
+      box-shadow: 0 10px 30px rgba(0,0,0,.15);
+    }
+    .request-card.priority-urgent { border-right: 4px solid var(--danger); }
+    .request-card.priority-high { border-right: 4px solid var(--warning); }
+    .request-card.priority-low { border-right: 4px solid var(--text-muted); }
+    .request-card.status-approved { border-color: rgba(16,185,129,.3); }
+    .request-card.status-rejected { border-color: rgba(239,68,68,.3); }
+
+    .request-head {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .request-title-block { flex: 1; min-width: 0; }
+    .request-code {
+      font-family: monospace; font-size: 11px;
+      color: var(--primary); font-weight: 800;
+      direction: ltr; letter-spacing: .5px;
+    }
+    .request-title {
+      margin: 4px 0 0;
+      font-size: 14px; font-weight: 800;
+      color: var(--text); overflow-wrap: anywhere; line-height: 1.3;
+    }
+    .request-badges {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px; border-radius: 20px;
+      font-size: 10px; font-weight: 800; white-space: nowrap;
+    }
+    .badge.status-draft { background: rgba(148,163,184,.15); color: #94a3b8; }
+    .badge.status-submitted { background: rgba(59,130,246,.15); color: #85c5f0; }
+    .badge.status-committee_review { background: rgba(139,92,246,.15); color: #a78bfa; }
+    .badge.status-committee_approved { background: var(--primary-soft); color: var(--primary); }
+    .badge.status-committee_rejected { background: rgba(245,158,11,.15); color: #f4c66f; }
+    .badge.status-president_review { background: rgba(168,85,247,.15); color: #c084fc; }
+    .badge.status-approved { background: rgba(16,185,129,.15); color: #54dfae; }
+    .badge.status-rejected { background: rgba(239,68,68,.15); color: #ff8b8b; }
+    .badge.status-cancelled { background: rgba(148,163,184,.15); color: #94a3b8; }
+    .badge.status-on_hold { background: rgba(245,158,11,.15); color: #f4c66f; }
+    .badge.type {
+      background: rgba(255,255,255,.05);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .badge.priority-urgent { background: rgba(239,68,68,.2); color: #ff8b8b; }
+    .badge.priority-high { background: rgba(245,158,11,.2); color: #f4c66f; }
+    .badge.priority-normal { background: rgba(59,130,246,.15); color: #85c5f0; }
+    .badge.priority-low { background: rgba(148,163,184,.15); color: #94a3b8; }
+
+    .request-meta {
+      display: flex; flex-wrap: wrap; gap: 14px;
+      font-size: 11px; color: var(--text-muted);
+    }
+    .request-meta span {
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .request-meta strong { color: var(--text); font-weight: 700; }
+
+    .request-actions {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      padding-top: 10px; border-top: 1px solid var(--border);
+    }
+
+    .pagination {
+      display: flex; justify-content: center; align-items: center;
+      gap: 6px; margin: 22px 0;
+    }
+    .page-btn {
+      min-width: 34px; height: 34px; padding: 0 8px;
+      color: var(--text); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 9px;
+      font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: .2s;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--primary); }
+    .page-btn.active { color: #fff; background: var(--primary); border-color: var(--primary); }
+    .page-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    .empty-state, .error-state, .loading-state {
+      padding: 40px 20px; text-align: center;
+      color: var(--text-muted); border: 1px solid var(--border);
+      border-radius: var(--radius); background: var(--surface);
+    }
+    .empty-state h3, .error-state h3 {
+      color: var(--text); margin: 0 0 8px; font-size: 15px;
+    }
+    .empty-state p { font-size: 12px; margin: 0 0 16px; }
+    .spinner {
+      width: 32px; height: 32px; margin: 0 auto 12px;
+      border: 3px solid var(--primary-soft);
+      border-top-color: var(--primary);
+      border-radius: 50%; animation: spin .8s linear infinite;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(0,0,0,.78);
+      backdrop-filter: blur(9px);
+      animation: fadeIn .25s ease;
+    }
+    .modal-overlay.show { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-box {
+      width: min(900px, 100%); max-height: 92vh; overflow: auto;
+      padding: 22px; border: 1px solid var(--border);
+      border-radius: 20px; background: var(--surface);
+      box-shadow: 0 25px 80px rgba(0,0,0,.5);
+      animation: modalIn .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(.92) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-box.narrow { width: min(560px, 100%); }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 15px; margin-bottom: 18px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { margin: 0; font-size: 17px; font-weight: 800; }
+    .modal-close {
+      width: 36px; height: 36px; color: #fff;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 20px; line-height: 1;
+      cursor: pointer; font-family: inherit;
+      display: grid; place-items: center; transition: .2s;
+    }
+    .modal-close:hover { background: var(--danger); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 800; color: var(--text);
+      margin-bottom: 6px;
+    }
+    .form-label::before {
+      content: ""; width: 3px; height: 12px;
+      background: var(--primary); border-radius: 2px;
+    }
+    .form-label .required { color: var(--danger); margin-right: 4px; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 10px 13px;
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 10px; color: var(--text);
+      font-family: inherit; font-size: 13px;
+      outline: none; transition: .25s; min-height: 42px;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .form-textarea { min-height: 90px; resize: vertical; line-height: 1.7; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-actions {
+      display: flex; gap: 10px; justify-content: flex-end;
+      margin-top: 18px; padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .form-hint { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+
+    /* Detail modal */
+    .detail-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .detail-title-block { flex: 1; min-width: 0; }
+    .detail-code {
+      font-family: monospace; font-size: 12px;
+      color: var(--primary); font-weight: 800;
+      direction: ltr; letter-spacing: .5px;
+    }
+    .detail-title {
+      margin: 4px 0 0;
+      font-size: 18px; font-weight: 900;
+      color: var(--text); overflow-wrap: anywhere; line-height: 1.3;
+    }
+    .detail-section {
+      margin-bottom: 18px; padding: 14px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .detail-section-title {
+      font-size: 12px; font-weight: 800;
+      color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: .5px; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .detail-section-title::before {
+      content: ""; width: 3px; height: 12px;
+      background: var(--primary); border-radius: 2px;
+    }
+    .detail-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    }
+    .detail-item { padding: 8px 10px; background: var(--surface); border-radius: 8px; }
+    .detail-item-label {
+      font-size: 10px; color: var(--text-muted); margin-bottom: 3px;
+    }
+    .detail-item-value {
+      font-size: 12px; font-weight: 700; color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    .detail-item.full { grid-column: 1 / -1; }
+
+    /* Timeline (stages) */
+    .timeline { position: relative; padding-right: 40px; }
+    .timeline-item {
+      position: relative; padding-bottom: 20px;
+    }
+    .timeline-item:last-child { padding-bottom: 0; }
+    .timeline-marker {
+      position: absolute; right: -40px; top: 2px;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px; font-weight: 900;
+      z-index: 2;
+    }
+    .timeline-item.completed .timeline-marker {
+      background: var(--success); border-color: var(--success);
+      color: #fff;
+    }
+    .timeline-item.in_progress .timeline-marker {
+      background: var(--warning); border-color: var(--warning);
+      color: #fff;
+      animation: pulseMarker 2s ease-in-out infinite;
+    }
+    @keyframes pulseMarker {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,.4); }
+      50% { box-shadow: 0 0 0 8px rgba(245,158,11,0); }
+    }
+    .timeline-item.reopened .timeline-marker {
+      background: var(--info); border-color: var(--info);
+      color: #fff;
+    }
+    .timeline-item.skipped .timeline-marker {
+      background: var(--text-muted); border-color: var(--text-muted);
+      color: #fff; opacity: .6;
+    }
+    .timeline-item:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      right: -26px;
+      top: 30px;
+      bottom: 0;
+      width: 2px;
+      background: var(--border);
+      z-index: 1;
+    }
+    .timeline-item.completed:not(:last-child)::before {
+      background: var(--success);
+      opacity: .4;
+    }
+    .timeline-content {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .timeline-item.in_progress .timeline-content {
+      border-color: var(--warning);
+      box-shadow: 0 0 0 2px rgba(245,158,11,.15);
+    }
+    .timeline-item.reopened .timeline-content {
+      border-color: var(--info);
+    }
+    .timeline-header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .timeline-title {
+      font-size: 13px; font-weight: 800; color: var(--text);
+    }
+    .timeline-status-badge {
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 10px; font-weight: 800;
+      background: rgba(255,255,255,.05);
+      color: var(--text-muted);
+    }
+    .timeline-item.completed .timeline-status-badge {
+      background: rgba(16,185,129,.15); color: #54dfae;
+    }
+    .timeline-item.in_progress .timeline-status-badge {
+      background: rgba(245,158,11,.15); color: #f4c66f;
+    }
+    .timeline-item.reopened .timeline-status-badge {
+      background: rgba(59,130,246,.15); color: #85c5f0;
+    }
+    .timeline-meta {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      font-size: 11px; color: var(--text-muted);
+    }
+    .timeline-meta strong { color: var(--text); font-weight: 700; }
+    .timeline-comment {
+      margin-top: 10px; padding: 8px 12px;
+      background: var(--bg); border-radius: 8px;
+      font-size: 12px; color: var(--text); line-height: 1.7;
+      border-right: 3px solid var(--primary);
+    }
+    .timeline-comment.internal {
+      border-right-color: var(--warning);
+      background: rgba(245,158,11,.05);
+    }
+    .timeline-comment-label {
+      font-size: 10px; color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .timeline-actions {
+      display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;
+    }
+
+    /* Comments section */
+    .comments-list { display: grid; gap: 8px; margin-bottom: 12px; }
+    .comment-item {
+      padding: 10px 12px; background: var(--surface);
+      border-radius: 10px;
+      border-right: 3px solid var(--primary);
+    }
+    .comment-item.internal { border-right-color: var(--warning); }
+    .comment-head {
+      display: flex; justify-content: space-between;
+      margin-bottom: 4px; font-size: 11px;
+    }
+    .comment-author { font-weight: 800; color: var(--text); }
+    .comment-time { color: var(--text-muted); font-size: 10px; }
+    .comment-body {
+      font-size: 12px; color: var(--text); line-height: 1.7;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .comment-form {
+      display: flex; gap: 8px; align-items: flex-end;
+    }
+    .comment-form .form-textarea { flex: 1; min-height: 60px; }
+    .comment-internal-toggle {
+      display: flex; align-items: center; gap: 6px;
+      margin-top: 8px; font-size: 11px; color: var(--text-muted);
+      cursor: pointer;
+    }
+    .comment-internal-toggle input { accent-color: var(--warning); }
+
+    /* Decision modal */
+    .decision-options {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; margin-bottom: 16px;
+    }
+    .decision-option {
+      padding: 12px; text-align: center;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer; transition: .2s;
+      background: var(--bg);
+    }
+    .decision-option:hover { border-color: var(--primary); }
+    .decision-option.selected[data-decision="approved"] {
+      border-color: var(--success);
+      background: rgba(16,185,129,.1);
+    }
+    .decision-option.selected[data-decision="rejected"] {
+      border-color: var(--danger);
+      background: rgba(239,68,68,.1);
+    }
+    .decision-option.selected[data-decision="on_hold"] {
+      border-color: var(--warning);
+      background: rgba(245,158,11,.1);
+    }
+    .decision-option-label {
+      font-size: 12px; font-weight: 800; color: var(--text);
+    }
+    .decision-option-desc {
+      font-size: 10px; color: var(--text-muted); margin-top: 3px;
+    }
+
+    .notice {
+      padding: 12px 14px; margin: 10px 0;
+      border-radius: 10px;
+      background: rgba(245,158,11,.1);
+      border: 1px solid rgba(245,158,11,.25);
+      color: #f4c66f; font-size: 12px; line-height: 1.7;
+    }
+    .notice.info {
+      background: var(--primary-soft); border-color: var(--primary);
+      color: var(--primary);
+    }
+    .notice.danger {
+      background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.25);
+      color: #ff8b8b;
+    }
+
+    #toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(140px);
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 14px 22px;
+      box-shadow: 0 12px 32px rgba(0,0,0,.4);
+      z-index: 99999; font-size: 13px; font-weight: 700;
+      opacity: 0; transition: all .4s cubic-bezier(.34,1.56,.64,1);
+      max-width: 90vw; color: var(--text); pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #toast.success { border-color: var(--success); color: var(--success); }
+    #toast.error { border-color: var(--danger); color: var(--danger); }
+    #toast.info { border-color: var(--info); color: var(--info); }
+
+    @media (max-width: 1200px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 960px) {
+      .content { padding: 14px; }
+    }
+    @media (max-width: 640px) {
+      .topbar { padding: 10px 12px; gap: 8px; }
+      .topbar-title { font-size: 14px; }
+      .topbar-subtitle { display: none; }
+      .content { padding: 10px; }
+      .stats-grid { gap: 8px; }
+      .stat-card { padding: 14px 12px; }
+      .stat-value { font-size: 20px; }
+      .toolbar { padding: 10px; gap: 8px; }
+      .field, .search-field { width: 100%; min-width: 0; }
+      .toolbar .btn { flex: 1; }
+      .form-row { grid-template-columns: 1fr; gap: 0; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .decision-options { grid-template-columns: 1fr; }
+      .modal-box { padding: 14px; border-radius: 14px; }
+      .timeline { padding-right: 34px; }
+      .timeline-marker { right: -34px; width: 26px; height: 26px; font-size: 11px; }
+      .timeline-item:not(:last-child)::before { right: -22px; top: 26px; }
+      .comment-form { flex-direction: column; align-items: stretch; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="has-sidebar">
+
+  <aside id="adminSidebar"></aside>
+
+  <div id="bootLoader">
+    <div class="loader-logo" id="bootLogo">ITWS</div>
+    <div class="loader-spinner"></div>
+    <div class="loader-text" id="bootText">جاري التحميل...</div>
+  </div>
+
+  <div id="app" hidden>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="sidebar-toggle-btn" id="sidebarToggleBtn" type="button" aria-label="القائمة">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+        <div class="topbar-title-wrap">
+          <h1 class="topbar-title">الطلبات</h1>
+          <p class="topbar-subtitle" id="topSubtitle">—</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-outline btn-sm" id="refreshBtn" type="button">تحديث</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="content-inner">
+
+        <section class="stats-grid" id="statsGrid"></section>
+
+        <div class="toolbar">
+          <input class="field search-field" id="searchInput" type="search"
+                 placeholder="ابحث برقم الطلب، العنوان، اسم مقدم الطلب...">
+          <select class="field" id="statusFilter">
+            <option value="all">كل الحالات</option>
+            <option value="submitted">مقدم</option>
+            <option value="committee_review">مراجعة اللجنة</option>
+            <option value="committee_approved">موافقة اللجنة</option>
+            <option value="committee_rejected">رفض اللجنة</option>
+            <option value="president_review">مراجعة النقيب</option>
+            <option value="approved">معتمد</option>
+            <option value="rejected">مرفوض</option>
+            <option value="on_hold">معلق</option>
+            <option value="cancelled">ملغي</option>
+          </select>
+          <select class="field" id="typeFilter">
+            <option value="all">كل الأنواع</option>
+          </select>
+          <select class="field" id="priorityFilter">
+            <option value="all">كل الأولويات</option>
+            <option value="urgent">عاجل</option>
+            <option value="high">مهم</option>
+            <option value="normal">عادي</option>
+            <option value="low">منخفض</option>
+          </select>
+          <button class="btn btn-outline btn-sm" id="resetBtn" type="button">إعادة ضبط</button>
+        </div>
+
+        <div class="results-header">
+          <div>
+            <strong>قائمة الطلبات</strong>
+            <span id="resultsCount" style="margin-right:12px">—</span>
+          </div>
+          <div class="results-header-actions">
+            <button class="btn btn-primary btn-sm" id="createBtn" type="button">
+              + طلب جديد
+            </button>
+          </div>
+        </div>
+
+        <section id="requestsList"></section>
+
+        <div class="pagination" id="pagination"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- DETAIL MODAL -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="detailModalTitle">تفاصيل الطلب</h3>
+        <button class="modal-close" data-close="detailModal" type="button">×</button>
+      </div>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- DECISION MODAL -->
+  <div class="modal-overlay" id="decisionModal">
+    <div class="modal-box narrow" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="decisionModalTitle">قرار المرحلة</h3>
+        <button class="modal-close" data-close="decisionModal" type="button">×</button>
+      </div>
+      <div id="decisionBody"></div>
+    </div>
+  </div>
+
+  <!-- CREATE MODAL -->
+  <div class="modal-overlay" id="createModal">
+    <div class="modal-box narrow" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3>إنشاء طلب جديد</h3>
+        <button class="modal-close" data-close="createModal" type="button">×</button>
+      </div>
+      <form id="createForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="crType">نوع الطلب <span class="required">*</span></label>
+          <select class="form-select" id="crType" required>
+            <option value="">اختر النوع</option>
+            <option value="academy_registration">تسجيل أكاديمية جديدة</option>
+            <option value="academy_edit">تعديل بيانات أكاديمية</option>
+            <option value="academy_suspend">إيقاف أكاديمية</option>
+            <option value="certificate_registration">تسجيل شهادة</option>
+            <option value="certificate_edit">تعديل شهادة</option>
+            <option value="certificate_revoke">إلغاء شهادة</option>
+            <option value="cv_generation">إنشاء سيرة ذاتية</option>
+            <option value="document_request">طلب مستند</option>
+            <option value="other">أخرى</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="crTitle">عنوان الطلب <span class="required">*</span></label>
+          <input class="form-input" id="crTitle" type="text" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="crDesc">التفاصيل</label>
+          <textarea class="form-textarea" id="crDesc" placeholder="اشرح تفاصيل الطلب..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="crPriority">الأولوية</label>
+          <select class="form-select" id="crPriority">
+            <option value="normal">عادي</option>
+            <option value="high">مهم</option>
+            <option value="urgent">عاجل</option>
+            <option value="low">منخفض</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="crTarget">الأكاديمية المرتبطة (اختياري)</label>
+          <select class="form-select" id="crTarget">
+            <option value="">بدون أكاديمية</option>
+          </select>
+          <div class="form-hint">اختر أكاديمية لو الطلب يخص أكاديمية معينة</div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-outline" type="button" data-close="createModal">إلغاء</button>
+          <button class="btn btn-primary" id="createSubmit" type="submit">إنشاء الطلب</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/admin-sidebar.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var CFG = window.ITWS_CONFIG || {};
+    var SB_URL = CFG.SUPABASE_URL || '';
+    var SB_KEY = CFG.SUPABASE_ANON_KEY || '';
+    if (!SB_URL || !SB_KEY || SB_URL.indexOf('YOUR-') !== -1) {
+      document.getElementById('bootText').textContent = 'config.js غير مهيأ';
+      return;
+    }
+
+    var sb = window.supabase.createClient(SB_URL, SB_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    window.__sb = sb;
+
+    var TYPE_LABELS = {
+      'academy_registration': 'تسجيل أكاديمية',
+      'academy_edit': 'تعديل أكاديمية',
+      'academy_suspend': 'إيقاف أكاديمية',
+      'certificate_registration': 'تسجيل شهادة',
+      'certificate_edit': 'تعديل شهادة',
+      'certificate_revoke': 'إلغاء شهادة',
+      'cv_generation': 'إنشاء CV',
+      'document_request': 'طلب مستند',
+      'other': 'أخرى'
+    };
+
+    var STATUS_LABELS = {
+      'draft': 'مسودة',
+      'submitted': 'مقدم',
+      'committee_review': 'مراجعة اللجنة',
+      'committee_approved': 'موافقة اللجنة',
+      'committee_rejected': 'رفض اللجنة',
+      'president_review': 'مراجعة النقيب',
+      'approved': 'معتمد',
+      'rejected': 'مرفوض',
+      'cancelled': 'ملغي',
+      'on_hold': 'معلق'
+    };
+
+    var PRIORITY_LABELS = {
+      'urgent': 'عاجل',
+      'high': 'مهم',
+      'normal': 'عادي',
+      'low': 'منخفض'
+    };
+
+    var STAGE_STATUS_LABELS = {
+      'pending': 'معلقة',
+      'in_progress': 'قيد التنفيذ',
+      'completed': 'مكتملة',
+      'skipped': 'متخطاة',
+      'reopened': 'معادة'
+    };
+
+    var DECISION_LABELS = {
+      'approved': 'موافقة',
+      'rejected': 'رفض',
+      'on_hold': 'تعليق',
+      'pending': 'قيد الانتظار'
+    };
+
+    var ROLE_LABELS = {
+      'super_admin': 'النقيب العام',
+      'admin': 'رئيس اللجنة',
+      'committee_member': 'عضو لجنة'
+    };
+
+    var S = {
+      user: null, profile: null, role: '', identity: {},
+      requests: [], filtered: [],
+      academies: [],
+      profiles: [],
+      page: 1, pageSize: 10,
+      search: '', statusFilter: 'all', typeFilter: 'all', priorityFilter: 'all',
+      loading: false,
+      currentRequestId: null,
+      decisionContext: null,
+      realtimeChannel: null
+    };
+
+    var $ = function (id) { return document.getElementById(id); };
+    var $$ = function (sel, root) {
+      return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+    };
+
+    function escapeHTML(v) {
+      return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+    function formatNumber(v) { return Number(v || 0).toLocaleString('ar-EG'); }
+    function formatDate(v) {
+      if (!v) return '—';
+      var d = new Date(v);
+      if (isNaN(d.getTime())) return '—';
+      try {
+        return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+      } catch (e) { return d.toISOString().slice(0, 10); }
+    }
+    function formatDateTime(v) {
+      if (!v) return '—';
+      var d = new Date(v);
+      if (isNaN(d.getTime())) return '—';
+      try {
+        return d.toLocaleString('ar-EG', {
+          year: 'numeric', month: 'short', day: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        });
+      } catch (e) { return d.toISOString().slice(0, 16).replace('T', ' '); }
+    }
+    function normalize(v) { return String(v || '').toLowerCase().trim(); }
+    function debounce(fn, ms) {
+      var t;
+      return function () {
+        var ctx = this, args = arguments;
+        clearTimeout(t);
+        t = setTimeout(function () { fn.apply(ctx, args); }, ms);
+      };
+    }
+    function hexToRgb(hex) {
+      var c = String(hex).replace('#', '');
+      if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join('');
+      var n = parseInt(c, 16);
+      if (isNaN(n)) return '72,169,232';
+      return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+    }
+    function notify(msg, type) {
+      var t = $('toast');
+      t.textContent = msg;
+      t.className = 'show ' + (type || 'info');
+      clearTimeout(notify._t);
+      notify._t = setTimeout(function () { t.className = ''; }, 3500);
+    }
+
+    function applyBranding(identity, themeColors) {
+      var c = themeColors || {};
+      if (c.primary) document.documentElement.style.setProperty('--primary', c.primary);
+      if (c.primary_hover) document.documentElement.style.setProperty('--primary-hover', c.primary_hover);
+      if (c.primary_dark) document.documentElement.style.setProperty('--primary-dark', c.primary_dark);
+      if (c.background) document.documentElement.style.setProperty('--bg', c.background);
+      if (c.surface) document.documentElement.style.setProperty('--surface', c.surface);
+      if (c.surface_2) document.documentElement.style.setProperty('--surface-2', c.surface_2);
+      if (c.border) document.documentElement.style.setProperty('--border', c.border);
+      if (c.text) document.documentElement.style.setProperty('--text', c.text);
+      if (c.text_muted) document.documentElement.style.setProperty('--text-muted', c.text_muted);
+      var primary = c.primary || (identity && identity.primary_color) || '#48a9e8';
+      document.documentElement.style.setProperty('--primary-soft',
+        'rgba(' + hexToRgb(primary) + ', 0.15)');
+      var name = (identity && identity.name) || 'نقابة تكنولوجيا المعلومات و البرمجيات';
+      document.title = 'الطلبات | ' + name;
+      $('topSubtitle').textContent = name;
+      if (identity && identity.logo_url) {
+        $('bootLogo').innerHTML = '<img src="' + escapeHTML(identity.logo_url) +
+          '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
+        var fav = $('dynamicFavicon');
+        if (fav) fav.href = identity.logo_url;
+      }
+    }
+
+    async function checkAuth() {
+      var sessRes = await sb.auth.getSession();
+      var session = sessRes && sessRes.data && sessRes.data.session;
+      if (!session || !session.user) { location.href = '../login.html'; return false; }
+      S.user = session.user;
+      var profRes = await sb.from('profiles')
+        .select('id, role, full_name, email, is_active, is_suspended')
+        .eq('id', session.user.id).maybeSingle();
+      if (profRes.error || !profRes.data) {
+        setTimeout(function () { location.href = '../login.html'; }, 1000);
+        return false;
+      }
+      S.profile = profRes.data;
+      S.role = profRes.data.role;
+      if (!['super_admin', 'admin', 'committee_member'].includes(S.role)) {
+        setTimeout(function () { location.href = 'dashboard.html'; }, 1500);
+        return false;
+      }
+      return true;
+    }
+
+    function isSuperAdmin() { return S.role === 'super_admin'; }
+    function isAdmin() { return S.role === 'admin' || S.role === 'super_admin'; }
+    function isCommittee() { return ['admin', 'committee_member', 'super_admin'].includes(S.role); }
+
+    async function loadAll() {
+      if (S.loading) return;
+      S.loading = true;
+      try {
+        var results = await Promise.all([
+          sb.from('requests').select('*').order('created_at', { ascending: false }),
+          sb.from('academies').select('id, name, accreditation_number'),
+          sb.from('profiles').select('id, full_name, email, role')
+        ]);
+        if (results[0].error) throw results[0].error;
+        S.requests = results[0].data || [];
+        S.academies = results[1].data || [];
+        S.profiles = results[2].data || [];
+        applyFilters(true);
+        renderStats();
+        populateTypeFilter();
+      } catch (err) {
+        console.error('[Requests] Load failed:', err);
+        $('requestsList').innerHTML =
+          '<div class="error-state">' +
+            '<h3>تعذر تحميل الطلبات</h3>' +
+            '<p>' + escapeHTML(err.message || 'حدث خطأ') + '</p>' +
+            '<button class="btn btn-primary" id="retryBtn" type="button">إعادة المحاولة</button>' +
+          '</div>';
+        var rb = $('retryBtn');
+        if (rb) rb.addEventListener('click', loadAll);
+      } finally {
+        S.loading = false;
+      }
+    }
+
+    function renderStats() {
+      var total = S.requests.length;
+      var pending = S.requests.filter(function (r) {
+        return ['submitted', 'committee_review', 'president_review'].includes(r.status);
+      }).length;
+      var approved = S.requests.filter(function (r) { return r.status === 'approved'; }).length;
+      var rejected = S.requests.filter(function (r) {
+        return ['rejected', 'committee_rejected'].includes(r.status);
+      }).length;
+
+      $('statsGrid').innerHTML =
+        '<div class="stat-card">' +
+          '<div class="stat-icon">T</div>' +
+          '<div class="stat-label">إجمالي الطلبات</div>' +
+          '<strong class="stat-value">' + formatNumber(total) + '</strong>' +
+        '</div>' +
+        '<div class="stat-card warn">' +
+          '<div class="stat-icon">!</div>' +
+          '<div class="stat-label">قيد الانتظار</div>' +
+          '<strong class="stat-value">' + formatNumber(pending) + '</strong>' +
+        '</div>' +
+        '<div class="stat-card success">' +
+          '<div class="stat-icon">✓</div>' +
+          '<div class="stat-label">معتمدة</div>' +
+          '<strong class="stat-value">' + formatNumber(approved) + '</strong>' +
+        '</div>' +
+        '<div class="stat-card danger">' +
+          '<div class="stat-icon">×</div>' +
+          '<div class="stat-label">مرفوضة</div>' +
+          '<strong class="stat-value">' + formatNumber(rejected) + '</strong>' +
+        '</div>';
+
+      if (window.AdminSidebar) {
+        try { window.AdminSidebar.setBadge('requests', pending); } catch (e) {}
+      }
+    }
+
+    function populateTypeFilter() {
+      var sel = $('typeFilter');
+      var types = {};
+      S.requests.forEach(function (r) { if (r.type) types[r.type] = true; });
+      var html = '<option value="all">كل الأنواع</option>';
+      Object.keys(types).sort().forEach(function (t) {
+        html += '<option value="' + escapeHTML(t) + '">' +
+          escapeHTML(TYPE_LABELS[t] || t) + '</option>';
+      });
+      sel.innerHTML = html;
+    }
+
+    function applyFilters(keepPage) {
+      var search = normalize(S.search);
+      S.filtered = S.requests.filter(function (r) {
+        if (search) {
+          var hay = [r.request_code, r.title, r.description, r.request_code].join(' ').toLowerCase();
+          if (hay.indexOf(search) === -1) return false;
+        }
+        if (S.statusFilter !== 'all' && r.status !== S.statusFilter) return false;
+        if (S.typeFilter !== 'all' && r.type !== S.typeFilter) return false;
+        if (S.priorityFilter !== 'all' && r.priority !== S.priorityFilter) return false;
+        return true;
+      });
+      if (!keepPage) S.page = 1;
+      render();
+    }
+
+    function findProfile(id) {
+      return S.profiles.find(function (p) { return String(p.id) === String(id); }) || null;
+    }
+
+    function findAcademy(id) {
+      return S.academies.find(function (a) { return String(a.id) === String(id); }) || null;
+    }
+
+    function render() {
+      var total = S.filtered.length;
+      var totalPages = Math.max(1, Math.ceil(total / S.pageSize));
+      if (S.page > totalPages) S.page = totalPages;
+      var start = (S.page - 1) * S.pageSize;
+      var items = S.filtered.slice(start, start + S.pageSize);
+
+      $('resultsCount').textContent = formatNumber(total) + ' طلب';
+
+      var list = $('requestsList');
+      if (!items.length) {
+        list.innerHTML =
+          '<div class="empty-state">' +
+            '<h3>لا توجد طلبات</h3>' +
+            '<p>' + (S.requests.length === 0
+              ? 'لم يتم إنشاء أي طلبات بعد'
+              : 'لا توجد نتائج مطابقة') + '</p>' +
+            '<button class="btn btn-primary" id="emptyCreateBtn" type="button">+ إنشاء أول طلب</button>' +
+          '</div>';
+        var eb = $('emptyCreateBtn');
+        if (eb) eb.addEventListener('click', openCreateForm);
+      } else {
+        list.innerHTML = items.map(renderCard).join('');
+        $$('.request-card', list).forEach(function (card) {
+          card.addEventListener('click', function () {
+            openDetail(card.getAttribute('data-id'));
+          });
+        });
+      }
+
+      renderPagination(totalPages);
+    }
+
+    function renderCard(r) {
+      var typeLabel = TYPE_LABELS[r.type] || r.type || '—';
+      var statusLabel = STATUS_LABELS[r.status] || r.status || '—';
+      var priorityLabel = PRIORITY_LABELS[r.priority] || r.priority || 'عادي';
+      var requester = findProfile(r.requester_id);
+
+      return '<article class="request-card priority-' + escapeHTML(r.priority || 'normal') +
+        ' status-' + escapeHTML(r.status || 'submitted') +
+        '" data-id="' + escapeHTML(r.id) + '">' +
+        '<div class="request-head">' +
+          '<div class="request-title-block">' +
+            '<div class="request-code">' + escapeHTML(r.request_code || '—') + '</div>' +
+            '<h3 class="request-title">' + escapeHTML(r.title || '—') + '</h3>' +
+          '</div>' +
+          '<div class="request-badges">' +
+            '<span class="badge status-' + escapeHTML(r.status || '') + '">' +
+              escapeHTML(statusLabel) + '</span>' +
+            '<span class="badge type">' + escapeHTML(typeLabel) + '</span>' +
+            '<span class="badge priority-' + escapeHTML(r.priority || 'normal') + '">' +
+              escapeHTML(priorityLabel) + '</span>' +
+          '</div>' +
+        '</div>' +
+        (r.description
+          ? '<div style="font-size:12px;color:var(--text-muted);line-height:1.7;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">' +
+            escapeHTML(r.description) + '</div>'
+          : '') +
+        '<div class="request-meta">' +
+          '<span>مقدم من: <strong>' +
+            escapeHTML((requester && (requester.full_name || requester.email)) || '—') +
+          '</strong></span>' +
+          '<span>بتاريخ: <strong>' + formatDate(r.created_at) + '</strong></span>' +
+          (r.submitted_at
+            ? '<span>تقديم: <strong>' + formatDate(r.submitted_at) + '</strong></span>'
+            : '') +
+        '</div>' +
+        '<div class="request-actions">' +
+          '<button class="btn btn-outline btn-xs" data-action="view" data-id="' + escapeHTML(r.id) + '" type="button" ' +
+            'onclick="event.stopPropagation();">عرض التفاصيل</button>' +
+        '</div>' +
+      '</article>';
+    }
+
+    function renderPagination(totalPages) {
+      var el = $('pagination');
+      if (totalPages <= 1) { el.innerHTML = ''; return; }
+      var html = '';
+      html += '<button class="page-btn" data-page="' + (S.page - 1) + '" ' +
+        (S.page <= 1 ? 'disabled' : '') + '>السابق</button>';
+      var start = Math.max(1, S.page - 2);
+      var end = Math.min(totalPages, S.page + 2);
+      for (var i = start; i <= end; i++) {
+        html += '<button class="page-btn' + (i === S.page ? ' active' : '') +
+          '" data-page="' + i + '">' + i + '</button>';
+      }
+      html += '<button class="page-btn" data-page="' + (S.page + 1) + '" ' +
+        (S.page >= totalPages ? 'disabled' : '') + '>التالي</button>';
+      el.innerHTML = html;
+      $$('.page-btn', el).forEach(function (btn) {
+        if (btn.disabled) return;
+        btn.addEventListener('click', function () {
+          var p = Number(btn.getAttribute('data-page'));
+          if (p < 1 || p > totalPages) return;
+          S.page = p;
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    function openModal(id) { $(id).classList.add('show'); }
+    function closeModal(id) { $(id).classList.remove('show'); }
+
+    function bindModalClose() {
+      $$('[data-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () { closeModal(btn.getAttribute('data-close')); });
+      });
+      $$('.modal-overlay').forEach(function (m) {
+        m.addEventListener('click', function (e) {
+          if (e.target === m) m.classList.remove('show');
+        });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          $$('.modal-overlay.show').forEach(function (m) { m.classList.remove('show'); });
+        }
+      });
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       DETAIL MODAL
+       ═══════════════════════════════════════════════════════════ */
+
+    async function openDetail(id) {
+      S.currentRequestId = id;
+      var r = S.requests.find(function (x) { return String(x.id) === String(id); });
+      if (!r) return;
+
+      $('detailModalTitle').textContent = 'تفاصيل الطلب';
+      $('detailBody').innerHTML =
+        '<div class="loading-state"><div class="spinner"></div>جاري التحميل...</div>';
+      openModal('detailModal');
+
+      try {
+        var results = await Promise.all([
+          sb.from('request_stages').select('*').eq('request_id', id).order('stage_order', { ascending: true }),
+          sb.from('request_comments').select('*').eq('request_id', id).order('created_at', { ascending: true })
+        ]);
+        var stages = results[0].data || [];
+        var comments = results[1].data || [];
+        renderDetail(r, stages, comments);
+      } catch (err) {
+        console.error('[Requests] Detail load failed:', err);
+        $('detailBody').innerHTML = '<div class="error-state"><h3>تعذر التحميل</h3><p>' +
+          escapeHTML(err.message || '') + '</p></div>';
+      }
+    }
+
+    function renderDetail(r, stages, comments) {
+      var typeLabel = TYPE_LABELS[r.type] || r.type;
+      var statusLabel = STATUS_LABELS[r.status] || r.status;
+      var priorityLabel = PRIORITY_LABELS[r.priority] || r.priority;
+      var requester = findProfile(r.requester_id);
+      var targetAcademy = r.target_id ? findAcademy(r.target_id) : null;
+
+      var html =
+        '<div class="detail-header">' +
+          '<div class="detail-title-block">' +
+            '<div class="detail-code">' + escapeHTML(r.request_code || '—') + '</div>' +
+            '<h3 class="detail-title">' + escapeHTML(r.title || '—') + '</h3>' +
+          '</div>' +
+          '<div class="request-badges">' +
+            '<span class="badge status-' + escapeHTML(r.status || '') + '">' +
+              escapeHTML(statusLabel) + '</span>' +
+            '<span class="badge type">' + escapeHTML(typeLabel) + '</span>' +
+            '<span class="badge priority-' + escapeHTML(r.priority || 'normal') + '">' +
+              escapeHTML(priorityLabel) + '</span>' +
+          '</div>' +
+        '</div>';
+
+      // Basic info
+      html += '<div class="detail-section">' +
+        '<div class="detail-section-title">معلومات الطلب</div>' +
+        '<div class="detail-grid">' +
+          '<div class="detail-item">' +
+            '<div class="detail-item-label">مقدم الطلب</div>' +
+            '<div class="detail-item-value">' +
+              escapeHTML((requester && (requester.full_name || requester.email)) || '—') +
+            '</div>' +
+          '</div>' +
+          '<div class="detail-item">' +
+            '<div class="detail-item-label">تاريخ الإنشاء</div>' +
+            '<div class="detail-item-value">' + formatDateTime(r.created_at) + '</div>' +
+          '</div>' +
+          (r.submitted_at
+            ? '<div class="detail-item">' +
+                '<div class="detail-item-label">تاريخ التقديم</div>' +
+                '<div class="detail-item-value">' + formatDateTime(r.submitted_at) + '</div>' +
+              '</div>'
+            : '') +
+          (targetAcademy
+            ? '<div class="detail-item">' +
+                '<div class="detail-item-label">الأكاديمية</div>' +
+                '<div class="detail-item-value">' + escapeHTML(targetAcademy.name || '—') + '</div>' +
+              '</div>'
+            : '') +
+          (r.due_date
+            ? '<div class="detail-item">' +
+                '<div class="detail-item-label">الموعد النهائي</div>' +
+                '<div class="detail-item-value">' + formatDateTime(r.due_date) + '</div>' +
+              '</div>'
+            : '') +
+          (r.closed_at
+            ? '<div class="detail-item">' +
+                '<div class="detail-item-label">تاريخ الإغلاق</div>' +
+                '<div class="detail-item-value">' + formatDateTime(r.closed_at) + '</div>' +
+              '</div>'
+            : '') +
+        '</div>' +
+        (r.description
+          ? '<div class="detail-item full" style="margin-top:10px">' +
+              '<div class="detail-item-label">التفاصيل</div>' +
+              '<div class="detail-item-value" style="font-weight:600;line-height:1.8;white-space:pre-wrap">' +
+                escapeHTML(r.description) +
+              '</div>' +
+            '</div>'
+          : '') +
+      '</div>';
+
+      // Timeline
+      html += '<div class="detail-section">' +
+        '<div class="detail-section-title">مسار الطلب (التراك)</div>' +
+        '<div class="timeline">' +
+          (stages.length ? stages.map(function (s) { return renderStageItem(s, r); }).join('') :
+            '<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:10px">لا توجد مراحل</div>') +
+        '</div>' +
+      '</div>';
+
+      // Comments
+      html += '<div class="detail-section">' +
+        '<div class="detail-section-title">التعليقات</div>' +
+        '<div class="comments-list" id="commentsList">' +
+          (comments.length ? comments.map(renderCommentItem).join('') :
+            '<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:10px">لا توجد تعليقات</div>') +
+        '</div>';
+
+      // Add comment form
+      if (!['approved', 'rejected', 'cancelled'].includes(r.status)) {
+        html += '<div class="comment-form">' +
+          '<textarea class="form-textarea" id="newComment" placeholder="اكتب تعليقاً..."></textarea>' +
+          '<button class="btn btn-primary btn-sm" id="sendCommentBtn" type="button">إرسال</button>' +
+        '</div>';
+        if (isCommittee()) {
+          html += '<label class="comment-internal-toggle">' +
+            '<input type="checkbox" id="internalComment">' +
+            'تعليق داخلي (لا يظهر لمقدم الطلب)' +
+          '</label>';
+        }
+      }
+
+      html += '</div>';
+
+      // Final decision override (president only)
+      if (isSuperAdmin() && ['approved', 'rejected'].includes(r.status)) {
+        html += '<div class="notice danger">' +
+          '<strong>أنت النقيب العام</strong> — لديك صلاحية تعديل النتيجة النهائية.' +
+          '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button class="btn btn-sm btn-outline" id="overrideToApproved" type="button">تغيير إلى: معتمد</button>' +
+            '<button class="btn btn-sm btn-outline" id="overrideToRejected" type="button">تغيير إلى: مرفوض</button>' +
+          '</div>' +
+        '</div>';
+      }
+
+      $('detailBody').innerHTML = html;
+
+      // Bind actions
+      $$('[data-stage-decision]', $('detailBody')).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openDecisionModal(
+            btn.getAttribute('data-request-id'),
+            btn.getAttribute('data-stage-id'),
+            btn.getAttribute('data-stage-order')
+          );
+        });
+      });
+
+      $$('[data-stage-reopen]', $('detailBody')).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          reopenStage(btn.getAttribute('data-stage-id'));
+        });
+      });
+
+      var sendBtn = $('sendCommentBtn');
+      if (sendBtn) {
+        sendBtn.addEventListener('click', sendComment);
+      }
+
+      var ovA = $('overrideToApproved');
+      if (ovA) ovA.addEventListener('click', function () { overrideFinalDecision('approved'); });
+      var ovR = $('overrideToRejected');
+      if (ovR) ovR.addEventListener('click', function () { overrideFinalDecision('rejected'); });
+    }
+
+    function renderStageItem(s, r) {
+      var statusLabel = STAGE_STATUS_LABELS[s.status] || s.status;
+      var decisionLabel = DECISION_LABELS[s.decision] || s.decision || '';
+      var completedBy = s.completed_by ? findProfile(s.completed_by) : null;
+
+      var markerContent = '';
+      if (s.status === 'completed') markerContent = '✓';
+      else if (s.status === 'in_progress') markerContent = '●';
+      else if (s.status === 'reopened') markerContent = '↺';
+      else markerContent = String(s.stage_order);
+
+      var canDecide = s.status === 'in_progress' && canDecideStage(s);
+      var canReopen = isSuperAdmin() && s.status === 'completed' && s.can_reopen !== false;
+
+      var html =
+        '<div class="timeline-item ' + escapeHTML(s.status) + '">' +
+          '<div class="timeline-marker">' + markerContent + '</div>' +
+          '<div class="timeline-content">' +
+            '<div class="timeline-header">' +
+              '<div class="timeline-title">' + escapeHTML(s.stage_name || '—') + '</div>' +
+              '<span class="timeline-status-badge">' + escapeHTML(statusLabel) + '</span>' +
+            '</div>' +
+            '<div class="timeline-meta">' +
+              (s.assigned_to_role
+                ? '<span>مخصصة لـ: <strong>' + escapeHTML(ROLE_LABELS[s.assigned_to_role] || s.assigned_to_role) + '</strong></span>'
+                : '') +
+              (s.started_at
+                ? '<span>بدأت: <strong>' + formatDateTime(s.started_at) + '</strong></span>'
+                : '') +
+              (s.completed_at
+                ? '<span>اكتملت: <strong>' + formatDateTime(s.completed_at) + '</strong></span>'
+                : '') +
+              (completedBy
+                ? '<span>بواسطة: <strong>' + escapeHTML(completedBy.full_name || completedBy.email || '—') + '</strong></span>'
+                : '') +
+            '</div>' +
+            (s.decision && s.decision !== 'pending'
+              ? '<div class="timeline-comment">' +
+                  '<div class="timeline-comment-label">القرار: ' + escapeHTML(decisionLabel) + '</div>' +
+                  (s.comment ? escapeHTML(s.comment) : '') +
+                '</div>'
+              : (s.comment
+                  ? '<div class="timeline-comment">' + escapeHTML(s.comment) + '</div>'
+                  : '')) +
+            (s.internal_notes
+              ? '<div class="timeline-comment internal">' +
+                  '<div class="timeline-comment-label">ملاحظات داخلية</div>' +
+                  escapeHTML(s.internal_notes) +
+                '</div>'
+              : '') +
+            (s.reopened_count > 0
+              ? '<div style="font-size:11px;color:var(--info);margin-top:6px">أُعيد فتح هذه المرحلة ' +
+                formatNumber(s.reopened_count) + ' مرة</div>'
+              : '') +
+            ((canDecide || canReopen)
+              ? '<div class="timeline-actions">' +
+                  (canDecide
+                    ? '<button class="btn btn-success btn-xs" type="button" ' +
+                      'data-stage-decision="' + escapeHTML(s.id) + '" ' +
+                      'data-stage-id="' + escapeHTML(s.id) + '" ' +
+                      'data-request-id="' + escapeHTML(r.id) + '" ' +
+                      'data-stage-order="' + s.stage_order + '">اتخاذ قرار</button>'
+                    : '') +
+                  (canReopen
+                    ? '<button class="btn btn-warning btn-xs" type="button" ' +
+                      'data-stage-reopen="' + escapeHTML(s.id) + '">إعادة فتح</button>'
+                    : '') +
+                '</div>'
+              : '') +
+          '</div>' +
+        '</div>';
+
+      return html;
+    }
+
+    function renderCommentItem(c) {
+      var author = findProfile(c.user_id);
+      var authorName = (author && (author.full_name || author.email)) || 'مستخدم';
+      var roleLabel = author && ROLE_LABELS[author.role] ? ' (' + ROLE_LABELS[author.role] + ')' : '';
+
+      return '<div class="comment-item' + (c.is_internal ? ' internal' : '') + '">' +
+        '<div class="comment-head">' +
+          '<span class="comment-author">' + escapeHTML(authorName) +
+            '<span style="color:var(--text-muted);font-weight:600;font-size:10px">' +
+            escapeHTML(roleLabel) + '</span>' +
+            (c.is_internal ? '<span style="color:var(--warning);font-size:10px"> — داخلي</span>' : '') +
+          '</span>' +
+          '<span class="comment-time">' + formatDateTime(c.created_at) + '</span>' +
+        '</div>' +
+        '<div class="comment-body">' + escapeHTML(c.comment) + '</div>' +
+      '</div>';
+    }
+
+    function canDecideStage(s) {
+      if (s.status !== 'in_progress') return false;
+      if (s.assigned_to_role === 'super_admin') return isSuperAdmin();
+      if (s.assigned_to_role === 'admin') return isAdmin();
+      return isCommittee();
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       DECISION MODAL
+       ═══════════════════════════════════════════════════════════ */
+
+    function openDecisionModal(requestId, stageId, stageOrder) {
+      S.decisionContext = { requestId: requestId, stageId: stageId, stageOrder: Number(stageOrder) };
+
+      var r = S.requests.find(function (x) { return String(x.id) === String(requestId); });
+      if (!r) return;
+
+      $('decisionModalTitle').textContent = 'اتخاذ قرار - الطلب ' + (r.request_code || '');
+
+      var html =
+        '<div class="notice info">' +
+          'سيتم تسجيل قرارك على المرحلة رقم ' + stageOrder + ' من مسار الطلب. ' +
+          'لو وافقت، سيتم نقل الطلب للمرحلة التالية تلقائياً.' +
+        '</div>' +
+        '<div class="decision-options">' +
+          '<div class="decision-option" data-decision="approved">' +
+            '<div class="decision-option-label">موافقة</div>' +
+            '<div class="decision-option-desc">نقل للمرحلة التالية</div>' +
+          '</div>' +
+          '<div class="decision-option" data-decision="on_hold">' +
+            '<div class="decision-option-label">تعليق</div>' +
+            '<div class="decision-option-desc">إيقاف مؤقت</div>' +
+          '</div>' +
+          '<div class="decision-option" data-decision="rejected">' +
+            '<div class="decision-option-label">رفض</div>' +
+            '<div class="decision-option-desc">إيقاف الطلب نهائياً</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label class="form-label">التعليق <span class="required">*</span></label>' +
+          '<textarea class="form-textarea" id="decisionComment" ' +
+            'placeholder="اكتب سبب القرار..."></textarea>' +
+        '</div>' +
+        '<div class="form-actions">' +
+          '<button class="btn btn-outline" type="button" data-close="decisionModal">إلغاء</button>' +
+          '<button class="btn btn-primary" id="decisionSubmit" type="button" disabled>تأكيد القرار</button>' +
+        '</div>';
+
+      $('decisionBody').innerHTML = html;
+
+      var selectedDecision = null;
+
+      $$('.decision-option', $('decisionBody')).forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          $$('.decision-option', $('decisionBody')).forEach(function (o) {
+            o.classList.remove('selected');
+          });
+          opt.classList.add('selected');
+          selectedDecision = opt.getAttribute('data-decision');
+          $('decisionSubmit').disabled = false;
+        });
+      });
+
+      $('decisionSubmit').addEventListener('click', function () {
+        if (!selectedDecision) {
+          notify('اختر القرار', 'error');
+          return;
+        }
+        var comment = $('decisionComment').value.trim();
+        if (!comment) {
+          notify('اكتب تعليق', 'error');
+          $('decisionComment').focus();
+          return;
+        }
+        submitDecision(selectedDecision, comment);
+      });
+    }
+
+    async function submitDecision(decision, comment) {
+      if (!S.decisionContext) return;
+      var ctx = S.decisionContext;
+      var btn = $('decisionSubmit');
+      btn.disabled = true;
+      btn.textContent = 'جاري الحفظ...';
+
+      try {
+        var newStatus = null;
+        var newComment = null;
+
+        // Determine new main status based on decision and stage
+        if (decision === 'approved') {
+          if (ctx.stageOrder === 2) {
+            // Committee approved → move to president
+            newStatus = 'president_review';
+            newComment = 'وافقت اللجنة، في انتظار اعتماد النقيب العام';
+          } else if (ctx.stageOrder === 3) {
+            // President approved final
+            newStatus = 'approved';
+            newComment = 'تم الاعتماد النهائي';
+          } else {
+            newStatus = 'committee_approved';
+          }
+        } else if (decision === 'rejected') {
+          newStatus = ctx.stageOrder === 2 ? 'committee_rejected' : 'rejected';
+          newComment = 'تم الرفض: ' + comment;
+        } else if (decision === 'on_hold') {
+          newStatus = 'on_hold';
+          newComment = 'تم التعليق: ' + comment;
+        }
+
+        var res = await sb.rpc('advance_request_stage', {
+          p_request_id: ctx.requestId,
+          p_stage_id: ctx.stageId,
+          p_decision: decision,
+          p_comment: comment,
+          p_new_request_status: newStatus,
+          p_new_request_comment: newComment
+        });
+
+        if (res.error) throw res.error;
+
+        notify('تم تسجيل القرار بنجاح', 'success');
+        closeModal('decisionModal');
+        await loadAll();
+
+        // Reload detail
+        if (S.currentRequestId) {
+          await openDetail(S.currentRequestId);
+        }
+      } catch (err) {
+        console.error('[Requests] Decision failed:', err);
+        notify(err.message || 'تعذر الحفظ', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'تأكيد القرار';
+      }
+    }
+
+    async function reopenStage(stageId) {
+      if (!isSuperAdmin()) {
+        notify('إعادة الفتح للنقيب العام فقط', 'error');
+        return;
+      }
+      if (!window.confirm('إعادة فتح هذه المرحلة؟ سيتم إلغاء قرارها السابق.')) return;
+
+      try {
+        var res = await sb.from('request_stages').update({
+          status: 'in_progress',
+          decision: 'pending',
+          completed_at: null,
+          completed_by: null,
+          reopened_count: 0,
+          updated_at: new Date().toISOString()
+        }).eq('id', stageId);
+
+        if (res.error) throw res.error;
+
+        // Increment reopened_count
+        var curRes = await sb.from('request_stages').select('reopened_count').eq('id', stageId).single();
+        if (curRes.data) {
+          await sb.from('request_stages').update({
+            reopened_count: (curRes.data.reopened_count || 0) + 1
+          }).eq('id', stageId);
+        }
+
+        notify('تمت إعادة فتح المرحلة', 'success');
+        await loadAll();
+        if (S.currentRequestId) {
+          await openDetail(S.currentRequestId);
+        }
+      } catch (err) {
+        console.error('[Requests] Reopen failed:', err);
+        notify(err.message || 'تعذر إعادة الفتح', 'error');
+      }
+    }
+
+    async function overrideFinalDecision(newDecision) {
+      if (!isSuperAdmin()) {
+        notify('هذه الصلاحية للنقيب العام فقط', 'error');
+        return;
+      }
+      if (!S.currentRequestId) return;
+
+      var r = S.requests.find(function (x) { return String(x.id) === String(S.currentRequestId); });
+      if (!r) return;
+
+      if (r.status === newDecision) {
+        notify('الطلب بالفعل في هذه الحالة', 'info');
+        return;
+      }
+
+      var reason = window.prompt(
+        'سبب تعديل النتيجة النهائية من "' + (STATUS_LABELS[r.status] || r.status) +
+        '" إلى "' + (STATUS_LABELS[newDecision] || newDecision) + '":',
+        ''
+      );
+      if (reason === null) return;
+
+      try {
+        var update = {
+          status: newDecision,
+          updated_at: new Date().toISOString()
+        };
+        if (newDecision === 'approved') {
+          update.approved_by = S.user.id;
+          update.approved_at = new Date().toISOString();
+          update.closed_at = new Date().toISOString();
+        } else {
+          update.closed_at = new Date().toISOString();
+        }
+
+        var res = await sb.from('requests').update(update).eq('id', r.id).select().single();
+        if (res.error) throw res.error;
+
+        // Add audit comment
+        await sb.from('request_comments').insert({
+          request_id: r.id,
+          user_id: S.user.id,
+          comment: 'تعديل النتيجة النهائية إلى "' + (STATUS_LABELS[newDecision] || newDecision) +
+                   '". السبب: ' + (reason || 'غير محدد')
+        });
+
+        notify('تم تعديل النتيجة النهائية', 'success');
+        await loadAll();
+        await openDetail(r.id);
+      } catch (err) {
+        console.error('[Requests] Override failed:', err);
+        notify(err.message || 'تعذر التعديل', 'error');
+      }
+    }
+
+    async function sendComment() {
+      if (!S.currentRequestId) return;
+      var textarea = $('newComment');
+      var comment = textarea ? textarea.value.trim() : '';
+      if (!comment) {
+        notify('اكتب تعليق', 'error');
+        return;
+      }
+
+      var internal = $('internalComment') ? $('internalComment').checked : false;
+      var btn = $('sendCommentBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري الإرسال...';
+
+      try {
+        var res = await sb.from('request_comments').insert({
+          request_id: S.currentRequestId,
+          user_id: S.user.id,
+          comment: comment,
+          is_internal: internal
+        });
+
+        if (res.error) throw res.error;
+
+        textarea.value = '';
+        if ($('internalComment')) $('internalComment').checked = false;
+
+        notify('تم إرسال التعليق', 'success');
+        await openDetail(S.currentRequestId);
+      } catch (err) {
+        console.error('[Requests] Comment failed:', err);
+        notify(err.message || 'تعذر الإرسال', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'إرسال';
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       CREATE REQUEST
+       ═══════════════════════════════════════════════════════════ */
+
+    function openCreateForm() {
+      if (!isCommittee()) {
+        notify('ليس لديك صلاحية', 'error');
+        return;
+      }
+      $('createForm').reset();
+
+      var sel = $('crTarget');
+      var html = '<option value="">بدون أكاديمية</option>';
+      S.academies.sort(function (a, b) {
+        return (a.name || '').localeCompare(b.name || '');
+      }).forEach(function (a) {
+        html += '<option value="' + escapeHTML(a.id) + '">' +
+          escapeHTML(a.name || '') +
+          (a.accreditation_number ? ' (' + escapeHTML(a.accreditation_number) + ')' : '') +
+        '</option>';
+      });
+      sel.innerHTML = html;
+
+      openModal('createModal');
+    }
+
+    async function submitCreateForm(e) {
+      e.preventDefault();
+
+      var type = $('crType').value;
+      var title = $('crTitle').value.trim();
+      var desc = $('crDesc').value.trim();
+      var priority = $('crPriority').value;
+      var targetId = $('crTarget').value || null;
+
+      if (!type) { notify('اختر نوع الطلب', 'error'); return; }
+      if (!title) { notify('العنوان مطلوب', 'error'); $('crTitle').focus(); return; }
+
+      var btn = $('createSubmit');
+      btn.disabled = true;
+      btn.textContent = 'جاري الإنشاء...';
+
+      try {
+        var res = await sb.rpc('create_request', {
+          p_type: type,
+          p_title: title,
+          p_description: desc || null,
+          p_target_id: targetId,
+          p_target_type: targetId ? 'academy' : null,
+          p_payload: {},
+          p_priority: priority
+        });
+
+        if (res.error) throw res.error;
+
+        notify('تم إنشاء الطلب بنجاح', 'success');
+        closeModal('createModal');
+        await loadAll();
+
+        // Open the new request
+        if (res.data) {
+          await openDetail(res.data);
+        }
+      } catch (err) {
+        console.error('[Requests] Create failed:', err);
+        notify(err.message || 'تعذر الإنشاء', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'إنشاء الطلب';
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       REALTIME
+       ═══════════════════════════════════════════════════════════ */
+
+    function setupRealtime() {
+      try {
+        S.realtimeChannel = sb.channel('requests-page-' + Date.now());
+        S.realtimeChannel
+          .on('postgres_changes',
+            { event: '*', schema: 'public', table: 'requests' },
+            function () { loadAll(); })
+          .on('postgres_changes',
+            { event: '*', schema: 'public', table: 'request_stages' },
+            function () {
+              if (S.currentRequestId) {
+                openDetail(S.currentRequestId);
+              }
+            })
+          .on('postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'request_comments' },
+            function (payload) {
+              if (S.currentRequestId && payload.new &&
+                  String(payload.new.request_id) === String(S.currentRequestId)) {
+                openDetail(S.currentRequestId);
+              }
+            })
+          .subscribe(function (status) {
+            console.log('[Requests Realtime]', status);
+          });
+      } catch (e) {
+        console.warn('[Requests] Realtime failed:', e);
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       EVENTS
+       ═══════════════════════════════════════════════════════════ */
+
+    function bindEvents() {
+      var searchInput = $('searchInput');
+      var statusFilter = $('statusFilter');
+      var typeFilter = $('typeFilter');
+      var priorityFilter = $('priorityFilter');
+
+      var applyDebounced = debounce(function () {
+        S.search = searchInput.value;
+        applyFilters();
+      }, 250);
+      searchInput.addEventListener('input', applyDebounced);
+
+      statusFilter.addEventListener('change', function () {
+        S.statusFilter = statusFilter.value; applyFilters();
+      });
+      typeFilter.addEventListener('change', function () {
+        S.typeFilter = typeFilter.value; applyFilters();
+      });
+      priorityFilter.addEventListener('change', function () {
+        S.priorityFilter = priorityFilter.value; applyFilters();
+      });
+
+      $('resetBtn').addEventListener('click', function () {
+        S.search = ''; S.statusFilter = 'all'; S.typeFilter = 'all'; S.priorityFilter = 'all';
+        S.page = 1;
+        searchInput.value = ''; statusFilter.value = 'all';
+        typeFilter.value = 'all'; priorityFilter.value = 'all';
+        applyFilters();
+      });
+
+      $('refreshBtn').addEventListener('click', function () {
+        loadAll(); notify('جاري التحديث...', 'info');
+      });
+
+      $('createBtn').addEventListener('click', openCreateForm);
+      $('createForm').addEventListener('submit', submitCreateForm);
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       BOOT
+       ═══════════════════════════════════════════════════════════ */
+
+    async function loadBranding() {
+      try {
+        var settingsRes = await sb.from('settings').select('key, value').eq('is_public', true);
+        var settings = {};
+        if (settingsRes.data) settingsRes.data.forEach(function (s) { settings[s.key] = s.value; });
+        S.identity = settings.app_identity || {};
+        var themeColors = null;
+        try {
+          var themeRes = await sb.rpc('get_active_theme_colors');
+          if (themeRes && themeRes.data) themeColors = themeRes.data;
+        } catch (e) {}
+        applyBranding(S.identity, themeColors);
+      } catch (e) {}
+    }
+
+    async function boot() {
+      try {
+        var ok = await checkAuth();
+        if (!ok) return;
+
+        await loadBranding();
+
+        if (window.AdminSidebar) {
+          window.AdminSidebar.mount('adminSidebar', { activePage: 'requests', sb: sb });
+          window.AdminSidebar.updateUser(S.user, S.profile);
+          window.AdminSidebar.updateIdentity(S.identity);
+        }
+
+        bindModalClose();
+        bindEvents();
+        setupRealtime();
+
+        var bl = $('bootLoader');
+        bl.classList.add('hidden');
+        setTimeout(function () {
+          if (bl && bl.parentNode) bl.parentNode.removeChild(bl);
+        }, 500);
+
+        $('app').hidden = false;
+        await loadAll();
+
+        // Auto-open request if ?id= param
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get('id');
+        if (id) setTimeout(function () { openDetail(id); }, 300);
+      } catch (err) {
+        console.error('[Requests] Boot failed:', err);
+        $('bootText').textContent = err.message || 'فشل التحميل';
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+
+  })();
+  </script>
+</body>
+</html>
