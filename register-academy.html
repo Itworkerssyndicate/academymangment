@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0E14">
+  <title>تسجيل أكاديمية | ITWS</title>
+  <link rel="icon" id="dynamicFavicon" type="image/png" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #48a9e8; --primary-hover: #2698d8; --primary-dark: #17669f;
+      --primary-soft: rgba(72,169,232,.15);
+      --bg: #0a0e14; --surface: #111827; --surface-2: #1a2332;
+      --border: rgba(255,255,255,.08);
+      --text: #f1f5f9; --text-muted: #94a3b8;
+      --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #3b82f6;
+    }
+    [hidden] { display: none !important; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh; direction: rtl; overflow-x: hidden;
+      font-family: 'Cairo', Tahoma, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 50% 40% at 20% 20%, var(--primary-soft) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 30% at 80% 80%, var(--primary-soft) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+      animation: bgFloat 12s ease-in-out infinite;
+    }
+    @keyframes bgFloat {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .65; transform: scale(1.06); }
+    }
+
+    .topnav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 14px clamp(16px, 2.5vw, 28px);
+      background: rgba(17,24,39,.85);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+    .topnav-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      display: grid; place-items: center;
+      color: #fff; font-weight: 900; font-size: 13px;
+      overflow: hidden; flex-shrink: 0;
+      box-shadow: 0 4px 12px var(--primary-soft);
+    }
+    .brand-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+    .brand-info { min-width: 0; }
+    .brand-name { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-btn {
+      padding: 8px 16px; border-radius: 10px;
+      font-family: inherit; font-size: 12px; font-weight: 700;
+      text-decoration: none; cursor: pointer;
+      border: 1.5px solid var(--border); background: transparent;
+      color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px;
+      transition: .2s; white-space: nowrap;
+    }
+    .nav-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .container { max-width: 760px; margin-inline: auto; width: 100%; padding: 0 clamp(16px, 2.5vw, 28px); }
+
+    main { position: relative; z-index: 1; padding: clamp(24px, 4vw, 40px) 0; }
+
+    .page-head { text-align: center; margin-bottom: 28px; }
+    .page-head h1 {
+      margin: 0 0 10px;
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 900; line-height: 1.3;
+      background: linear-gradient(135deg, var(--text), var(--primary));
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .page-head p {
+      margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.8;
+    }
+
+    /* Steps */
+    .steps {
+      display: flex; justify-content: center; gap: 12px;
+      margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .step {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 20px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 11px; font-weight: 700; color: var(--text-muted);
+    }
+    .step.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .step-num {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--border); color: var(--text-muted);
+      display: grid; place-items: center; font-weight: 900; font-size: 10px;
+    }
+    .step.active .step-num { background: var(--primary); color: #fff; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 26px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.15);
+    }
+
+    .section-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; font-weight: 900; color: var(--text);
+      margin: 0 0 16px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title::before {
+      content: ""; width: 4px; height: 18px;
+      background: var(--primary); border-radius: 2px;
+    }
+    .section {
+      margin-bottom: 26px;
+    }
+    .section:last-child { margin-bottom: 0; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { margin-bottom: 14px; }
+    .form-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 800; color: var(--text);
+      margin-bottom: 6px;
+    }
+    .form-label .required { color: var(--danger); margin-right: 4px; }
+    .form-label .optional { color: var(--text-muted); font-size: 10px; font-weight: 500; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 11px 14px;
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 10px; color: var(--text);
+      font-family: inherit; font-size: 13px;
+      outline: none; transition: .25s; min-height: 44px;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .form-input.invalid, .form-select.invalid {
+      border-color: var(--danger);
+    }
+    .form-textarea { min-height: 90px; resize: vertical; line-height: 1.7; }
+    .form-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    .docs-list {
+      background: rgba(245,158,11,.08);
+      border: 1px solid rgba(245,158,11,.25);
+      border-radius: 12px; padding: 16px;
+    }
+    .docs-intro {
+      font-size: 12px; font-weight: 700; color: #f4c66f;
+      margin: 0 0 12px; line-height: 1.7;
+    }
+    .doc-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 12px; margin-bottom: 6px;
+      background: var(--surface); border-radius: 8px;
+      font-size: 12px; color: var(--text);
+    }
+    .doc-item:last-child { margin-bottom: 0; }
+    .doc-bullet {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--primary-soft); color: var(--primary);
+      display: grid; place-items: center; font-weight: 900; font-size: 11px;
+      flex-shrink: 0;
+    }
+    .doc-required {
+      font-size: 10px; font-weight: 700; padding: 2px 8px;
+      background: rgba(239,68,68,.15); color: #ff8b8b;
+      border-radius: 10px; margin-right: auto;
+    }
+    .doc-optional {
+      font-size: 10px; font-weight: 700; padding: 2px 8px;
+      background: rgba(148,163,184,.15); color: #94a3b8;
+      border-radius: 10px; margin-right: auto;
+    }
+
+    .submit-btn {
+      width: 100%; min-height: 52px; padding: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff; border: none; border-radius: 12px;
+      font-family: inherit; font-size: 14px; font-weight: 800;
+      cursor: pointer; transition: .25s;
+      box-shadow: 0 8px 24px var(--primary-soft);
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      margin-top: 20px;
+    }
+    .submit-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .submit-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .submit-btn .spinner {
+      width: 20px; height: 20px;
+      border: 2.5px solid rgba(255,255,255,.3);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin .8s linear infinite; display: none;
+    }
+    .submit-btn.loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      margin-top: 14px; padding: 12px 14px;
+      background: rgba(239,68,68,.1);
+      border: 1px solid rgba(239,68,68,.3);
+      border-radius: 10px;
+      color: #ff8b8b; font-size: 12px; font-weight: 700; line-height: 1.7;
+      display: none;
+    }
+    .error-box.show { display: block; animation: shake .4s; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25%, 75% { transform: translateX(-6px); }
+    }
+
+    /* Success panel */
+    .success-card {
+      background: var(--surface); border: 1px solid rgba(16,185,129,.3);
+      border-radius: 20px; padding: 30px 24px; text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,.15);
+      animation: cardIn .5s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: scale(.94) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .success-icon {
+      width: 72px; height: 72px; margin: 0 auto 18px;
+      border-radius: 50%;
+      background: rgba(16,185,129,.15);
+      color: var(--success);
+      display: grid; place-items: center;
+    }
+    .success-title {
+      margin: 0 0 8px; font-size: 20px; font-weight: 900;
+      color: var(--success);
+    }
+    .success-sub {
+      margin: 0 0 24px; font-size: 13px; color: var(--text-muted); line-height: 1.8;
+    }
+
+    .request-code-box {
+      padding: 22px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border-radius: 16px;
+      margin-bottom: 20px;
+      position: relative; overflow: hidden;
+    }
+    .request-code-box::before {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.15), transparent 60%);
+      pointer-events: none;
+    }
+    .request-code-label {
+      font-size: 11px; color: rgba(255,255,255,.85);
+      font-weight: 700; margin-bottom: 8px; position: relative;
+    }
+    .request-code-value {
+      font-family: 'Cairo', monospace;
+      font-size: clamp(22px, 4vw, 30px); font-weight: 900;
+      color: #fff; letter-spacing: 2px; direction: ltr;
+      position: relative;
+      word-break: break-all;
+    }
+    .request-code-actions {
+      display: flex; gap: 8px; justify-content: center;
+      margin-top: 14px; position: relative; flex-wrap: wrap;
+    }
+    .code-btn {
+      padding: 8px 14px; border-radius: 8px;
+      background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3);
+      color: #fff; font-family: inherit; font-size: 11px; font-weight: 700;
+      cursor: pointer; transition: .2s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .code-btn:hover { background: rgba(255,255,255,.25); }
+
+    .whatsapp-section {
+      background: rgba(37,211,102,.08);
+      border: 1px solid rgba(37,211,102,.25);
+      border-radius: 14px; padding: 18px; margin-bottom: 18px;
+      text-align: right;
+    }
+    .whatsapp-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 800; color: #25d366;
+      margin: 0 0 10px;
+    }
+    .whatsapp-instructions {
+      font-size: 12px; color: var(--text-muted); line-height: 1.9;
+      margin: 0 0 14px;
+    }
+    .whatsapp-instructions ol {
+      margin: 8px 0 0; padding-right: 18px;
+    }
+    .whatsapp-instructions li {
+      margin-bottom: 4px;
+    }
+    .whatsapp-btn {
+      width: 100%; min-height: 54px; padding: 14px;
+      background: linear-gradient(135deg, #25d366, #128c7e);
+      color: #fff; border: none; border-radius: 12px;
+      font-family: inherit; font-size: 15px; font-weight: 800;
+      cursor: pointer; transition: .25s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 8px 24px rgba(37,211,102,.3);
+    }
+    .whatsapp-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .whatsapp-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+    .save-warning {
+      padding: 12px 14px;
+      background: rgba(245,158,11,.1);
+      border: 1px solid rgba(245,158,11,.25);
+      border-radius: 10px;
+      color: #f4c66f;
+      font-size: 12px; font-weight: 700; line-height: 1.7;
+      margin-bottom: 18px;
+    }
+
+    .back-home-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-muted); font-family: inherit; font-size: 12px; font-weight: 700;
+      text-decoration: none; cursor: pointer; transition: .2s;
+      margin-top: 14px;
+    }
+    .back-home-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .footer {
+      padding: 20px; text-align: center;
+      color: var(--text-muted); font-size: 11px;
+      position: relative; z-index: 1;
+    }
+
+    #toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(140px);
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 14px 22px;
+      box-shadow: 0 12px 32px rgba(0,0,0,.4);
+      z-index: 99999; font-size: 13px; font-weight: 700;
+      opacity: 0; transition: all .4s cubic-bezier(.34,1.56,.64,1);
+      max-width: 90vw; color: var(--text); pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #toast.success { border-color: var(--success); color: var(--success); }
+    #toast.error { border-color: var(--danger); color: var(--danger); }
+
+    @media (max-width: 640px) {
+      .topnav { padding: 10px 12px; }
+      .brand-name { font-size: 12px; }
+      .brand-sub { display: none; }
+      .brand-logo { width: 36px; height: 36px; font-size: 11px; }
+      .nav-btn { padding: 6px 10px; font-size: 11px; }
+      .form-row { grid-template-columns: 1fr; }
+      .card { padding: 18px; }
+      .success-card { padding: 22px 16px; }
+      .request-code-box { padding: 18px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topnav">
+    <div class="topnav-brand">
+      <div class="brand-logo" id="brandLogo">ITWS</div>
+      <div class="brand-info">
+        <div class="brand-name" id="brandName">نقابة تكنولوجيا المعلومات و البرمجيات</div>
+        <div class="brand-sub" id="brandSub">منظومة الاعتماد الإلكتروني</div>
+      </div>
+    </div>
+    <a href="index.html" class="nav-btn">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+      العودة للرئيسية
+    </a>
+  </header>
+
+  <main>
+    <div class="container">
+
+      <div class="page-head">
+        <h1 id="pageTitle">سجّل أكاديميتك</h1>
+        <p id="pageSubtitle">
+          املأ البيانات أدناه وسنرسل لك رقم طلب. أرسل الأوراق المطلوبة عبر واتساب بعد الحفظ.
+        </p>
+      </div>
+
+      <!-- FORM -->
+      <div id="formPanel">
+
+        <div class="steps">
+          <div class="step active">
+            <span class="step-num">1</span>
+            <span>بيانات الأكاديمية</span>
+          </div>
+          <div class="step">
+            <span class="step-num">2</span>
+            <span>الحفظ</span>
+          </div>
+          <div class="step">
+            <span class="step-num">3</span>
+            <span>إرسال الأوراق</span>
+          </div>
+        </div>
+
+        <form class="card" id="regForm" novalidate>
+
+          <!-- Section 1: Identity -->
+          <div class="section">
+            <h3 class="section-title">بيانات الأكاديمية</h3>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="fName">
+                  اسم الأكاديمية <span class="required">*</span>
+                </label>
+                <input class="form-input" id="fName" type="text" required
+                       placeholder="أكاديمية النيل لتعليم البرمجة">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="fNameEn">
+                  الاسم بالإنجليزية <span class="optional">(اختياري)</span>
+                </label>
+                <input class="form-input" id="fNameEn" type="text" dir="ltr"
+                       placeholder="Nile Academy">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="fCategory">
+                  التصنيف <span class="required">*</span>
+                </label>
+                <select class="form-select" id="fCategory" required>
+                  <option value="">اختر التصنيف</option>
+                  <option value="أكاديمية تدريب">أكاديمية تدريب</option>
+                  <option value="مركز اختبار">مركز اختبار</option>
+                  <option value="معهد تعليمي">معهد تعليمي</option>
+                  <option value="مركز تدريب مهني">مركز تدريب مهني</option>
+                  <option value="أكاديمية برمجة">أكاديمية برمجة</option>
+                  <option value="أكاديمية تصميم">أكاديمية تصميم</option>
+                  <option value="أكاديمية شبكات">أكاديمية شبكات</option>
+                  <option value="أكاديمية أمن سيبراني">أكاديمية أمن سيبراني</option>
+                  <option value="أخرى">أخرى</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="fGov">
+                  المحافظة <span class="required">*</span>
+                </label>
+                <select class="form-select" id="fGov" required>
+                  <option value="">اختر المحافظة</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="fCity">
+                  المدينة <span class="optional">(اختياري)</span>
+                </label>
+                <input class="form-input" id="fCity" type="text" placeholder="مدينة نصر">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="fAddress">
+                  العنوان <span class="optional">(اختياري)</span>
+                </label>
+                <input class="form-input" id="fAddress" type="text"
+                       placeholder="شارع، رقم المبنى">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="fDesc">
+                نبذة عن الأكاديمية <span class="optional">(اختياري)</span>
+              </label>
+              <textarea class="form-textarea" id="fDesc"
+                        placeholder="اذكر مجالات التدريب، سنوات الخبرة، الشهادات..."></textarea>
+            </div>
+          </div>
+
+          <!-- Section 2: Contact -->
+          <div class="section">
+            <h3 class="section-title">بيانات التواصل</h3>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="fPhone">
+                  الهاتف <span class="required">*</span>
+                </label>
+                <input class="form-input" id="fPhone" type="tel" required dir="ltr"
+                       placeholder="01000000000">
+                <div class="form-hint">رقم مصري - 11 رقم</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="fEmail">
+                  البريد الإلكتروني <span class="optional">(اختياري)</span>
+                </label>
+                <input class="form-input" id="fEmail" type="email" dir="ltr"
+                       placeholder="info@academy.com">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="fWebsite">
+                  الموقع الإلكتروني <span class="optional">(اختياري)</span>
+                </label>
+                <input class="form-input" id="fWebsite" type="url" dir="ltr"
+                       placeholder="https://academy.com">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="fContactPerson">
+                  اسم مسؤول التواصل <span class="required">*</span>
+                </label>
+                <input class="form-input" id="fContactPerson" type="text" required
+                       placeholder="أحمد محمد">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="fContactRole">
+                صفة مسؤول التواصل <span class="optional">(اختياري)</span>
+              </label>
+              <input class="form-input" id="fContactRole" type="text"
+                     placeholder="المدير التنفيذي">
+            </div>
+          </div>
+
+          <!-- Section 3: Required docs -->
+          <div class="section">
+            <h3 class="section-title">الأوراق المطلوبة</h3>
+            <div class="docs-list" id="docsList">
+              <p class="docs-intro">
+                بعد إرسال النموذج، ستحصل على <strong>رقم طلب</strong>. يجب إرسال الأوراق
+                التالية عبر <strong>واتساب</strong> مع ذكر رقم الطلب.
+              </p>
+              <div id="docsItems">
+                <div style="text-align:center;color:var(--text-muted);font-size:12px;padding:10px">
+                  جاري تحميل قائمة الأوراق...
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn" id="submitBtn">
+            <span class="spinner"></span>
+            <span>إرسال الطلب والحصول على رقم</span>
+          </button>
+
+          <div class="error-box" id="errorBox"></div>
+
+        </form>
+      </div>
+
+      <!-- SUCCESS PANEL -->
+      <div id="successPanel" hidden>
+        <div class="success-card">
+
+          <div class="success-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+
+          <h2 class="success-title">تم استلام طلبك بنجاح</h2>
+          <p class="success-sub">
+            احفظ رقم الطلب التالي — ستحتاجه لمتابعة طلبك ومراسلتنا.
+          </p>
+
+          <div class="request-code-box">
+            <div class="request-code-label">رقم الطلب</div>
+            <div class="request-code-value" id="requestCode">—</div>
+            <div class="request-code-actions">
+              <button type="button" class="code-btn" id="copyCodeBtn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                نسخ الرقم
+              </button>
+              <button type="button" class="code-btn" id="copyAllBtn">
+                نسخ الرقم + الرسالة
+              </button>
+            </div>
+          </div>
+
+          <div class="save-warning">
+            ⚠ <strong>مهم:</strong> احفظ رقم الطلب في مكان آمن (Screenshot / كتابة).
+            لن يظهر مرة أخرى تلقائياً.
+          </div>
+
+          <div class="whatsapp-section" id="whatsappSection">
+            <h3 class="whatsapp-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+              إرسال الأوراق عبر واتساب
+            </h3>
+            <div class="whatsapp-instructions">
+              <strong>الخطوات:</strong>
+              <ol>
+                <li>اضغط زر "فتح واتساب" أدناه</li>
+                <li>ستُفتح محادثة مع النقابة برسالة جاهزة فيها رقم الطلب</li>
+                <li>أرفق صور الأوراق المطلوبة (PDF أو صور واضحة)</li>
+                <li>أرسل الرسالة</li>
+              </ol>
+            </div>
+            <button type="button" class="whatsapp-btn" id="whatsappBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+              فتح واتساب وإرسال الأوراق
+            </button>
+          </div>
+
+          <a href="index.html" class="back-home-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+            العودة للرئيسية
+          </a>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <div id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var CFG = window.ITWS_CONFIG || {};
+    var SB_URL = CFG.SUPABASE_URL || '';
+    var SB_KEY = CFG.SUPABASE_ANON_KEY || '';
+    if (!SB_URL || !SB_KEY || SB_URL.indexOf('YOUR-') !== -1) {
+      document.body.innerHTML =
+        '<div style="max-width:500px;margin:60px auto;padding:30px;text-align:center;color:#94a3b8;font-family:Cairo,sans-serif">' +
+          '<h2 style="color:#f59e0b">الإعدادات غير مكتملة</h2>' +
+          '<p>ملف config.js غير معد</p>' +
+        '</div>';
+      return;
+    }
+
+    var sb = window.supabase.createClient(SB_URL, SB_KEY, {
+      auth: { persistSession: false }
+    });
+
+    var GOVERNORATES = [
+      'القاهرة','الجيزة','الإسكندرية','القليوبية','الشرقية',
+      'الدقهلية','البحيرة','المنوفية','الغربية','كفر الشيخ',
+      'دمياط','بورسعيد','الإسماعيلية','السويس','شمال سيناء',
+      'جنوب سيناء','مطروح','البحر الأحمر','الوادي الجديد','أسيوط',
+      'سوهاج','قنا','الأقصر','أسوان','المنيا',
+      'بني سويف','الفيوم'
+    ];
+
+    var DEFAULT_DOCS = [
+      { name: 'السجل التجاري', required: true },
+      { name: 'البطاقة الضريبية', required: true },
+      { name: 'ترخيص الأكاديمية', required: true },
+      { name: 'قائمة المدربين المعتمدين', required: false },
+      { name: 'صورة بطاقة المدير', required: true }
+    ];
+
+    var S = {
+      identity: {},
+      contact: {},
+      requiredDocs: [],
+      lastSubmission: null
+    };
+
+    var $ = function (id) { return document.getElementById(id); };
+    var $$ = function (sel, root) {
+      return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+    };
+
+    function escapeHTML(v) {
+      return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function hexToRgb(hex) {
+      var c = String(hex).replace('#', '');
+      if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join('');
+      var n = parseInt(c, 16);
+      if (isNaN(n)) return '72,169,232';
+      return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+    }
+
+    function notify(msg, type) {
+      var t = $('toast');
+      t.textContent = msg;
+      t.className = 'show ' + (type || 'info');
+      clearTimeout(notify._t);
+      notify._t = setTimeout(function () { t.className = ''; }, 3500);
+    }
+
+    function applyBranding(identity, themeColors) {
+      var c = themeColors || {};
+      if (c.primary) document.documentElement.style.setProperty('--primary', c.primary);
+      if (c.primary_hover) document.documentElement.style.setProperty('--primary-hover', c.primary_hover);
+      if (c.primary_dark) document.documentElement.style.setProperty('--primary-dark', c.primary_dark);
+      if (c.background) document.documentElement.style.setProperty('--bg', c.background);
+      if (c.surface) document.documentElement.style.setProperty('--surface', c.surface);
+      if (c.surface_2) document.documentElement.style.setProperty('--surface-2', c.surface_2);
+      if (c.border) document.documentElement.style.setProperty('--border', c.border);
+      if (c.text) document.documentElement.style.setProperty('--text', c.text);
+      if (c.text_muted) document.documentElement.style.setProperty('--text-muted', c.text_muted);
+      var primary = c.primary || (identity && identity.primary_color) || '#48a9e8';
+      document.documentElement.style.setProperty('--primary-soft',
+        'rgba(' + hexToRgb(primary) + ', 0.15)');
+
+      if (identity) {
+        var name = identity.name || 'نقابة تكنولوجيا المعلومات و البرمجيات';
+        document.title = 'سجّل أكاديميتك | ' + name;
+        $('brandName').textContent = name;
+        $('brandSub').textContent = identity.subtitle || 'منظومة الاعتماد الإلكتروني';
+        $('footer').textContent = identity.footer_text || ('جميع الحقوق محفوظة © ' + name);
+        if (identity.logo_url) {
+          $('brandLogo').innerHTML = '<img src="' + escapeHTML(identity.logo_url) +
+            '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
+          var fav = $('dynamicFavicon');
+          if (fav) fav.href = identity.logo_url;
+        }
+      }
+    }
+
+    function populateGovernorates() {
+      var sel = $('fGov');
+      var html = '<option value="">اختر المحافظة</option>';
+      GOVERNORATES.forEach(function (g) {
+        html += '<option value="' + escapeHTML(g) + '">' + escapeHTML(g) + '</option>';
+      });
+      sel.innerHTML = html;
+    }
+
+    function renderDocs(docs) {
+      var items = $('docsItems');
+      if (!docs || !docs.length) docs = DEFAULT_DOCS;
+      S.requiredDocs = docs;
+
+      items.innerHTML = docs.map(function (d, idx) {
+        return '<div class="doc-item">' +
+          '<div class="doc-bullet">' + (idx + 1) + '</div>' +
+          '<div style="flex:1">' + escapeHTML(d.name || d.key || '—') + '</div>' +
+          '<span class="' + (d.required ? 'doc-required' : 'doc-optional') + '">' +
+            (d.required ? 'مطلوب' : 'اختياري') +
+          '</span>' +
+        '</div>';
+      }).join('');
+    }
+
+    async function loadSettings() {
+      try {
+        var res = await sb.from('settings').select('key, value').eq('is_public', true);
+        var settings = {};
+        (res.data || []).forEach(function (s) { settings[s.key] = s.value; });
+
+        S.identity = settings.app_identity || {};
+        S.contact = settings.contact || {};
+
+        var docs = null;
+        if (settings.required_documents && settings.required_documents.academy_registration) {
+          docs = settings.required_documents.academy_registration;
+        }
+
+        var themeColors = null;
+        try {
+          var tRes = await sb.rpc('get_active_theme_colors');
+          if (tRes && tRes.data) themeColors = tRes.data;
+        } catch (e) {}
+
+        applyBranding(S.identity, themeColors);
+        renderDocs(docs);
+
+        // Disable WhatsApp if no number
+        if (!S.contact.whatsapp) {
+          $('whatsappBtn').disabled = true;
+          $('whatsappBtn').textContent = 'رقم واتساب النقابة غير متوفر حالياً';
+        }
+      } catch (e) {
+        console.warn('[Register] Settings load failed:', e);
+        renderDocs(DEFAULT_DOCS);
+      }
+    }
+
+    function validateForm() {
+      var errors = [];
+      ['fName', 'fCategory', 'fGov', 'fPhone', 'fContactPerson'].forEach(function (id) {
+        var el = $(id);
+        el.classList.remove('invalid');
+        if (!el.value.trim()) {
+          el.classList.add('invalid');
+          errors.push(id);
+        }
+      });
+
+      // Phone validation (Egyptian - 11 digits)
+      var phone = $('fPhone').value.trim().replace(/\s+/g, '');
+      if (phone && !/^01[0125][0-9]{8}$/.test(phone)) {
+        $('fPhone').classList.add('invalid');
+        errors.push('phone-invalid');
+      }
+
+      // Email validation (if provided)
+      var email = $('fEmail').value.trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        $('fEmail').classList.add('invalid');
+        errors.push('email-invalid');
+      }
+
+      return errors;
+    }
+
+    function showError(msg) {
+      var box = $('errorBox');
+      box.textContent = msg;
+      box.classList.add('show');
+    }
+
+    function clearError() {
+      $('errorBox').classList.remove('show');
+    }
+
+    function setLoading(on) {
+      var btn = $('submitBtn');
+      if (on) {
+        btn.disabled = true;
+        btn.classList.add('loading');
+        btn.querySelector('span:last-child').textContent = 'جاري الإرسال...';
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+        btn.querySelector('span:last-child').textContent = 'إرسال الطلب والحصول على رقم';
+      }
+    }
+
+    async function submitForm(e) {
+      e.preventDefault();
+      clearError();
+
+      var errors = validateForm();
+      if (errors.length > 0) {
+        if (errors.indexOf('phone-invalid') !== -1) {
+          showError('رقم الهاتف غير صحيح - يجب أن يكون 11 رقماً ويبدأ بـ 010 / 011 / 012 / 015');
+        } else if (errors.indexOf('email-invalid') !== -1) {
+          showError('البريد الإلكتروني غير صحيح');
+        } else {
+          showError('يرجى ملء جميع الحقول المطلوبة');
+          var first = $(errors[0]);
+          if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); first.focus(); }
+        }
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        var res = await sb.rpc('submit_academy_registration', {
+          p_name: $('fName').value.trim(),
+          p_name_en: $('fNameEn').value.trim() || null,
+          p_category: $('fCategory').value.trim() || null,
+          p_governorate: $('fGov').value.trim() || null,
+          p_city: $('fCity').value.trim() || null,
+          p_address: $('fAddress').value.trim() || null,
+          p_phone: $('fPhone').value.trim(),
+          p_email: $('fEmail').value.trim() || null,
+          p_website: $('fWebsite').value.trim() || null,
+          p_description: $('fDesc').value.trim() || null,
+          p_contact_person: $('fContactPerson').value.trim() || null,
+          p_contact_role: $('fContactRole').value.trim() || null
+        });
+
+        if (res.error) throw res.error;
+        if (!res.data || !res.data.success) {
+          throw new Error((res.data && res.data.error) || 'تعذر إرسال الطلب');
+        }
+
+        S.lastSubmission = {
+          code: res.data.request_code,
+          id: res.data.request_id,
+          name: $('fName').value.trim(),
+          phone: $('fPhone').value.trim(),
+          contact_person: $('fContactPerson').value.trim(),
+          gov: $('fGov').value.trim(),
+          category: $('fCategory').value.trim()
+        };
+
+        // Save last submission to localStorage (so if page refreshed, still visible)
+        try {
+          localStorage.setItem('itws_last_academy_request', JSON.stringify(S.lastSubmission));
+        } catch (e) {}
+
+        showSuccessPanel();
+
+      } catch (err) {
+        console.error('[Register] Submit failed:', err);
+        var msg = err.message || 'تعذر إرسال الطلب';
+        if (msg.indexOf('عدة طلبات') !== -1) {
+          showError('تم إرسال عدة طلبات من نفس الرقم - حاول مرة أخرى بعد ساعة');
+        } else {
+          showError(msg);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function showSuccessPanel() {
+      $('formPanel').hidden = true;
+      $('successPanel').hidden = false;
+      $('requestCode').textContent = S.lastSubmission.code;
+      $('pageTitle').textContent = 'تم استلام طلبك';
+      $('pageSubtitle').textContent = 'احفظ رقم الطلب وأرسل الأوراق عبر واتساب';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      // Build WhatsApp message
+      var code = S.lastSubmission.code;
+      var msg = 'مرحباً،\n\n' +
+        'أنا ' + S.lastSubmission.contact_person + '\n' +
+        'من ' + S.lastSubmission.name + '\n' +
+        'رقم الطلب: ' + code + '\n\n' +
+        'تقدمت بطلب اعتماد أكاديمية عبر المنصة.\n' +
+        'سأرسل الأوراق المطلوبة الآن.\n\n' +
+        'الهاتف: ' + S.lastSubmission.phone;
+
+      S._whatsappMsg = msg;
+      S._whatsappNumber = S.contact.whatsapp || '';
+
+      // Update button state
+      if (!S._whatsappNumber) {
+        $('whatsappBtn').disabled = true;
+        $('whatsappBtn').textContent = 'رقم واتساب النقابة غير متوفر';
+      }
+    }
+
+    function copyToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          notify(successMsg || 'تم النسخ', 'success');
+        }).catch(function () {
+          fallbackCopy(text, successMsg);
+        });
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        notify(successMsg || 'تم النسخ', 'success');
+      } catch (e) {
+        notify('تعذر النسخ', 'error');
+      }
+    }
+
+    function openWhatsApp() {
+      if (!S.lastSubmission) return;
+      if (!S._whatsappNumber) {
+        notify('رقم واتساب النقابة غير متوفر', 'error');
+        return;
+      }
+      var num = S._whatsappNumber.replace(/[^0-9]/g, '');
+      var msg = encodeURIComponent(S._whatsappMsg);
+      var url = 'https://wa.me/' + num + '?text=' + msg;
+      window.open(url, '_blank');
+      notify('تم فتح واتساب - أرسل الأوراق', 'info');
+    }
+
+    function bindEvents() {
+      $('regForm').addEventListener('submit', submitForm);
+
+      $('copyCodeBtn').addEventListener('click', function () {
+        if (S.lastSubmission) copyToClipboard(S.lastSubmission.code, 'تم نسخ رقم الطلب');
+      });
+
+      $('copyAllBtn').addEventListener('click', function () {
+        if (S._whatsappMsg) {
+          var full = S._whatsappMsg + '\n\nالرقم: ' + S._whatsappNumber;
+          copyToClipboard(full, 'تم نسخ الرسالة الكاملة');
+        }
+      });
+
+      $('whatsappBtn').addEventListener('click', openWhatsApp);
+
+      // Clear invalid state on input
+      ['fName', 'fCategory', 'fGov', 'fPhone', 'fContactPerson', 'fEmail'].forEach(function (id) {
+        var el = $(id);
+        if (el) {
+          el.addEventListener('input', function () { el.classList.remove('invalid'); });
+          el.addEventListener('change', function () { el.classList.remove('invalid'); });
+        }
+      });
+    }
+
+    async function boot() {
+      populateGovernorates();
+      bindEvents();
+
+      // Check if there's a saved submission from earlier in session
+      try {
+        var saved = localStorage.getItem('itws_last_academy_request');
+        if (saved) {
+          S.lastSubmission = JSON.parse(saved);
+          // Only restore if saved within last hour
+          // (no timestamp stored, so skip for now)
+        }
+      } catch (e) {}
+
+      await loadSettings();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+
+  })();
+  </script>
+</body>
+</html>
