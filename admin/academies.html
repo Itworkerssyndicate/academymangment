@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0E14">
+  <meta name="robots" content="noindex,nofollow">
+  <title>إدارة الأكاديميات | ITWS</title>
+  <link rel="icon" id="dynamicFavicon" type="image/png" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #48a9e8;
+      --primary-hover: #2698d8;
+      --primary-dark: #17669f;
+      --primary-soft: rgba(72,169,232,.15);
+      --bg: #0a0e14;
+      --surface: #111827;
+      --surface-2: #1a2332;
+      --border: rgba(255,255,255,.08);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --radius: 16px;
+    }
+
+    [hidden] { display: none !important; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      direction: rtl; overflow-x: hidden;
+      font-family: 'Cairo', Tahoma, sans-serif;
+      background: var(--bg); color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: ""; position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 50% 40% at 20% 20%, var(--primary-soft) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 30% at 80% 80%, var(--primary-soft) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+      animation: bgFloat 12s ease-in-out infinite;
+    }
+    @keyframes bgFloat {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .65; transform: scale(1.06); }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       BOOT LOADER
+       ═══════════════════════════════════════════════════════════ */
+    #bootLoader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(ellipse at center, var(--primary-soft) 0%, var(--bg) 70%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 20px;
+      transition: opacity .4s ease;
+    }
+    #bootLoader.hidden { opacity: 0; pointer-events: none; }
+    .loader-logo {
+      width: 84px; height: 84px; border-radius: 20px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 30px; font-weight: 900;
+      box-shadow: 0 0 0 8px var(--primary-soft), 0 20px 60px var(--primary-soft);
+      overflow: hidden;
+      animation: logoPop .6s cubic-bezier(.34,1.56,.64,1);
+    }
+    .loader-logo img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
+    @keyframes logoPop {
+      0%   { opacity: 0; transform: scale(.3) rotate(-180deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .loader-spinner {
+      width: 44px; height: 44px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%; animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
+    /* ═══════════════════════════════════════════════════════════
+       APP LAYOUT
+       ═══════════════════════════════════════════════════════════ */
+    #app {
+      position: relative; z-index: 1;
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 14px clamp(16px, 2.5vw, 28px);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
+    .topbar-logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      display: grid; place-items: center;
+      color: #fff; font-weight: 900; font-size: 14px;
+      overflow: hidden; flex-shrink: 0;
+      box-shadow: 0 4px 12px var(--primary-soft);
+    }
+    .topbar-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+    .topbar-title-wrap { min-width: 0; }
+    .topbar-title {
+      margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap;
+      background: linear-gradient(135deg, var(--text), var(--primary));
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .topbar-subtitle {
+      margin: 0; font-size: 11px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .user-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 20px;
+      font-size: 12px; font-weight: 700; max-width: 260px;
+    }
+    .user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-role {
+      padding: 2px 8px; border-radius: 12px;
+      background: var(--primary-soft); color: var(--primary);
+      font-size: 10px; font-weight: 800; white-space: nowrap;
+    }
+    .user-role.super_admin { color: #fbbf24; background: rgba(245,158,11,.15); }
+    .user-role.admin { color: var(--primary); background: var(--primary-soft); }
+    .user-role.committee_member { color: #10b981; background: rgba(16,185,129,.15); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 10px 18px; border-radius: 12px;
+      font-family: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      transition: all .25s; min-height: 40px;
+      border: 1.5px solid transparent;
+      background: transparent; color: var(--text);
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff; box-shadow: 0 4px 12px var(--primary-soft);
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn-outline {
+      background: transparent; border-color: var(--border); color: var(--text-muted);
+    }
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--primary); color: var(--primary);
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, var(--danger), #dc2626);
+      color: #fff;
+    }
+    .btn-success {
+      background: linear-gradient(135deg, var(--success), #059669);
+      color: #fff;
+    }
+    .btn-sm { padding: 7px 14px; font-size: 12px; min-height: 34px; border-radius: 10px; }
+
+    .content { flex: 1; padding: clamp(16px, 2.5vw, 28px); }
+    .content-inner { max-width: 1360px; margin-inline: auto; width: 100%; }
+
+    /* ═══════════════════════════════════════════════════════════
+       STATS
+       ═══════════════════════════════════════════════════════════ */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .stat-card {
+      position: relative; overflow: hidden; padding: 18px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface); transition: .25s;
+    }
+    .stat-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      box-shadow: 0 12px 30px rgba(0,0,0,.15);
+    }
+    .stat-label { color: var(--text-muted); font-size: 11px; font-weight: 700; }
+    .stat-value {
+      display: block; margin-top: 8px;
+      font-size: 26px; font-weight: 900; color: var(--text);
+      line-height: 1.2;
+    }
+    .stat-icon {
+      position: absolute; left: 16px; top: 16px;
+      width: 36px; height: 36px; display: grid; place-items: center;
+      color: var(--primary); border-radius: 10px;
+      background: var(--primary-soft); font-size: 16px;
+    }
+    .stat-card.warn .stat-icon { color: var(--warning); background: rgba(245,158,11,.15); }
+    .stat-card.warn .stat-value { color: var(--warning); }
+    .stat-card.success .stat-icon { color: var(--success); background: rgba(16,185,129,.15); }
+    .stat-card.success .stat-value { color: var(--success); }
+
+    /* ═══════════════════════════════════════════════════════════
+       TOOLBAR
+       ═══════════════════════════════════════════════════════════ */
+    .toolbar {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding: 14px; margin-bottom: 18px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .field {
+      height: 42px; min-width: 140px; padding: 0 12px;
+      color: var(--text); outline: none;
+      border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); font-size: 13px;
+      font-family: inherit;
+      transition: .25s;
+    }
+    .field:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .field option { background: var(--surface); color: var(--text); }
+    .search-field { flex: 1; min-width: 220px; }
+
+    .results-header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; margin: 0 0 14px; flex-wrap: wrap;
+    }
+    .results-header strong { font-size: 15px; }
+    .results-header span { color: var(--text-muted); font-size: 12px; }
+    .results-header-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* ═══════════════════════════════════════════════════════════
+       GRID + CARDS
+       ═══════════════════════════════════════════════════════════ */
+    .academies-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+    }
+    .academy-card {
+      min-width: 0; padding: 16px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface); transition: .25s;
+      position: relative;
+      display: flex; flex-direction: column;
+    }
+    .academy-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      box-shadow: 0 12px 30px rgba(0,0,0,.2);
+    }
+    .academy-card.pending-edit {
+      border-color: var(--warning);
+      box-shadow: 0 0 0 2px rgba(245,158,11,.15);
+    }
+    .academy-card.status-approved {
+      border-color: rgba(16,185,129,.25);
+    }
+    .academy-head {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 12px; min-width: 0;
+    }
+    .academy-logo, .academy-placeholder {
+      width: 48px; height: 48px; flex-shrink: 0;
+      display: grid; place-items: center;
+      border-radius: 12px; object-fit: cover;
+      background: linear-gradient(145deg, var(--primary), var(--primary-dark));
+      color: #fff; font-weight: 900; font-size: 13px;
+    }
+    .academy-name {
+      margin: 0; font-size: 14px; font-weight: 800;
+      overflow-wrap: anywhere; line-height: 1.3;
+    }
+    .academy-en {
+      color: var(--text-muted); font-size: 11px; margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    .badges-row {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+    }
+    .status {
+      display: inline-flex; padding: 4px 10px; border-radius: 20px;
+      background: rgba(255,255,255,.07); color: #c6d2df;
+      font-size: 10px; font-weight: 800;
+    }
+    .status.approved, .status.active {
+      color: #54dfae; background: rgba(16,185,129,.15);
+    }
+    .status.pending {
+      color: #f4c66f; background: rgba(245,158,11,.15);
+    }
+    .status.committee_approved {
+      color: var(--primary); background: var(--primary-soft);
+    }
+    .status.committee_review, .status.president_review {
+      color: #a78bfa; background: rgba(139,92,246,.15);
+    }
+    .status.rejected, .status.suspended, .status.committee_rejected {
+      color: #ff8b8b; background: rgba(239,68,68,.15);
+    }
+    .status.inactive { color: #94a3b8; background: rgba(148,163,184,.15); }
+    .pending-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px; border-radius: 20px;
+      background: rgba(245,158,11,.15); color: #f4c66f;
+      font-size: 10px; font-weight: 800;
+    }
+    .pending-badge.pulse { animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: .55; }
+    }
+
+    .academy-details {
+      display: grid; gap: 0;
+      border-top: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .detail-row {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; padding: 7px 0;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+      font-size: 11px;
+    }
+    .detail-row span:first-child {
+      color: var(--text-muted); flex-shrink: 0;
+    }
+    .detail-row span:last-child {
+      text-align: left; overflow-wrap: anywhere; max-width: 65%;
+    }
+    .detail-row.minor { padding: 5px 0; font-size: 10px; }
+
+    .academy-actions {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      margin-top: auto;
+    }
+    .action-btn {
+      flex: 1; min-width: 60px;
+      min-height: 34px; padding: 0 10px;
+      border: 1px solid var(--border); border-radius: 9px;
+      color: var(--text); background: var(--surface-2);
+      font-size: 11px; font-weight: 800;
+      transition: .2s; cursor: pointer; font-family: inherit;
+    }
+    .action-btn:hover { background: #243246; transform: translateY(-1px); }
+    .action-btn.view {
+      color: var(--primary); border-color: rgba(72,169,232,.3);
+    }
+    .action-btn.edit {
+      color: #f4c66f; border-color: rgba(245,158,11,.3);
+    }
+    .action-btn.delete {
+      color: #ff8b8b; border-color: rgba(239,68,68,.3);
+    }
+    .action-btn.approve {
+      color: #54dfae; border-color: rgba(16,185,129,.3);
+      background: rgba(16,185,129,.08);
+    }
+    .action-btn.approve:hover { background: rgba(16,185,129,.18); }
+    .action-btn.reject {
+      color: #ff8b8b; border-color: rgba(239,68,68,.3);
+      background: rgba(239,68,68,.08);
+    }
+    .action-btn.reject:hover { background: rgba(239,68,68,.18); }
+    .action-btn.review {
+      color: #fbbf24; border-color: rgba(245,158,11,.4);
+      background: rgba(245,158,11,.1);
+      grid-column: 1 / -1;
+    }
+    .action-btn.review:hover { background: rgba(245,158,11,.2); }
+
+    /* ═══════════════════════════════════════════════════════════
+       PAGINATION
+       ═══════════════════════════════════════════════════════════ */
+    .pagination {
+      display: flex; justify-content: center; align-items: center;
+      gap: 6px; margin: 22px 0;
+    }
+    .page-btn {
+      min-width: 34px; height: 34px; padding: 0 8px;
+      color: var(--text); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 9px;
+      font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: .2s;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--primary); }
+    .page-btn.active {
+      color: #fff; background: var(--primary); border-color: var(--primary);
+    }
+    .page-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* ═══════════════════════════════════════════════════════════
+       EMPTY / ERROR / LOADING
+       ═══════════════════════════════════════════════════════════ */
+    .notice, .empty-state, .error-state, .loading-state {
+      padding: 30px 20px; text-align: center;
+      color: var(--text-muted); border: 1px solid var(--border);
+      border-radius: var(--radius); background: var(--surface);
+    }
+    .notice {
+      margin: 12px 0; text-align: right;
+      border-color: rgba(245,158,11,.2); color: #e9c47e; font-size: 12px;
+    }
+    .empty-state h3, .error-state h3 {
+      color: var(--text); margin: 0 0 8px; font-size: 15px;
+    }
+    .empty-state p { font-size: 12px; margin: 0 0 16px; }
+    .error-state p { font-size: 13px; line-height: 1.9; }
+    .loading-state { padding: 50px 20px; }
+    .spinner {
+      width: 32px; height: 32px; margin: 0 auto 12px;
+      border: 3px solid var(--primary-soft);
+      border-top-color: var(--primary);
+      border-radius: 50%; animation: spin .8s linear infinite;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       MODALS
+       ═══════════════════════════════════════════════════════════ */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(0,0,0,.78);
+      backdrop-filter: blur(9px);
+      animation: fadeIn .25s ease;
+    }
+    .modal-overlay.show { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-box {
+      width: min(850px, 100%); max-height: 92vh; overflow: auto;
+      padding: 22px; border: 1px solid var(--border);
+      border-radius: 20px; background: var(--surface);
+      box-shadow: 0 25px 80px rgba(0,0,0,.5);
+      animation: modalIn .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(.92) translateY(20px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 15px; margin-bottom: 18px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { margin: 0; font-size: 17px; font-weight: 800; }
+    .modal-close {
+      width: 36px; height: 36px; color: #fff;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 20px; line-height: 1;
+      cursor: pointer; font-family: inherit;
+      display: grid; place-items: center; transition: .2s;
+    }
+    .modal-close:hover { background: var(--danger); }
+
+    .form-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 800;
+      color: var(--text); margin-bottom: 6px;
+    }
+    .form-label::before {
+      content: ""; width: 3px; height: 12px;
+      background: var(--primary); border-radius: 2px;
+    }
+    .form-label .required { color: var(--danger); margin-right: 4px; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 10px 13px;
+      background: var(--bg);
+      border: 1.5px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: inherit; font-size: 13px;
+      outline: none; transition: .25s; min-height: 42px;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .form-textarea { min-height: 80px; resize: vertical; line-height: 1.7; }
+    .form-actions {
+      display: flex; gap: 10px; justify-content: flex-end;
+      margin-top: 18px; padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .form-hint {
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 5px; line-height: 1.6;
+    }
+
+    /* Pending edit diff */
+    .diff-row {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; padding: 10px 12px;
+      background: var(--bg); border-radius: 10px;
+      margin-bottom: 8px; font-size: 12px;
+    }
+    .diff-label {
+      font-size: 11px; color: var(--text-muted);
+      font-weight: 700; margin-bottom: 4px;
+      grid-column: 1 / -1;
+    }
+    .diff-old {
+      padding: 6px 10px; border-radius: 6px;
+      background: rgba(239,68,68,.1);
+      border: 1px solid rgba(239,68,68,.2);
+      color: #ff8b8b;
+      overflow-wrap: anywhere;
+    }
+    .diff-new {
+      padding: 6px 10px; border-radius: 6px;
+      background: rgba(16,185,129,.1);
+      border: 1px solid rgba(16,185,129,.2);
+      color: #54dfae;
+      overflow-wrap: anywhere;
+    }
+    .diff-meta {
+      grid-column: 1 / -1;
+      font-size: 10px; color: var(--text-muted);
+      padding-top: 4px;
+      border-top: 1px dashed var(--border);
+      margin-top: 4px;
+    }
+
+    .footer {
+      margin-top: 30px; padding: 16px 0; text-align: center;
+      color: var(--text-muted); font-size: 11px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       TOAST
+       ═══════════════════════════════════════════════════════════ */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(140px);
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 14px 22px;
+      box-shadow: 0 12px 32px rgba(0,0,0,.4);
+      z-index: 99999; font-size: 13px; font-weight: 700;
+      opacity: 0; transition: all .4s cubic-bezier(.34,1.56,.64,1);
+      max-width: 90vw; color: var(--text);
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #toast.success { border-color: var(--success); color: var(--success); }
+    #toast.error { border-color: var(--danger); color: var(--danger); }
+    #toast.info { border-color: var(--info); color: var(--info); }
+
+    /* ═══════════════════════════════════════════════════════════
+       RESPONSIVE
+       ═══════════════════════════════════════════════════════════ */
+    @media (max-width: 1200px) {
+      .academies-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 960px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content { padding: 14px; }
+    }
+    @media (max-width: 600px) {
+      .topbar { padding: 10px 12px; gap: 8px; }
+      .topbar-title { font-size: 14px; }
+      .topbar-subtitle { display: none; }
+      .user-badge { display: none; }
+      .content { padding: 10px; }
+      .academies-grid { grid-template-columns: 1fr; gap: 10px; }
+      .stats-grid { gap: 8px; }
+      .stat-card { padding: 14px 12px; }
+      .stat-value { font-size: 20px; }
+      .toolbar { padding: 10px; gap: 8px; }
+      .field, .search-field { width: 100%; min-width: 0; }
+      .toolbar .btn { flex: 1; }
+      .form-row { grid-template-columns: 1fr; gap: 0; }
+      .modal-box { padding: 14px; border-radius: 14px; }
+      .diff-row { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="bootLoader">
+    <div class="loader-logo" id="bootLogo">ITWS</div>
+    <div class="loader-spinner"></div>
+    <div class="loader-text" id="bootText">جاري التحميل...</div>
+  </div>
+
+  <div id="app" hidden>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-logo" id="topLogo">ITWS</div>
+        <div class="topbar-title-wrap">
+          <h1 class="topbar-title" id="topTitle">إدارة الأكاديميات</h1>
+          <p class="topbar-subtitle" id="topSubtitle">—</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="user-badge" id="userBadge"></span>
+        <button class="btn btn-outline btn-sm" id="logoutBtn" type="button">خروج</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="content-inner">
+
+        <section class="stats-grid" id="statsGrid"></section>
+
+        <div class="toolbar">
+          <input class="field search-field" id="searchInput" type="search"
+                 placeholder="ابحث بالاسم، رقم الاعتماد، الهاتف، البريد...">
+          <select class="field" id="statusFilter">
+            <option value="all">كل الحالات</option>
+            <option value="pending">قيد المراجعة</option>
+            <option value="committee_approved">معتمدة من اللجنة</option>
+            <option value="approved">معتمدة نهائياً</option>
+            <option value="committee_rejected">مرفوضة من اللجنة</option>
+            <option value="rejected">مرفوضة نهائياً</option>
+            <option value="suspended">موقوفة</option>
+            <option value="inactive">غير نشطة</option>
+          </select>
+          <select class="field" id="categoryFilter">
+            <option value="all">كل التصنيفات</option>
+          </select>
+          <select class="field" id="governorateFilter">
+            <option value="all">كل المحافظات</option>
+          </select>
+          <button class="btn btn-outline btn-sm" id="resetBtn" type="button">إعادة ضبط</button>
+          <button class="btn btn-primary btn-sm" id="refreshBtn" type="button">تحديث</button>
+        </div>
+
+        <div class="results-header">
+          <div>
+            <strong>دليل الأكاديميات</strong>
+            <span id="resultsCount" style="margin-right:12px">—</span>
+          </div>
+          <div class="results-header-actions">
+            <button class="btn btn-primary btn-sm" id="addBtn" type="button" hidden>
+              ＋ إضافة أكاديمية
+            </button>
+          </div>
+        </div>
+
+        <section id="academiesGrid"></section>
+
+        <div class="pagination" id="pagination"></div>
+
+        <footer class="footer" id="footer"></footer>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ═══ VIEW MODAL ═══ -->
+  <div class="modal-overlay" id="viewModal">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="viewModalTitle">تفاصيل الأكاديمية</h3>
+        <button class="modal-close" data-close="viewModal" type="button">×</button>
+      </div>
+      <div id="viewModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ═══ FORM MODAL ═══ -->
+  <div class="modal-overlay" id="formModal">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="formModalTitle">إضافة أكاديمية</h3>
+        <button class="modal-close" data-close="formModal" type="button">×</button>
+      </div>
+      <form id="academyForm" novalidate>
+        <input type="hidden" id="formId">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fName">الاسم <span class="required">*</span></label>
+            <input class="form-input" id="fName" type="text" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fNameEn">الاسم بالإنجليزية</label>
+            <input class="form-input" id="fNameEn" type="text" dir="ltr">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fCategory">التصنيف</label>
+            <input class="form-input" id="fCategory" type="text" placeholder="أكاديمية تدريب، مركز اختبار...">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fGov">المحافظة</label>
+            <input class="form-input" id="fGov" type="text">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fCity">المدينة</label>
+            <input class="form-input" id="fCity" type="text">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fPhone">الهاتف</label>
+            <input class="form-input" id="fPhone" type="tel" dir="ltr">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fEmail">البريد الإلكتروني</label>
+            <input class="form-input" id="fEmail" type="email" dir="ltr">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fWebsite">الموقع الإلكتروني</label>
+            <input class="form-input" id="fWebsite" type="url" dir="ltr">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fLogo">رابط الشعار</label>
+          <input class="form-input" id="fLogo" type="url" dir="ltr" placeholder="https://...">
+          <div class="form-hint">الصق رابط صورة الشعار (PNG/JPG/SVG)</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fAddress">العنوان</label>
+          <input class="form-input" id="fAddress" type="text">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fDesc">نبذة عن الأكاديمية</label>
+          <textarea class="form-textarea" id="fDesc"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-outline" type="button" data-close="formModal">إلغاء</button>
+          <button class="btn btn-primary" id="formSubmit" type="submit">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══ PENDING EDIT MODAL ═══ -->
+  <div class="modal-overlay" id="pendingModal">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3>مراجعة طلب التعديل</h3>
+        <button class="modal-close" data-close="pendingModal" type="button">×</button>
+      </div>
+      <div id="pendingModalBody"></div>
+      <div class="form-actions">
+        <button class="btn btn-outline" type="button" data-close="pendingModal">إلغاء</button>
+        <button class="btn btn-danger" id="rejectPendingBtn" type="button">رفض التعديل</button>
+        <button class="btn btn-success" id="approvePendingBtn" type="button">تطبيق التعديل</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/js/config.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    /* ═══════════════════════════════════════════════════════════
+       CONFIG
+       ═══════════════════════════════════════════════════════════ */
+
+    var CFG = window.ITWS_CONFIG || {};
+    var SB_URL = CFG.SUPABASE_URL || '';
+    var SB_KEY = CFG.SUPABASE_ANON_KEY || '';
+
+    if (!SB_URL || !SB_KEY || SB_URL.indexOf('YOUR-') !== -1) {
+      document.getElementById('bootText').textContent = '⚠️ config.js غير مهيأ';
+      return;
+    }
+
+    var sb = window.supabase.createClient(SB_URL, SB_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       STATE
+       ═══════════════════════════════════════════════════════════ */
+
+    var S = {
+      user: null,
+      profile: null,
+      role: '',
+      identity: {},
+      academies: [],
+      branches: [],
+      certificates: [],
+      filtered: [],
+      page: 1,
+      pageSize: 12,
+      search: '',
+      statusFilter: 'all',
+      categoryFilter: 'all',
+      governorateFilter: 'all',
+      loading: false,
+      viewAcademyId: null,
+      formMode: 'add',
+      formId: null,
+      pendingAcademyId: null,
+      realtimeChannel: null
+    };
+
+    var ROLE_LABELS = {
+      'super_admin': 'النقيب العام',
+      'admin': 'رئيس اللجنة',
+      'committee_member': 'عضو لجنة',
+      'academy': 'أكاديمية',
+      'visitor': 'زائر'
+    };
+
+    var STATUS_LABELS = {
+      'pending': 'قيد المراجعة',
+      'committee_review': 'مراجعة اللجنة',
+      'committee_approved': 'معتمدة من اللجنة',
+      'committee_rejected': 'مرفوضة من اللجنة',
+      'president_review': 'مراجعة النقيب',
+      'approved': 'معتمدة نهائياً',
+      'rejected': 'مرفوضة',
+      'suspended': 'موقوفة',
+      'inactive': 'غير نشطة'
+    };
+
+    /* ═══════════════════════════════════════════════════════════
+       HELPERS
+       ═══════════════════════════════════════════════════════════ */
+
+    var $ = function (id) { return document.getElementById(id); };
+    var $$ = function (sel, root) {
+      return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+    };
+
+    function escapeHTML(v) {
+      return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatNumber(v) {
+      return Number(v || 0).toLocaleString('ar-EG');
+    }
+
+    function formatDate(v) {
+      if (!v) return '—';
+      var d = new Date(v);
+      if (isNaN(d.getTime())) return '—';
+      try {
+        return d.toLocaleDateString('ar-EG', {
+          year: 'numeric', month: 'short', day: 'numeric'
+        });
+      } catch (e) { return d.toISOString().slice(0, 10); }
+    }
+
+    function normalize(v) {
+      return String(v || '').toLowerCase().trim();
+    }
+
+    function debounce(fn, ms) {
+      var t;
+      return function () {
+        var ctx = this, args = arguments;
+        clearTimeout(t);
+        t = setTimeout(function () { fn.apply(ctx, args); }, ms);
+      };
+    }
+
+    function hexToRgb(hex) {
+      var c = String(hex).replace('#', '');
+      if (c.length === 3) c = c.split('').map(function (x) { return x + x; }).join('');
+      var n = parseInt(c, 16);
+      if (isNaN(n)) return '72,169,232';
+      return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+    }
+
+    function notify(msg, type) {
+      var t = $('toast');
+      t.textContent = msg;
+      t.className = 'show ' + (type || 'info');
+      clearTimeout(notify._t);
+      notify._t = setTimeout(function () {
+        t.className = '';
+      }, 3500);
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       BRANDING
+       ═══════════════════════════════════════════════════════════ */
+
+    function applyBranding(identity, themeColors) {
+      var colors = themeColors || {};
+      if (colors.primary) document.documentElement.style.setProperty('--primary', colors.primary);
+      if (colors.primary_hover) document.documentElement.style.setProperty('--primary-hover', colors.primary_hover);
+      if (colors.primary_dark) document.documentElement.style.setProperty('--primary-dark', colors.primary_dark);
+      if (colors.background) document.documentElement.style.setProperty('--bg', colors.background);
+      if (colors.surface) document.documentElement.style.setProperty('--surface', colors.surface);
+      if (colors.surface_2) document.documentElement.style.setProperty('--surface-2', colors.surface_2);
+      if (colors.border) document.documentElement.style.setProperty('--border', colors.border);
+      if (colors.text) document.documentElement.style.setProperty('--text', colors.text);
+      if (colors.text_muted) document.documentElement.style.setProperty('--text-muted', colors.text_muted);
+
+      var primary = colors.primary || (identity && identity.primary_color) || '#48a9e8';
+      document.documentElement.style.setProperty(
+        '--primary-soft',
+        'rgba(' + hexToRgb(primary) + ', 0.15)'
+      );
+
+      var name = (identity && identity.name) || 'نقابة تكنولوجيا المعلومات و البرمجيات';
+      var footer = (identity && identity.footer_text) || ('جميع الحقوق محفوظة © ' + name);
+      var logo = (identity && identity.logo_url) || '';
+
+      document.title = 'إدارة الأكاديميات | ' + name;
+      $('topTitle').textContent = 'إدارة الأكاديميات';
+      $('topSubtitle').textContent = name;
+      $('footer').textContent = footer;
+
+      if (logo) {
+        $('topLogo').innerHTML = '<img src="' + escapeHTML(logo) +
+          '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
+        $('bootLogo').innerHTML = '<img src="' + escapeHTML(logo) +
+          '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
+        var fav = $('dynamicFavicon');
+        if (fav) fav.href = logo;
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       AUTH
+       ═══════════════════════════════════════════════════════════ */
+
+    async function checkAuth() {
+      var sessRes = await sb.auth.getSession();
+      var session = sessRes && sessRes.data && sessRes.data.session;
+      if (!session || !session.user) {
+        location.href = '../login.html';
+        return false;
+      }
+      S.user = session.user;
+
+      var profRes = await sb.from('profiles')
+        .select('id, role, full_name, email, is_active, is_suspended, suspension_reason')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      if (profRes.error || !profRes.data) {
+        notify('الملف الشخصي غير موجود', 'error');
+        setTimeout(function () { location.href = '../login.html'; }, 1500);
+        return false;
+      }
+
+      S.profile = profRes.data;
+      S.role = profRes.data.role;
+
+      if (profRes.data.is_suspended) {
+        notify('الحساب موقوف', 'error');
+        setTimeout(function () { location.href = '../login.html'; }, 1500);
+        return false;
+      }
+
+      if (!['super_admin', 'admin', 'committee_member'].includes(S.role)) {
+        notify('ليس لديك صلاحية الوصول لهذه الصفحة', 'error');
+        setTimeout(function () { location.href = '../login.html'; }, 1500);
+        return false;
+      }
+
+      return true;
+    }
+
+    function renderUserBadge() {
+      var p = S.profile || {};
+      var name = p.full_name || p.email || 'مستخدم';
+      var role = p.role || '';
+      $('userBadge').innerHTML =
+        '<span class="user-name">' + escapeHTML(name) + '</span>' +
+        '<span class="user-role ' + escapeHTML(role) + '">' +
+        escapeHTML(ROLE_LABELS[role] || role) + '</span>';
+    }
+
+    function bindLogout() {
+      $('logoutBtn').addEventListener('click', async function () {
+        if (!window.confirm('تسجيل الخروج؟')) return;
+        try {
+          await sb.auth.signOut();
+        } catch (e) {}
+        location.href = '../login.html';
+      });
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       PERMISSIONS
+       ═══════════════════════════════════════════════════════════ */
+
+    function isSuperAdmin() { return S.role === 'super_admin'; }
+    function isAdmin() { return S.role === 'admin' || S.role === 'super_admin'; }
+    function isCommittee() { return ['admin', 'committee_member', 'super_admin'].includes(S.role); }
+
+    /* ═══════════════════════════════════════════════════════════
+       LOAD DATA
+       ═══════════════════════════════════════════════════════════ */
+
+    async function loadAll() {
+      if (S.loading) return;
+      S.loading = true;
+
+      try {
+        var results = await Promise.all([
+          sb.from('academies').select('*').order('created_at', { ascending: false }),
+          sb.from('academy_branches').select('id, academy_id'),
+          sb.from('certificates').select('id, academy_id')
+        ]);
+
+        if (results[0].error) throw results[0].error;
+
+        S.academies = results[0].data || [];
+        S.branches = (results[1] && results[1].data) || [];
+        S.certificates = (results[2] && results[2].data) || [];
+
+        applyFilters(true);
+        renderStats();
+      } catch (err) {
+        console.error('[ITWS] Load failed:', err);
+        $('academiesGrid').innerHTML =
+          '<div class="error-state" style="grid-column:1/-1">' +
+            '<h3>تعذر تحميل البيانات</h3>' +
+            '<p>' + escapeHTML(err.message || 'حدث خطأ') + '</p>' +
+            '<button class="btn btn-primary" id="retryBtn" type="button">إعادة المحاولة</button>' +
+          '</div>';
+        var rb = $('retryBtn');
+        if (rb) rb.addEventListener('click', loadAll);
+      } finally {
+        S.loading = false;
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       STATS
+       ═══════════════════════════════════════════════════════════ */
+
+    function renderStats() {
+      var total = S.academies.length;
+      var approved = S.academies.filter(function (a) {
+        return a.status === 'approved';
+      }).length;
+      var pending = S.academies.filter(function (a) {
+        return ['pending', 'committee_review', 'committee_approved', 'president_review'].includes(a.status);
+      }).length;
+      var pendingEdit = S.academies.filter(function (a) {
+        return !!a.pending_edit;
+      }).length;
+
+      $('statsGrid').innerHTML =
+        '<div class="stat-card">' +
+          '<div class="stat-icon">A</div>' +
+          '<div class="stat-label">إجمالي الأكاديميات</div>' +
+          '<strong class="stat-value">' + formatNumber(total) + '</strong>' +
+        '</div>' +
+        '<div class="stat-card success">' +
+          '<div class="stat-icon">✓</div>' +
+          '<div class="stat-label">معتمدة نهائياً</div>' +
+          '<strong class="stat-value">' + formatNumber(approved) + '</strong>' +
+        '</div>' +
+        '<div class="stat-card warn">' +
+          '<div class="stat-icon">◷</div>' +
+          '<div class="stat-label">قيد المراجعة</div>' +
+          '<strong class="stat-value">' + formatNumber(pending) + '</strong>' +
+        '</div>' +
+        '<div class="stat-card' + (pendingEdit > 0 ? ' warn' : '') + '">' +
+          '<div class="stat-icon">⚠</div>' +
+          '<div class="stat-label">تعديلات معلقة</div>' +
+          '<strong class="stat-value">' + formatNumber(pendingEdit) + '</strong>' +
+        '</div>';
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       FILTERS
+       ═══════════════════════════════════════════════════════════ */
+
+    function populateFilterOptions() {
+      var cats = {};
+      var govs = {};
+      S.academies.forEach(function (a) {
+        if (a.category) cats[a.category] = true;
+        if (a.governorate) govs[a.governorate] = true;
+      });
+
+      var catSel = $('categoryFilter');
+      var govSel = $('governorateFilter');
+      var currentCat = S.categoryFilter;
+      var currentGov = S.governorateFilter;
+
+      var catHTML = '<option value="all">كل التصنيفات</option>';
+      Object.keys(cats).sort().forEach(function (c) {
+        catHTML += '<option value="' + escapeHTML(c) + '"' +
+          (currentCat === c ? ' selected' : '') + '>' + escapeHTML(c) + '</option>';
+      });
+      catSel.innerHTML = catHTML;
+
+      var govHTML = '<option value="all">كل المحافظات</option>';
+      Object.keys(govs).sort().forEach(function (g) {
+        govHTML += '<option value="' + escapeHTML(g) + '"' +
+          (currentGov === g ? ' selected' : '') + '>' + escapeHTML(g) + '</option>';
+      });
+      govSel.innerHTML = govHTML;
+    }
+
+    function applyFilters(keepPage) {
+      var search = normalize(S.search);
+
+      S.filtered = S.academies.filter(function (a) {
+        var hay = [
+          a.name, a.name_en, a.category, a.governorate, a.city,
+          a.address, a.phone, a.email, a.accreditation_number
+        ].join(' ').toLowerCase();
+
+        if (search && hay.indexOf(search) === -1) return false;
+        if (S.statusFilter !== 'all' && a.status !== S.statusFilter) return false;
+        if (S.categoryFilter !== 'all' && a.category !== S.categoryFilter) return false;
+        if (S.governorateFilter !== 'all' && a.governorate !== S.governorateFilter) return false;
+        return true;
+      });
+
+      if (!keepPage) S.page = 1;
+
+      populateFilterOptions();
+      render();
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       RENDER — GRID
+       ═══════════════════════════════════════════════════════════ */
+
+    function countBranches(academyId) {
+      return S.branches.filter(function (b) {
+        return String(b.academy_id) === String(academyId);
+      }).length;
+    }
+
+    function countCertificates(academyId) {
+      return S.certificates.filter(function (c) {
+        return String(c.academy_id) === String(academyId);
+      }).length;
+    }
+
+    function render() {
+      var total = S.filtered.length;
+      var totalPages = Math.max(1, Math.ceil(total / S.pageSize));
+      if (S.page > totalPages) S.page = totalPages;
+
+      var start = (S.page - 1) * S.pageSize;
+      var items = S.filtered.slice(start, start + S.pageSize);
+
+      $('resultsCount').textContent = formatNumber(total) + ' نتيجة';
+
+      var addBtn = $('addBtn');
+      if (isAdmin()) {
+        addBtn.hidden = false;
+      } else {
+        addBtn.hidden = true;
+      }
+
+      var grid = $('academiesGrid');
+      if (!items.length) {
+        grid.innerHTML =
+          '<div class="empty-state" style="grid-column:1/-1">' +
+            '<h3>لا توجد أكاديميات</h3>' +
+            '<p>' + (S.academies.length === 0
+              ? 'لم يتم تسجيل أي أكاديميات بعد'
+              : 'لا توجد نتائج مطابقة لمعايير البحث') + '</p>' +
+            (isAdmin()
+              ? '<button class="btn btn-primary" id="emptyAddBtn" type="button">＋ إضافة أول أكاديمية</button>'
+              : '') +
+          '</div>';
+        var eab = $('emptyAddBtn');
+        if (eab) eab.addEventListener('click', function () { openForm('add'); });
+      } else {
+        grid.innerHTML = items.map(renderCard).join('');
+        $$('[data-action]', grid).forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var action = btn.getAttribute('data-action');
+            var id = btn.getAttribute('data-id');
+            handleAction(action, id, btn);
+          });
+        });
+      }
+
+      renderPagination(totalPages);
+    }
+
+    function renderCard(a) {
+      var logoHTML = a.logo_url
+        ? '<img class="academy-logo" src="' + escapeHTML(a.logo_url) +
+          '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+        : '<div class="academy-placeholder">' + escapeHTML((a.name || 'ITWS').substring(0, 2)) + '</div>';
+
+      var statusLabel = STATUS_LABELS[a.status] || a.status || 'غير محدد';
+      var branches = countBranches(a.id);
+      var certs = countCertificates(a.id);
+      var hasPendingEdit = !!a.pending_edit;
+
+      var cardClasses = 'academy-card';
+      if (hasPendingEdit) cardClasses += ' pending-edit';
+      if (a.status === 'approved') cardClasses += ' status-approved';
+
+      var badges = '<span class="status ' + escapeHTML(a.status || '') + '">' +
+        escapeHTML(statusLabel) + '</span>';
+
+      if (hasPendingEdit) {
+        badges += '<span class="pending-badge pulse">⚠ طلب تعديل معلق</span>';
+      }
+
+      if (a.accreditation_number) {
+        badges += '<span class="status approved" dir="ltr">' +
+          escapeHTML(a.accreditation_number) + '</span>';
+      }
+
+      return '<article class="' + cardClasses + '" data-academy-id="' + escapeHTML(a.id) + '">' +
+        '<div class="academy-head">' +
+          logoHTML +
+          '<div style="min-width:0;flex:1">' +
+            '<h3 class="academy-name">' + escapeHTML(a.name || 'بدون اسم') + '</h3>' +
+            '<div class="academy-en">' + escapeHTML(a.name_en || '') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="badges-row">' + badges + '</div>' +
+        '<div class="academy-details">' +
+          '<div class="detail-row"><span>التصنيف</span><span>' + escapeHTML(a.category || '—') + '</span></div>' +
+          '<div class="detail-row"><span>المحافظة</span><span>' + escapeHTML(a.governorate || '—') + '</span></div>' +
+          '<div class="detail-row"><span>الفروع</span><span>' + formatNumber(branches) + '</span></div>' +
+          '<div class="detail-row"><span>الشهادات</span><span>' + formatNumber(certs) + '</span></div>' +
+          '<div class="detail-row minor"><span>التسجيل</span><span>' + formatDate(a.created_at) + '</span></div>' +
+        '</div>' +
+        '<div class="academy-actions">' + renderActions(a) + '</div>' +
+      '</article>';
+    }
+
+    function renderActions(a) {
+      var html = '';
+      html += '<button class="action-btn view" data-action="view" data-id="' +
+        escapeHTML(a.id) + '">عرض</button>';
+
+      if (isAdmin()) {
+        html += '<button class="action-btn edit" data-action="edit" data-id="' +
+          escapeHTML(a.id) + '">تعديل</button>';
+      }
+
+      if (isSuperAdmin()) {
+        if (['pending', 'committee_approved', 'president_review'].includes(a.status)) {
+          html += '<button class="action-btn approve" data-action="approve" data-id="' +
+            escapeHTML(a.id) + '">اعتماد</button>';
+          html += '<button class="action-btn reject" data-action="reject" data-id="' +
+            escapeHTML(a.id) + '">رفض</button>';
+        } else if (a.status === 'committee_rejected') {
+          html += '<button class="action-btn approve" data-action="approve" data-id="' +
+            escapeHTML(a.id) + '">اعتماد</button>';
+        }
+        html += '<button class="action-btn delete" data-action="delete" data-id="' +
+          escapeHTML(a.id) + '">حذف</button>';
+      } else if (isAdmin()) {
+        if (a.status === 'pending') {
+          html += '<button class="action-btn approve" data-action="approve" data-id="' +
+            escapeHTML(a.id) + '">موافقة</button>';
+          html += '<button class="action-btn reject" data-action="reject" data-id="' +
+            escapeHTML(a.id) + '">رفض</button>';
+        }
+      }
+
+      if (isSuperAdmin() && a.pending_edit) {
+        html += '<button class="action-btn review" data-action="review-pending" data-id="' +
+          escapeHTML(a.id) + '">⚠ مراجعة طلب التعديل</button>';
+      }
+
+      return html;
+    }
+
+    function renderPagination(totalPages) {
+      var el = $('pagination');
+      if (totalPages <= 1) { el.innerHTML = ''; return; }
+
+      var html = '';
+      html += '<button class="page-btn" data-page="' + (S.page - 1) + '" ' +
+        (S.page <= 1 ? 'disabled' : '') + '>السابق</button>';
+
+      var start = Math.max(1, S.page - 2);
+      var end = Math.min(totalPages, S.page + 2);
+
+      if (start > 1) {
+        html += '<button class="page-btn" data-page="1">1</button>';
+        if (start > 2) html += '<span style="color:var(--text-muted);padding:0 4px">…</span>';
+      }
+
+      for (var i = start; i <= end; i++) {
+        html += '<button class="page-btn' + (i === S.page ? ' active' : '') +
+          '" data-page="' + i + '">' + i + '</button>';
+      }
+
+      if (end < totalPages) {
+        if (end < totalPages - 1) html += '<span style="color:var(--text-muted);padding:0 4px">…</span>';
+        html += '<button class="page-btn" data-page="' + totalPages + '">' + totalPages + '</button>';
+      }
+
+      html += '<button class="page-btn" data-page="' + (S.page + 1) + '" ' +
+        (S.page >= totalPages ? 'disabled' : '') + '>التالي</button>';
+
+      el.innerHTML = html;
+
+      $$('.page-btn', el).forEach(function (btn) {
+        if (btn.disabled) return;
+        btn.addEventListener('click', function () {
+          var p = Number(btn.getAttribute('data-page'));
+          if (p < 1 || p > totalPages) return;
+          S.page = p;
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ACTION ROUTER
+       ═══════════════════════════════════════════════════════════ */
+
+    function handleAction(action, id, btn) {
+      if (action === 'view') return openView(id);
+      if (action === 'edit') return openForm('edit', id);
+      if (action === 'approve') return approveAcademy(id, btn);
+      if (action === 'reject') return rejectAcademy(id, btn);
+      if (action === 'delete') return deleteAcademy(id, btn);
+      if (action === 'review-pending') return openPendingEdit(id);
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       MODAL HELPERS
+       ═══════════════════════════════════════════════════════════ */
+
+    function openModal(id) {
+      $(id).classList.add('show');
+    }
+
+    function closeModal(id) {
+      $(id).classList.remove('show');
+    }
+
+    function bindModalClose() {
+      $$('[data-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          closeModal(btn.getAttribute('data-close'));
+        });
+      });
+
+      $$('.modal-overlay').forEach(function (m) {
+        m.addEventListener('click', function (e) {
+          if (e.target === m) m.classList.remove('show');
+        });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          $$('.modal-overlay.show').forEach(function (m) {
+            m.classList.remove('show');
+          });
+        }
+      });
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       VIEW MODAL
+       ═══════════════════════════════════════════════════════════ */
+
+    function openView(id) {
+      var a = S.academies.find(function (x) { return String(x.id) === String(id); });
+      if (!a) return;
+      S.viewAcademyId = id;
+
+      $('viewModalTitle').textContent = a.name || 'تفاصيل الأكاديمية';
+
+      var branches = S.branches.filter(function (b) {
+        return String(b.academy_id) === String(id);
+      });
+
+      var fields = [
+        ['الاسم', a.name],
+        ['الاسم بالإنجليزية', a.name_en],
+        ['التصنيف', a.category],
+        ['المحافظة', a.governorate],
+        ['المدينة', a.city],
+        ['العنوان', a.address],
+        ['الهاتف', a.phone],
+        ['البريد الإلكتروني', a.email],
+        ['الموقع الإلكتروني', a.website],
+        ['رقم الاعتماد', a.accreditation_number],
+        ['الحالة', STATUS_LABELS[a.status] || a.status],
+        ['حالة الاعتماد', a.accreditation_status],
+        ['نطاق الاعتماد', a.accreditation_scope],
+        ['تاريخ الإصدار', formatDate(a.accreditation_issued_at)],
+        ['تاريخ الانتهاء', formatDate(a.accreditation_expires_at)],
+        ['تاريخ التسجيل', formatDate(a.created_at)]
+      ];
+
+      var html = '<div class="academy-details">';
+      fields.forEach(function (f) {
+        if (f[1] || f[0] === 'الحالة') {
+          html += '<div class="detail-row"><span>' + escapeHTML(f[0]) +
+            '</span><span>' + escapeHTML(f[1] || '—') + '</span></div>';
+        }
+      });
+      html += '</div>';
+
+      if (a.description) {
+        html += '<h4 style="margin-top:18px;font-size:14px">نبذة</h4>' +
+          '<p style="color:var(--text-muted);line-height:1.8;font-size:13px">' +
+          escapeHTML(a.description) + '</p>';
+      }
+
+      html += '<h4 style="margin-top:18px;font-size:14px">الفروع (' +
+        formatNumber(branches.length) + ')</h4>';
+
+      if (branches.length) {
+        html += '<div class="academy-details">';
+        branches.forEach(function (b) {
+          html += '<div class="detail-row"><span>' +
+            escapeHTML(b.name || 'فرع') + '</span><span>' +
+            escapeHTML(b.governorate || '—') + '</span></div>';
+        });
+        html += '</div>';
+      } else {
+        html += '<p style="color:var(--text-muted);font-size:12px">لا توجد فروع مسجلة.</p>';
+      }
+
+      if (a.pending_edit) {
+        html += '<div class="notice" style="margin-top:18px">' +
+          '<strong>⚠ يوجد طلب تعديل معلق</strong><br>' +
+          'من: ' + escapeHTML(a.pending_edit.requested_by_name || 'مستخدم') + '<br>' +
+          'بتاريخ: ' + formatDate(a.pending_edit.requested_at) +
+          (isSuperAdmin()
+            ? '<br><button class="btn btn-primary btn-sm" style="margin-top:10px" ' +
+              'id="viewReviewPendingBtn">مراجعة التعديل</button>'
+            : '') +
+          '</div>';
+      }
+
+      $('viewModalBody').innerHTML = html;
+      openModal('viewModal');
+
+      var rp = $('viewReviewPendingBtn');
+      if (rp) {
+        rp.addEventListener('click', function () {
+          closeModal('viewModal');
+          openPendingEdit(id);
+        });
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       FORM MODAL (ADD / EDIT)
+       ═══════════════════════════════════════════════════════════ */
+
+    function openForm(mode, id) {
+      if (!isAdmin()) {
+        notify('ليس لديك صلاحية', 'error');
+        return;
+      }
+
+      S.formMode = mode;
+      S.formId = id || null;
+      $('formId').value = id || '';
+      $('formModalTitle').textContent = mode === 'add' ? 'إضافة أكاديمية' : 'تعديل أكاديمية';
+
+      // Clear form
+      ['fName', 'fNameEn', 'fCategory', 'fGov', 'fCity', 'fAddress',
+       'fPhone', 'fEmail', 'fWebsite', 'fLogo', 'fDesc'].forEach(function (fid) {
+        $(fid).value = '';
+      });
+
+      if (mode === 'edit' && id) {
+        var a = S.academies.find(function (x) { return String(x.id) === String(id); });
+        if (!a) return;
+
+        $('fName').value = a.name || '';
+        $('fNameEn').value = a.name_en || '';
+        $('fCategory').value = a.category || '';
+        $('fGov').value = a.governorate || '';
+        $('fCity').value = a.city || '';
+        $('fAddress').value = a.address || '';
+        $('fPhone').value = a.phone || '';
+        $('fEmail').value = a.email || '';
+        $('fWebsite').value = a.website || '';
+        $('fLogo').value = a.logo_url || '';
+        $('fDesc').value = a.description || '';
+
+        if (isSuperAdmin() && a.pending_edit && a.pending_edit.changes) {
+          var c = a.pending_edit.changes;
+          if (c.name) $('fName').value = c.name;
+          if (c.name_en) $('fNameEn').value = c.name_en;
+          if (c.category) $('fCategory').value = c.category;
+          if (c.governorate) $('fGov').value = c.governorate;
+          if (c.city) $('fCity').value = c.city;
+          if (c.address) $('fAddress').value = c.address;
+          if (c.phone) $('fPhone').value = c.phone;
+          if (c.email) $('fEmail').value = c.email;
+          if (c.website) $('fWebsite').value = c.website;
+          if (c.logo_url) $('fLogo').value = c.logo_url;
+          if (c.description) $('fDesc').value = c.description;
+        }
+      }
+
+      openModal('formModal');
+      setTimeout(function () { $('fName').focus(); }, 100);
+    }
+
+    function collectForm() {
+      return {
+        name: $('fName').value.trim(),
+        name_en: $('fNameEn').value.trim() || null,
+        category: $('fCategory').value.trim() || null,
+        governorate: $('fGov').value.trim() || null,
+        city: $('fCity').value.trim() || null,
+        address: $('fAddress').value.trim() || null,
+        phone: $('fPhone').value.trim() || null,
+        email: $('fEmail').value.trim() || null,
+        website: $('fWebsite').value.trim() || null,
+        logo_url: $('fLogo').value.trim() || null,
+        description: $('fDesc').value.trim() || null
+      };
+    }
+
+    async function submitForm(e) {
+      e.preventDefault();
+
+      var data = collectForm();
+      if (!data.name) {
+        notify('الاسم مطلوب', 'error');
+        $('fName').focus();
+        return;
+      }
+
+      var btn = $('formSubmit');
+      btn.disabled = true;
+      btn.textContent = 'جاري الحفظ...';
+
+      try {
+        var now = new Date().toISOString();
+
+        if (S.formMode === 'add') {
+          var insertData = Object.assign({}, data, {
+            status: isSuperAdmin() ? 'approved' : 'pending',
+            owner_id: S.user.id,
+            created_by: S.user.id,
+            is_public: isSuperAdmin()
+          });
+
+          if (isSuperAdmin()) {
+            insertData.approved_by = S.user.id;
+            insertData.approved_at = now;
+          }
+
+          var res = await sb.from('academies').insert(insertData).select().single();
+          if (res.error) throw res.error;
+
+          notify('تمت إضافة الأكاديمية', 'success');
+          closeModal('formModal');
+          await loadAll();
+
+        } else if (S.formMode === 'edit') {
+          var id = S.formId;
+
+          if (isSuperAdmin()) {
+            var updateData = Object.assign({}, data, {
+              updated_at: now,
+              pending_edit: null
+            });
+            var updRes = await sb.from('academies').update(updateData).eq('id', id).select().single();
+            if (updRes.error) throw updRes.error;
+            notify('تم التعديل بنجاح', 'success');
+          } else {
+            var pendingEdit = {
+              changes: data,
+              requested_by: S.user.id,
+              requested_by_name: S.profile.full_name || S.user.email || 'مستخدم',
+              requested_at: now
+            };
+            var pendRes = await sb.from('academies').update({
+              pending_edit: pendingEdit,
+              updated_at: now
+            }).eq('id', id).select().single();
+            if (pendRes.error) throw pendRes.error;
+            notify('تم إرسال طلب التعديل للنقيب العام', 'success');
+          }
+
+          closeModal('formModal');
+          await loadAll();
+        }
+      } catch (err) {
+        console.error('[ITWS] Save failed:', err);
+        notify(err.message || 'تعذر الحفظ', 'error');
+        btn.disabled = false;
+        btn.textContent = 'حفظ';
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       APPROVE / REJECT / DELETE
+       ═══════════════════════════════════════════════════════════ */
+
+    async function approveAcademy(id, btn) {
+      var a = S.academies.find(function (x) { return String(x.id) === String(id); });
+      if (!a) return;
+
+      var newStatus;
+      var msg;
+
+      if (isSuperAdmin()) {
+        newStatus = 'approved';
+        msg = 'اعتماد نهائي للأكاديمية "' + a.name + '"؟\n' +
+              'سيتم توليد رقم الاعتماد تلقائياً.';
+      } else if (isAdmin()) {
+        if (a.status === 'pending') {
+          newStatus = 'committee_approved';
+          msg = 'موافقة اللجنة على أكاديمية "' + a.name + '"?\n' +
+                'سيتم إرسالها للنقيب العام للاعتماد النهائي.';
+        } else {
+          notify('لا يمكن الاعتماد من هذه الحالة', 'error');
+          return;
+        }
+      } else {
+        return;
+      }
+
+      if (!window.confirm(msg)) return;
+
+      if (btn) btn.disabled = true;
+
+      try {
+        var update = {
+          status: newStatus,
+          updated_at: new Date().toISOString()
+        };
+        if (newStatus === 'approved') {
+          update.approved_by = S.user.id;
+          update.approved_at = new Date().toISOString();
+          update.is_public = true;
+        }
+
+        var res = await sb.from('academies').update(update).eq('id', id).select().single();
+        if (res.error) throw res.error;
+
+        notify('تم الاعتماد بنجاح', 'success');
+        await loadAll();
+      } catch (err) {
+        console.error('[ITWS] Approve failed:', err);
+        notify(err.message || 'تعذر الاعتماد', 'error');
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function rejectAcademy(id, btn) {
+      var a = S.academies.find(function (x) { return String(x.id) === String(id); });
+      if (!a) return;
+
+      var newStatus;
+      if (isSuperAdmin()) newStatus = 'rejected';
+      else if (isAdmin()) newStatus = 'committee_rejected';
+      else return;
+
+      var reason = window.prompt('سبب الرفض (اختياري):', '');
+      if (reason === null) return;
+
+      if (btn) btn.disabled = true;
+
+      try {
+        var res = await sb.from('academies').update({
+          status: newStatus,
+          updated_at: new Date().toISOString()
+        }).eq('id', id).select().single();
+        if (res.error) throw res.error;
+
+        notify('تم الرفض', 'info');
+        await loadAll();
+      } catch (err) {
+        console.error('[ITWS] Reject failed:', err);
+        notify(err.message || 'تعذر الرفض', 'error');
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function deleteAcademy(id, btn) {
+      if (!isSuperAdmin()) {
+        notify('الحذف صلاحية النقيب العام فقط', 'error');
+        return;
+      }
+
+      var a = S.academies.find(function (x) { return String(x.id) === String(id); });
+      if (!a) return;
+
+      if (!window.confirm(
+        '⚠ حذف نهائي!\n\nهل تريد حذف أكاديمية "' + a.name + '"؟\n' +
+        'سيتم حذف الفروع والشهادات المرتبطة بها.'
+      )) return;
+
+      if (btn) btn.disabled = true;
+
+      try {
+        var res = await sb.from('academies').delete().eq('id', id);
+        if (res.error) throw res.error;
+
+        notify('تم الحذف', 'success');
+        await loadAll();
+      } catch (err) {
+        console.error('[ITWS] Delete failed:', err);
+        notify(err.message || 'تعذر الحذف', 'error');
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       PENDING EDIT REVIEW
+       ═══════════════════════════════════════════════════════════ */
+
+    function openPendingEdit(id) {
+      if (!isSuperAdmin()) {
+        notify('هذه الصلاحية للنقيب العام فقط', 'error');
+        return;
+      }
+
+      var a = S.academies.find(function (x) { return String(x.id) === String(id); });
+      if (!a || !a.pending_edit) {
+        notify('لا يوجد طلب تعديل معلق', 'error');
+        return;
+      }
+
+      S.pendingAcademyId = id;
+
+      var pe = a.pending_edit;
+      var changes = pe.changes || {};
+
+      var fieldLabels = {
+        'name': 'الاسم',
+        'name_en': 'الاسم بالإنجليزية',
+        'category': 'التصنيف',
+        'governorate': 'المحافظة',
+        'city': 'المدينة',
+        'address': 'العنوان',
+        'phone': 'الهاتف',
+        'email': 'البريد الإلكتروني',
+        'website': 'الموقع الإلكتروني',
+        'logo_url': 'رابط الشعار',
+        'description': 'النبذة'
+      };
+
+      var html = '<div class="notice" style="margin-bottom:14px">' +
+        '<strong>مقدم من:</strong> ' + escapeHTML(pe.requested_by_name || 'مستخدم') +
+        '<br><strong>بتاريخ:</strong> ' + formatDate(pe.requested_at) +
+        '</div>';
+
+      var changedKeys = Object.keys(changes).filter(function (k) {
+        return changes[k] !== a[k] && changes[k] !== null && changes[k] !== '';
+      });
+
+      if (changedKeys.length === 0) {
+        html += '<p style="text-align:center;color:var(--text-muted);padding:20px">' +
+          'لا توجد تغييرات ملحوظة</p>';
+      } else {
+        changedKeys.forEach(function (k) {
+          html += '<div class="diff-row">' +
+            '<div class="diff-label">' + escapeHTML(fieldLabels[k] || k) + '</div>' +
+            '<div class="diff-old">' + escapeHTML(a[k] || '—') + '</div>' +
+            '<div class="diff-new">' + escapeHTML(changes[k] || '—') + '</div>' +
+          '</div>';
+        });
+      }
+
+      $('pendingModalBody').innerHTML = html;
+      openModal('pendingModal');
+    }
+
+    async function approvePendingEdit() {
+      if (!S.pendingAcademyId) return;
+      var a = S.academies.find(function (x) { return String(x.id) === String(S.pendingAcademyId); });
+      if (!a || !a.pending_edit) return;
+
+      if (!window.confirm('تطبيق التعديلات على "' + a.name + '"؟')) return;
+
+      var btn = $('approvePendingBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري التطبيق...';
+
+      try {
+        var changes = a.pending_edit.changes || {};
+        var updateData = Object.assign({}, changes, {
+          pending_edit: null,
+          updated_at: new Date().toISOString()
+        });
+
+        var res = await sb.from('academies').update(updateData)
+          .eq('id', S.pendingAcademyId).select().single();
+        if (res.error) throw res.error;
+
+        notify('تم تطبيق التعديلات', 'success');
+        closeModal('pendingModal');
+        S.pendingAcademyId = null;
+        await loadAll();
+      } catch (err) {
+        console.error('[ITWS] Apply pending failed:', err);
+        notify(err.message || 'تعذر التطبيق', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'تطبيق التعديل';
+      }
+    }
+
+    async function rejectPendingEdit() {
+      if (!S.pendingAcademyId) return;
+
+      if (!window.confirm('رفض طلب التعديل؟')) return;
+
+      var btn = $('rejectPendingBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري الرفض...';
+
+      try {
+        var res = await sb.from('academies').update({
+          pending_edit: null,
+          updated_at: new Date().toISOString()
+        }).eq('id', S.pendingAcademyId);
+        if (res.error) throw res.error;
+
+        notify('تم رفض التعديل', 'info');
+        closeModal('pendingModal');
+        S.pendingAcademyId = null;
+        await loadAll();
+      } catch (err) {
+        console.error('[ITWS] Reject pending failed:', err);
+        notify(err.message || 'تعذر الرفض', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'رفض التعديل';
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       REALTIME
+       ═══════════════════════════════════════════════════════════ */
+
+    function setupRealtime() {
+      try {
+        S.realtimeChannel = sb.channel('academies-realtime-' + Date.now());
+
+        S.realtimeChannel
+          .on('postgres_changes',
+            { event: '*', schema: 'public', table: 'academies' },
+            function (payload) {
+              var t = payload.eventType;
+              if (t === 'INSERT' && payload.new) {
+                if (!S.academies.some(function (a) { return String(a.id) === String(payload.new.id); })) {
+                  S.academies.unshift(payload.new);
+                }
+              } else if (t === 'UPDATE' && payload.new) {
+                var idx = S.academies.findIndex(function (a) {
+                  return String(a.id) === String(payload.new.id);
+                });
+                if (idx >= 0) {
+                  S.academies[idx] = Object.assign({}, S.academies[idx], payload.new);
+                } else {
+                  S.academies.unshift(payload.new);
+                }
+              } else if (t === 'DELETE' && payload.old) {
+                S.academies = S.academies.filter(function (a) {
+                  return String(a.id) !== String(payload.old.id);
+                });
+              }
+              applyFilters(true);
+              renderStats();
+            })
+          .on('postgres_changes',
+            { event: '*', schema: 'public', table: 'academy_branches' },
+            function (payload) {
+              var t = payload.eventType;
+              if (t === 'INSERT' && payload.new) {
+                if (!S.branches.some(function (b) { return String(b.id) === String(payload.new.id); })) {
+                  S.branches.push(payload.new);
+                }
+              } else if (t === 'DELETE' && payload.old) {
+                S.branches = S.branches.filter(function (b) {
+                  return String(b.id) !== String(payload.old.id);
+                });
+              }
+              render();
+            })
+          .on('postgres_changes',
+            { event: '*', schema: 'public', table: 'certificates' },
+            function (payload) {
+              var t = payload.eventType;
+              if (t === 'INSERT' && payload.new) {
+                if (!S.certificates.some(function (c) { return String(c.id) === String(payload.new.id); })) {
+                  S.certificates.push(payload.new);
+                }
+              } else if (t === 'DELETE' && payload.old) {
+                S.certificates = S.certificates.filter(function (c) {
+                  return String(c.id) !== String(payload.old.id);
+                });
+              }
+              render();
+            })
+          .subscribe(function (status) {
+            console.log('[ITWS Realtime]', status);
+          });
+      } catch (e) {
+        console.warn('[ITWS] Realtime setup failed:', e);
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       EVENT BINDINGS
+       ═══════════════════════════════════════════════════════════ */
+
+    function bindEvents() {
+      var searchInput = $('searchInput');
+      var statusFilter = $('statusFilter');
+      var categoryFilter = $('categoryFilter');
+      var governorateFilter = $('governorateFilter');
+
+      var applyDebounced = debounce(function () {
+        S.search = searchInput.value;
+        applyFilters();
+      }, 250);
+
+      searchInput.addEventListener('input', applyDebounced);
+
+      statusFilter.addEventListener('change', function () {
+        S.statusFilter = statusFilter.value;
+        applyFilters();
+      });
+
+      categoryFilter.addEventListener('change', function () {
+        S.categoryFilter = categoryFilter.value;
+        applyFilters();
+      });
+
+      governorateFilter.addEventListener('change', function () {
+        S.governorateFilter = governorateFilter.value;
+        applyFilters();
+      });
+
+      $('resetBtn').addEventListener('click', function () {
+        S.search = '';
+        S.statusFilter = 'all';
+        S.categoryFilter = 'all';
+        S.governorateFilter = 'all';
+        S.page = 1;
+        searchInput.value = '';
+        statusFilter.value = 'all';
+        categoryFilter.value = 'all';
+        governorateFilter.value = 'all';
+        applyFilters();
+      });
+
+      $('refreshBtn').addEventListener('click', function () {
+        loadAll();
+        notify('جاري التحديث...', 'info');
+      });
+
+      $('addBtn').addEventListener('click', function () { openForm('add'); });
+
+      $('academyForm').addEventListener('submit', submitForm);
+
+      $('approvePendingBtn').addEventListener('click', approvePendingEdit);
+      $('rejectPendingBtn').addEventListener('click', rejectPendingEdit);
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       BOOT
+       ═══════════════════════════════════════════════════════════ */
+
+    async function loadBranding() {
+      try {
+        var settingsRes = await sb.from('settings')
+          .select('key, value')
+          .eq('is_public', true);
+
+        var settings = {};
+        if (settingsRes.data) {
+          settingsRes.data.forEach(function (s) { settings[s.key] = s.value; });
+        }
+
+        var identity = settings.app_identity || {};
+
+        var themeColors = null;
+        try {
+          var themeRes = await sb.rpc('get_active_theme_colors');
+          if (themeRes && themeRes.data) themeColors = themeRes.data;
+        } catch (e) {
+          console.warn('[ITWS] Theme load skipped:', e.message);
+        }
+
+        applyBranding(identity, themeColors);
+      } catch (e) {
+        console.warn('[ITWS] Branding load failed:', e);
+      }
+    }
+
+    async function boot() {
+      try {
+        var ok = await checkAuth();
+        if (!ok) return;
+
+        await loadBranding();
+        renderUserBadge();
+        bindLogout();
+        bindModalClose();
+        bindEvents();
+        setupRealtime();
+
+        var bl = $('bootLoader');
+        bl.classList.add('hidden');
+        setTimeout(function () {
+          if (bl && bl.parentNode) bl.parentNode.removeChild(bl);
+        }, 500);
+
+        $('app').hidden = false;
+
+        await loadAll();
+
+      } catch (err) {
+        console.error('[ITWS] Boot failed:', err);
+        $('bootText').textContent = '⚠️ ' + (err.message || 'فشل التحميل');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+
+  })();
+  </script>
+</body>
+</html>
