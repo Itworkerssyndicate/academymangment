@@ -54,16 +54,12 @@
       50%      { opacity: .65; transform: scale(1.06); }
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       BOOT LOADER
-       ═══════════════════════════════════════════════════════════ */
     #bootLoader {
       position: fixed; inset: 0; z-index: 9999;
       background: radial-gradient(ellipse at center, var(--primary-soft) 0%, var(--bg) 70%);
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      gap: 20px;
-      transition: opacity .4s ease;
+      gap: 20px; transition: opacity .4s ease;
     }
     #bootLoader.hidden { opacity: 0; pointer-events: none; }
     .loader-logo {
@@ -89,9 +85,6 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .loader-text { font-size: 13px; color: var(--text-muted); font-weight: 600; }
 
-    /* ═══════════════════════════════════════════════════════════
-       APP LAYOUT
-       ═══════════════════════════════════════════════════════════ */
     #app {
       position: relative; z-index: 1;
       min-height: 100vh; display: flex; flex-direction: column;
@@ -105,16 +98,7 @@
       position: sticky; top: 0; z-index: 100;
       backdrop-filter: blur(12px);
     }
-    .topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
-    .topbar-logo {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-      display: grid; place-items: center;
-      color: #fff; font-weight: 900; font-size: 14px;
-      overflow: hidden; flex-shrink: 0;
-      box-shadow: 0 4px 12px var(--primary-soft);
-    }
-    .topbar-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
     .topbar-title-wrap { min-width: 0; }
     .topbar-title {
       margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap;
@@ -127,21 +111,6 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .user-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 12px; background: var(--surface-2);
-      border: 1px solid var(--border); border-radius: 20px;
-      font-size: 12px; font-weight: 700; max-width: 260px;
-    }
-    .user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .user-role {
-      padding: 2px 8px; border-radius: 12px;
-      background: var(--primary-soft); color: var(--primary);
-      font-size: 10px; font-weight: 800; white-space: nowrap;
-    }
-    .user-role.super_admin { color: #fbbf24; background: rgba(245,158,11,.15); }
-    .user-role.admin { color: var(--primary); background: var(--primary-soft); }
-    .user-role.committee_member { color: #10b981; background: rgba(16,185,129,.15); }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center;
@@ -159,28 +128,15 @@
       color: #fff; box-shadow: 0 4px 12px var(--primary-soft);
     }
     .btn-primary:hover:not(:disabled) { transform: translateY(-2px); }
-    .btn-outline {
-      background: transparent; border-color: var(--border); color: var(--text-muted);
-    }
-    .btn-outline:hover:not(:disabled) {
-      border-color: var(--primary); color: var(--primary);
-    }
-    .btn-danger {
-      background: linear-gradient(135deg, var(--danger), #dc2626);
-      color: #fff;
-    }
-    .btn-success {
-      background: linear-gradient(135deg, var(--success), #059669);
-      color: #fff;
-    }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text-muted); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .btn-danger { background: linear-gradient(135deg, var(--danger), #dc2626); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, var(--success), #059669); color: #fff; }
     .btn-sm { padding: 7px 14px; font-size: 12px; min-height: 34px; border-radius: 10px; }
 
     .content { flex: 1; padding: clamp(16px, 2.5vw, 28px); }
     .content-inner { max-width: 1360px; margin-inline: auto; width: 100%; }
 
-    /* ═══════════════════════════════════════════════════════════
-       STATS
-       ═══════════════════════════════════════════════════════════ */
     .stats-grid {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px; margin-bottom: 20px;
@@ -212,9 +168,6 @@
     .stat-card.success .stat-icon { color: var(--success); background: rgba(16,185,129,.15); }
     .stat-card.success .stat-value { color: var(--success); }
 
-    /* ═══════════════════════════════════════════════════════════
-       TOOLBAR
-       ═══════════════════════════════════════════════════════════ */
     .toolbar {
       display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
       padding: 14px; margin-bottom: 18px;
@@ -244,9 +197,6 @@
     .results-header span { color: var(--text-muted); font-size: 12px; }
     .results-header-actions { display: flex; gap: 10px; align-items: center; }
 
-    /* ═══════════════════════════════════════════════════════════
-       GRID + CARDS
-       ═══════════════════════════════════════════════════════════ */
     .academies-grid {
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
     }
@@ -360,6 +310,10 @@
     .action-btn.view {
       color: var(--primary); border-color: rgba(72,169,232,.3);
     }
+    .action-btn.branches {
+      color: #a78bfa; border-color: rgba(167,139,250,.3);
+    }
+    .action-btn.branches:hover { background: rgba(167,139,250,.15); }
     .action-btn.edit {
       color: #f4c66f; border-color: rgba(245,158,11,.3);
     }
@@ -383,9 +337,6 @@
     }
     .action-btn.review:hover { background: rgba(245,158,11,.2); }
 
-    /* ═══════════════════════════════════════════════════════════
-       PAGINATION
-       ═══════════════════════════════════════════════════════════ */
     .pagination {
       display: flex; justify-content: center; align-items: center;
       gap: 6px; margin: 22px 0;
@@ -403,9 +354,6 @@
     }
     .page-btn:disabled { opacity: .35; cursor: not-allowed; }
 
-    /* ═══════════════════════════════════════════════════════════
-       EMPTY / ERROR / LOADING
-       ═══════════════════════════════════════════════════════════ */
     .notice, .empty-state, .error-state, .loading-state {
       padding: 30px 20px; text-align: center;
       color: var(--text-muted); border: 1px solid var(--border);
@@ -428,9 +376,6 @@
       border-radius: 50%; animation: spin .8s linear infinite;
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       MODALS
-       ═══════════════════════════════════════════════════════════ */
     .modal-overlay {
       position: fixed; inset: 0; z-index: 9999;
       display: none; align-items: center; justify-content: center;
@@ -502,7 +447,6 @@
       margin-top: 5px; line-height: 1.6;
     }
 
-    /* Pending edit diff */
     .diff-row {
       display: grid; grid-template-columns: 1fr 1fr;
       gap: 12px; padding: 10px 12px;
@@ -528,13 +472,52 @@
       color: #54dfae;
       overflow-wrap: anywhere;
     }
-    .diff-meta {
-      grid-column: 1 / -1;
-      font-size: 10px; color: var(--text-muted);
-      padding-top: 4px;
-      border-top: 1px dashed var(--border);
-      margin-top: 4px;
+
+    /* Branch styles */
+    .branch-item {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 14px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 8px;
+      transition: .2s;
     }
+    .branch-item:hover { border-color: var(--primary); }
+    .branch-info { flex: 1; min-width: 0; }
+    .branch-name {
+      font-size: 13px; font-weight: 800; color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    .branch-meta {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin-top: 4px; font-size: 11px; color: var(--text-muted);
+    }
+    .branch-meta span { display: inline-flex; align-items: center; gap: 4px; }
+    .branch-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .branch-actions button {
+      width: 32px; height: 32px; padding: 0;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      cursor: pointer; font-size: 14px;
+      display: grid; place-items: center; transition: .2s;
+      font-family: inherit;
+    }
+    .branch-actions .edit-b { color: #f4c66f; border-color: rgba(245,158,11,.3); }
+    .branch-actions .edit-b:hover { background: rgba(245,158,11,.15); }
+    .branch-actions .del-b { color: #ff8b8b; border-color: rgba(239,68,68,.3); }
+    .branch-actions .del-b:hover { background: rgba(239,68,68,.15); }
+
+    .branch-add-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr auto;
+      gap: 8px; align-items: end;
+      margin-top: 14px; padding: 14px;
+      background: rgba(72,169,232,.05);
+      border: 1px dashed rgba(72,169,232,.3);
+      border-radius: 12px;
+    }
+    .branch-add-row .form-group { margin-bottom: 0; }
+    .branch-add-row .form-input { min-height: 38px; font-size: 12px; }
+    .branch-add-row .form-label { font-size: 11px; }
 
     .footer {
       margin-top: 30px; padding: 16px 0; text-align: center;
@@ -542,9 +525,6 @@
       border-top: 1px solid var(--border);
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       TOAST
-       ═══════════════════════════════════════════════════════════ */
     #toast {
       position: fixed; bottom: 24px; left: 50%;
       transform: translateX(-50%) translateY(140px);
@@ -561,9 +541,6 @@
     #toast.error { border-color: var(--danger); color: var(--danger); }
     #toast.info { border-color: var(--info); color: var(--info); }
 
-    /* ═══════════════════════════════════════════════════════════
-       RESPONSIVE
-       ═══════════════════════════════════════════════════════════ */
     @media (max-width: 1200px) {
       .academies-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -571,11 +548,13 @@
       .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .content { padding: 14px; }
     }
+    @media (max-width: 768px) {
+      .branch-add-row { grid-template-columns: 1fr; }
+    }
     @media (max-width: 600px) {
       .topbar { padding: 10px 12px; gap: 8px; }
       .topbar-title { font-size: 14px; }
       .topbar-subtitle { display: none; }
-      .user-badge { display: none; }
       .content { padding: 10px; }
       .academies-grid { grid-template-columns: 1fr; gap: 10px; }
       .stats-grid { gap: 8px; }
@@ -597,7 +576,9 @@
     }
   </style>
 </head>
-<body>
+<body class="has-sidebar">
+
+  <aside id="adminSidebar"></aside>
 
   <div id="bootLoader">
     <div class="loader-logo" id="bootLogo">ITWS</div>
@@ -609,15 +590,20 @@
 
     <header class="topbar">
       <div class="topbar-left">
-        <div class="topbar-logo" id="topLogo">ITWS</div>
+        <button class="sidebar-toggle-btn" id="sidebarToggleBtn" type="button" aria-label="القائمة">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
         <div class="topbar-title-wrap">
           <h1 class="topbar-title" id="topTitle">إدارة الأكاديميات</h1>
           <p class="topbar-subtitle" id="topSubtitle">—</p>
         </div>
       </div>
       <div class="topbar-right">
-        <span class="user-badge" id="userBadge"></span>
-        <button class="btn btn-outline btn-sm" id="logoutBtn" type="button">خروج</button>
+        <button class="btn btn-outline btn-sm" id="refreshBtn" type="button">تحديث</button>
       </div>
     </header>
 
@@ -646,7 +632,6 @@
             <option value="all">كل المحافظات</option>
           </select>
           <button class="btn btn-outline btn-sm" id="resetBtn" type="button">إعادة ضبط</button>
-          <button class="btn btn-primary btn-sm" id="refreshBtn" type="button">تحديث</button>
         </div>
 
         <div class="results-header">
@@ -776,17 +761,51 @@
     </div>
   </div>
 
+  <!-- ═══ BRANCHES MODAL ═══ -->
+  <div class="modal-overlay" id="branchesModal">
+    <div class="modal-box" role="dialog" aria-modal="true" style="width:min(750px,100%)">
+      <div class="modal-head">
+        <h3 id="branchesModalTitle">إدارة الفروع</h3>
+        <button class="modal-close" data-close="branchesModal" type="button">×</button>
+      </div>
+
+      <div id="branchesModalBody">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          جاري تحميل الفروع...
+        </div>
+      </div>
+
+      <div class="branch-add-row" id="branchAddRow">
+        <div class="form-group">
+          <label class="form-label">اسم الفرع</label>
+          <input class="form-input" id="brName" type="text" placeholder="فرع القاهرة">
+        </div>
+        <div class="form-group">
+          <label class="form-label">المحافظة</label>
+          <input class="form-input" id="brGov" type="text" placeholder="القاهرة">
+        </div>
+        <div class="form-group">
+          <label class="form-label">المدينة</label>
+          <input class="form-input" id="brCity" type="text">
+        </div>
+        <div class="form-group">
+          <label class="form-label">الهاتف</label>
+          <input class="form-input" id="brPhone" type="tel" dir="ltr">
+        </div>
+        <button class="btn btn-primary btn-sm" id="brAddBtn" type="button">إضافة</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/admin-sidebar.js"></script>
   <script>
   (function () {
     'use strict';
-
-    /* ═══════════════════════════════════════════════════════════
-       CONFIG
-       ═══════════════════════════════════════════════════════════ */
 
     var CFG = window.ITWS_CONFIG || {};
     var SB_URL = CFG.SUPABASE_URL || '';
@@ -800,10 +819,7 @@
     var sb = window.supabase.createClient(SB_URL, SB_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
-
-    /* ═══════════════════════════════════════════════════════════
-       STATE
-       ═══════════════════════════════════════════════════════════ */
+    window.__sb = sb;
 
     var S = {
       user: null,
@@ -825,15 +841,9 @@
       formMode: 'add',
       formId: null,
       pendingAcademyId: null,
+      branchesAcademyId: null,
+      branchesData: [],
       realtimeChannel: null
-    };
-
-    var ROLE_LABELS = {
-      'super_admin': 'النقيب العام',
-      'admin': 'رئيس اللجنة',
-      'committee_member': 'عضو لجنة',
-      'academy': 'أكاديمية',
-      'visitor': 'زائر'
     };
 
     var STATUS_LABELS = {
@@ -848,10 +858,6 @@
       'inactive': 'غير نشطة'
     };
 
-    /* ═══════════════════════════════════════════════════════════
-       HELPERS
-       ═══════════════════════════════════════════════════════════ */
-
     var $ = function (id) { return document.getElementById(id); };
     var $$ = function (sel, root) {
       return Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -864,24 +870,18 @@
         .replace(/'/g, '&#039;');
     }
 
-    function formatNumber(v) {
-      return Number(v || 0).toLocaleString('ar-EG');
-    }
+    function formatNumber(v) { return Number(v || 0).toLocaleString('ar-EG'); }
 
     function formatDate(v) {
       if (!v) return '—';
       var d = new Date(v);
       if (isNaN(d.getTime())) return '—';
       try {
-        return d.toLocaleDateString('ar-EG', {
-          year: 'numeric', month: 'short', day: 'numeric'
-        });
+        return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
       } catch (e) { return d.toISOString().slice(0, 10); }
     }
 
-    function normalize(v) {
-      return String(v || '').toLowerCase().trim();
-    }
+    function normalize(v) { return String(v || '').toLowerCase().trim(); }
 
     function debounce(fn, ms) {
       var t;
@@ -905,28 +905,22 @@
       t.textContent = msg;
       t.className = 'show ' + (type || 'info');
       clearTimeout(notify._t);
-      notify._t = setTimeout(function () {
-        t.className = '';
-      }, 3500);
+      notify._t = setTimeout(function () { t.className = ''; }, 3500);
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       BRANDING
-       ═══════════════════════════════════════════════════════════ */
-
     function applyBranding(identity, themeColors) {
-      var colors = themeColors || {};
-      if (colors.primary) document.documentElement.style.setProperty('--primary', colors.primary);
-      if (colors.primary_hover) document.documentElement.style.setProperty('--primary-hover', colors.primary_hover);
-      if (colors.primary_dark) document.documentElement.style.setProperty('--primary-dark', colors.primary_dark);
-      if (colors.background) document.documentElement.style.setProperty('--bg', colors.background);
-      if (colors.surface) document.documentElement.style.setProperty('--surface', colors.surface);
-      if (colors.surface_2) document.documentElement.style.setProperty('--surface-2', colors.surface_2);
-      if (colors.border) document.documentElement.style.setProperty('--border', colors.border);
-      if (colors.text) document.documentElement.style.setProperty('--text', colors.text);
-      if (colors.text_muted) document.documentElement.style.setProperty('--text-muted', colors.text_muted);
+      var c = themeColors || {};
+      if (c.primary) document.documentElement.style.setProperty('--primary', c.primary);
+      if (c.primary_hover) document.documentElement.style.setProperty('--primary-hover', c.primary_hover);
+      if (c.primary_dark) document.documentElement.style.setProperty('--primary-dark', c.primary_dark);
+      if (c.background) document.documentElement.style.setProperty('--bg', c.background);
+      if (c.surface) document.documentElement.style.setProperty('--surface', c.surface);
+      if (c.surface_2) document.documentElement.style.setProperty('--surface-2', c.surface_2);
+      if (c.border) document.documentElement.style.setProperty('--border', c.border);
+      if (c.text) document.documentElement.style.setProperty('--text', c.text);
+      if (c.text_muted) document.documentElement.style.setProperty('--text-muted', c.text_muted);
 
-      var primary = colors.primary || (identity && identity.primary_color) || '#48a9e8';
+      var primary = c.primary || (identity && identity.primary_color) || '#48a9e8';
       document.documentElement.style.setProperty(
         '--primary-soft',
         'rgba(' + hexToRgb(primary) + ', 0.15)'
@@ -942,18 +936,12 @@
       $('footer').textContent = footer;
 
       if (logo) {
-        $('topLogo').innerHTML = '<img src="' + escapeHTML(logo) +
-          '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
         $('bootLogo').innerHTML = '<img src="' + escapeHTML(logo) +
           '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">';
         var fav = $('dynamicFavicon');
         if (fav) fav.href = logo;
       }
     }
-
-    /* ═══════════════════════════════════════════════════════════
-       AUTH
-       ═══════════════════════════════════════════════════════════ */
 
     async function checkAuth() {
       var sessRes = await sb.auth.getSession();
@@ -965,7 +953,7 @@
       S.user = session.user;
 
       var profRes = await sb.from('profiles')
-        .select('id, role, full_name, email, is_active, is_suspended, suspension_reason')
+        .select('id, role, full_name, email, is_active, is_suspended')
         .eq('id', session.user.id)
         .maybeSingle();
 
@@ -985,7 +973,7 @@
       }
 
       if (!['super_admin', 'admin', 'committee_member'].includes(S.role)) {
-        notify('ليس لديك صلاحية الوصول لهذه الصفحة', 'error');
+        notify('ليس لديك صلاحية', 'error');
         setTimeout(function () { location.href = '../login.html'; }, 1500);
         return false;
       }
@@ -993,37 +981,9 @@
       return true;
     }
 
-    function renderUserBadge() {
-      var p = S.profile || {};
-      var name = p.full_name || p.email || 'مستخدم';
-      var role = p.role || '';
-      $('userBadge').innerHTML =
-        '<span class="user-name">' + escapeHTML(name) + '</span>' +
-        '<span class="user-role ' + escapeHTML(role) + '">' +
-        escapeHTML(ROLE_LABELS[role] || role) + '</span>';
-    }
-
-    function bindLogout() {
-      $('logoutBtn').addEventListener('click', async function () {
-        if (!window.confirm('تسجيل الخروج؟')) return;
-        try {
-          await sb.auth.signOut();
-        } catch (e) {}
-        location.href = '../login.html';
-      });
-    }
-
-    /* ═══════════════════════════════════════════════════════════
-       PERMISSIONS
-       ═══════════════════════════════════════════════════════════ */
-
     function isSuperAdmin() { return S.role === 'super_admin'; }
     function isAdmin() { return S.role === 'admin' || S.role === 'super_admin'; }
     function isCommittee() { return ['admin', 'committee_member', 'super_admin'].includes(S.role); }
-
-    /* ═══════════════════════════════════════════════════════════
-       LOAD DATA
-       ═══════════════════════════════════════════════════════════ */
 
     async function loadAll() {
       if (S.loading) return;
@@ -1032,7 +992,7 @@
       try {
         var results = await Promise.all([
           sb.from('academies').select('*').order('created_at', { ascending: false }),
-          sb.from('academy_branches').select('id, academy_id'),
+          sb.from('academy_branches').select('*'),
           sb.from('certificates').select('id, academy_id')
         ]);
 
@@ -1059,21 +1019,13 @@
       }
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       STATS
-       ═══════════════════════════════════════════════════════════ */
-
     function renderStats() {
       var total = S.academies.length;
-      var approved = S.academies.filter(function (a) {
-        return a.status === 'approved';
-      }).length;
+      var approved = S.academies.filter(function (a) { return a.status === 'approved'; }).length;
       var pending = S.academies.filter(function (a) {
         return ['pending', 'committee_review', 'committee_approved', 'president_review'].includes(a.status);
       }).length;
-      var pendingEdit = S.academies.filter(function (a) {
-        return !!a.pending_edit;
-      }).length;
+      var pendingEdit = S.academies.filter(function (a) { return !!a.pending_edit; }).length;
 
       $('statsGrid').innerHTML =
         '<div class="stat-card">' +
@@ -1096,11 +1048,11 @@
           '<div class="stat-label">تعديلات معلقة</div>' +
           '<strong class="stat-value">' + formatNumber(pendingEdit) + '</strong>' +
         '</div>';
-    }
 
-    /* ═══════════════════════════════════════════════════════════
-       FILTERS
-       ═══════════════════════════════════════════════════════════ */
+      if (window.AdminSidebar) {
+        try { window.AdminSidebar.setBadge('academies', pending + pendingEdit); } catch (e) {}
+      }
+    }
 
     function populateFilterOptions() {
       var cats = {};
@@ -1152,20 +1104,12 @@
       render();
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       RENDER — GRID
-       ═══════════════════════════════════════════════════════════ */
-
     function countBranches(academyId) {
-      return S.branches.filter(function (b) {
-        return String(b.academy_id) === String(academyId);
-      }).length;
+      return S.branches.filter(function (b) { return String(b.academy_id) === String(academyId); }).length;
     }
 
     function countCertificates(academyId) {
-      return S.certificates.filter(function (c) {
-        return String(c.academy_id) === String(academyId);
-      }).length;
+      return S.certificates.filter(function (c) { return String(c.academy_id) === String(academyId); }).length;
     }
 
     function render() {
@@ -1179,11 +1123,7 @@
       $('resultsCount').textContent = formatNumber(total) + ' نتيجة';
 
       var addBtn = $('addBtn');
-      if (isAdmin()) {
-        addBtn.hidden = false;
-      } else {
-        addBtn.hidden = true;
-      }
+      addBtn.hidden = !isAdmin();
 
       var grid = $('academiesGrid');
       if (!items.length) {
@@ -1203,9 +1143,7 @@
         grid.innerHTML = items.map(renderCard).join('');
         $$('[data-action]', grid).forEach(function (btn) {
           btn.addEventListener('click', function () {
-            var action = btn.getAttribute('data-action');
-            var id = btn.getAttribute('data-id');
-            handleAction(action, id, btn);
+            handleAction(btn.getAttribute('data-action'), btn.getAttribute('data-id'), btn);
           });
         });
       }
@@ -1234,7 +1172,6 @@
       if (hasPendingEdit) {
         badges += '<span class="pending-badge pulse">⚠ طلب تعديل معلق</span>';
       }
-
       if (a.accreditation_number) {
         badges += '<span class="status approved" dir="ltr">' +
           escapeHTML(a.accreditation_number) + '</span>';
@@ -1266,6 +1203,8 @@
         escapeHTML(a.id) + '">عرض</button>';
 
       if (isAdmin()) {
+        html += '<button class="action-btn branches" data-action="branches" data-id="' +
+          escapeHTML(a.id) + '">الفروع</button>';
         html += '<button class="action-btn edit" data-action="edit" data-id="' +
           escapeHTML(a.id) + '">تعديل</button>';
       }
@@ -1342,12 +1281,9 @@
       });
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       ACTION ROUTER
-       ═══════════════════════════════════════════════════════════ */
-
     function handleAction(action, id, btn) {
       if (action === 'view') return openView(id);
+      if (action === 'branches') return openBranches(id);
       if (action === 'edit') return openForm('edit', id);
       if (action === 'approve') return approveAcademy(id, btn);
       if (action === 'reject') return rejectAcademy(id, btn);
@@ -1355,17 +1291,8 @@
       if (action === 'review-pending') return openPendingEdit(id);
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       MODAL HELPERS
-       ═══════════════════════════════════════════════════════════ */
-
-    function openModal(id) {
-      $(id).classList.add('show');
-    }
-
-    function closeModal(id) {
-      $(id).classList.remove('show');
-    }
+    function openModal(id) { $(id).classList.add('show'); }
+    function closeModal(id) { $(id).classList.remove('show'); }
 
     function bindModalClose() {
       $$('[data-close]').forEach(function (btn) {
@@ -1382,16 +1309,10 @@
 
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
-          $$('.modal-overlay.show').forEach(function (m) {
-            m.classList.remove('show');
-          });
+          $$('.modal-overlay.show').forEach(function (m) { m.classList.remove('show'); });
         }
       });
     }
-
-    /* ═══════════════════════════════════════════════════════════
-       VIEW MODAL
-       ═══════════════════════════════════════════════════════════ */
 
     function openView(id) {
       var a = S.academies.find(function (x) { return String(x.id) === String(id); });
@@ -1477,10 +1398,6 @@
       }
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       FORM MODAL (ADD / EDIT)
-       ═══════════════════════════════════════════════════════════ */
-
     function openForm(mode, id) {
       if (!isAdmin()) {
         notify('ليس لديك صلاحية', 'error');
@@ -1492,7 +1409,6 @@
       $('formId').value = id || '';
       $('formModalTitle').textContent = mode === 'add' ? 'إضافة أكاديمية' : 'تعديل أكاديمية';
 
-      // Clear form
       ['fName', 'fNameEn', 'fCategory', 'fGov', 'fCity', 'fAddress',
        'fPhone', 'fEmail', 'fWebsite', 'fLogo', 'fDesc'].forEach(function (fid) {
         $(fid).value = '';
@@ -1624,10 +1540,6 @@
       }
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       APPROVE / REJECT / DELETE
-       ═══════════════════════════════════════════════════════════ */
-
     async function approveAcademy(id, btn) {
       var a = S.academies.find(function (x) { return String(x.id) === String(id); });
       if (!a) return;
@@ -1653,7 +1565,6 @@
       }
 
       if (!window.confirm(msg)) return;
-
       if (btn) btn.disabled = true;
 
       try {
@@ -1690,7 +1601,6 @@
 
       var reason = window.prompt('سبب الرفض (اختياري):', '');
       if (reason === null) return;
-
       if (btn) btn.disabled = true;
 
       try {
@@ -1737,10 +1647,6 @@
         if (btn) btn.disabled = false;
       }
     }
-
-    /* ═══════════════════════════════════════════════════════════
-       PENDING EDIT REVIEW
-       ═══════════════════════════════════════════════════════════ */
 
     function openPendingEdit(id) {
       if (!isSuperAdmin()) {
@@ -1836,7 +1742,6 @@
 
     async function rejectPendingEdit() {
       if (!S.pendingAcademyId) return;
-
       if (!window.confirm('رفض طلب التعديل؟')) return;
 
       var btn = $('rejectPendingBtn');
@@ -1860,6 +1765,191 @@
       } finally {
         btn.disabled = false;
         btn.textContent = 'رفض التعديل';
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       BRANCHES MANAGEMENT
+       ═══════════════════════════════════════════════════════════ */
+
+    function openBranches(academyId) {
+      if (!isAdmin()) {
+        notify('ليس لديك صلاحية', 'error');
+        return;
+      }
+
+      var a = S.academies.find(function (x) { return String(x.id) === String(academyId); });
+      if (!a) return;
+
+      S.branchesAcademyId = academyId;
+      $('branchesModalTitle').textContent = 'فروع: ' + a.name;
+      $('branchesModalBody').innerHTML =
+        '<div class="loading-state"><div class="spinner"></div>جاري تحميل الفروع...</div>';
+
+      ['brName', 'brGov', 'brCity', 'brPhone'].forEach(function (id) { $(id).value = ''; });
+
+      openModal('branchesModal');
+      loadBranches(academyId);
+    }
+
+    async function loadBranches(academyId) {
+      try {
+        var res = await sb.from('academy_branches')
+          .select('*')
+          .eq('academy_id', academyId)
+          .order('created_at', { ascending: true });
+
+        if (res.error) throw res.error;
+
+        S.branchesData = res.data || [];
+        renderBranches();
+
+        var localBranches = S.branches.filter(function (b) {
+          return String(b.academy_id) !== String(academyId);
+        });
+        S.branches = localBranches.concat(S.branchesData);
+        render();
+      } catch (err) {
+        console.error('[ITWS] Branches load failed:', err);
+        $('branchesModalBody').innerHTML =
+          '<div class="error-state">' +
+            '<h3>تعذر تحميل الفروع</h3>' +
+            '<p>' + escapeHTML(err.message || 'حدث خطأ') + '</p>' +
+          '</div>';
+      }
+    }
+
+    function renderBranches() {
+      if (!S.branchesData.length) {
+        $('branchesModalBody').innerHTML =
+          '<div class="empty-state" style="padding:24px">' +
+            '<h3>لا توجد فروع</h3>' +
+            '<p>أضف أول فرع من الفورم تحت</p>' +
+          '</div>';
+        return;
+      }
+
+      var html = S.branchesData.map(function (b) {
+        return '<div class="branch-item" data-branch-id="' + escapeHTML(b.id) + '">' +
+          '<div class="branch-info">' +
+            '<div class="branch-name">' + escapeHTML(b.name || 'فرع') + '</div>' +
+            '<div class="branch-meta">' +
+              (b.governorate ? '<span>📍 ' + escapeHTML(b.governorate) + '</span>' : '') +
+              (b.city ? '<span>🏙 ' + escapeHTML(b.city) + '</span>' : '') +
+              (b.phone ? '<span dir="ltr">📞 ' + escapeHTML(b.phone) + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="branch-actions">' +
+            '<button class="edit-b" data-branch-edit="' + escapeHTML(b.id) + '" title="تعديل">✏️</button>' +
+            '<button class="del-b" data-branch-delete="' + escapeHTML(b.id) + '" title="حذف">🗑</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      $('branchesModalBody').innerHTML = html;
+
+      $$('[data-branch-edit]', $('branchesModalBody')).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          editBranch(btn.getAttribute('data-branch-edit'));
+        });
+      });
+
+      $$('[data-branch-delete]', $('branchesModalBody')).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          deleteBranch(btn.getAttribute('data-branch-delete'));
+        });
+      });
+    }
+
+    async function addBranch() {
+      if (!S.branchesAcademyId) return;
+
+      var name = $('brName').value.trim();
+      if (!name) {
+        notify('اسم الفرع مطلوب', 'error');
+        $('brName').focus();
+        return;
+      }
+
+      var btn = $('brAddBtn');
+      btn.disabled = true;
+      btn.textContent = '...';
+
+      try {
+        var res = await sb.from('academy_branches').insert({
+          academy_id: S.branchesAcademyId,
+          name: name,
+          governorate: $('brGov').value.trim() || null,
+          city: $('brCity').value.trim() || null,
+          phone: $('brPhone').value.trim() || null,
+          created_by: S.user.id
+        }).select().single();
+
+        if (res.error) throw res.error;
+
+        notify('تمت إضافة الفرع', 'success');
+        ['brName', 'brGov', 'brCity', 'brPhone'].forEach(function (id) { $(id).value = ''; });
+        await loadBranches(S.branchesAcademyId);
+      } catch (err) {
+        console.error('[ITWS] Add branch failed:', err);
+        notify(err.message || 'تعذر الإضافة', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'إضافة';
+      }
+    }
+
+    async function editBranch(branchId) {
+      var b = S.branchesData.find(function (x) { return String(x.id) === String(branchId); });
+      if (!b) return;
+
+      var name = window.prompt('اسم الفرع:', b.name || '');
+      if (name === null) return;
+      if (!name.trim()) { notify('الاسم مطلوب', 'error'); return; }
+
+      var gov = window.prompt('المحافظة:', b.governorate || '');
+      if (gov === null) return;
+
+      var city = window.prompt('المدينة:', b.city || '');
+      if (city === null) return;
+
+      var phone = window.prompt('الهاتف:', b.phone || '');
+      if (phone === null) return;
+
+      try {
+        var res = await sb.from('academy_branches').update({
+          name: name.trim(),
+          governorate: gov.trim() || null,
+          city: city.trim() || null,
+          phone: phone.trim() || null,
+          updated_at: new Date().toISOString()
+        }).eq('id', branchId);
+
+        if (res.error) throw res.error;
+
+        notify('تم تحديث الفرع', 'success');
+        await loadBranches(S.branchesAcademyId);
+      } catch (err) {
+        console.error('[ITWS] Edit branch failed:', err);
+        notify(err.message || 'تعذر التحديث', 'error');
+      }
+    }
+
+    async function deleteBranch(branchId) {
+      var b = S.branchesData.find(function (x) { return String(x.id) === String(branchId); });
+      if (!b) return;
+
+      if (!window.confirm('حذف فرع "' + (b.name || '') + '"؟')) return;
+
+      try {
+        var res = await sb.from('academy_branches').delete().eq('id', branchId);
+        if (res.error) throw res.error;
+
+        notify('تم حذف الفرع', 'success');
+        await loadBranches(S.branchesAcademyId);
+      } catch (err) {
+        console.error('[ITWS] Delete branch failed:', err);
+        notify(err.message || 'تعذر الحذف', 'error');
       }
     }
 
@@ -1905,6 +1995,11 @@
                 if (!S.branches.some(function (b) { return String(b.id) === String(payload.new.id); })) {
                   S.branches.push(payload.new);
                 }
+              } else if (t === 'UPDATE' && payload.new) {
+                var idx = S.branches.findIndex(function (b) {
+                  return String(b.id) === String(payload.new.id);
+                });
+                if (idx >= 0) S.branches[idx] = Object.assign({}, S.branches[idx], payload.new);
               } else if (t === 'DELETE' && payload.old) {
                 S.branches = S.branches.filter(function (b) {
                   return String(b.id) !== String(payload.old.id);
@@ -1936,7 +2031,7 @@
     }
 
     /* ═══════════════════════════════════════════════════════════
-       EVENT BINDINGS
+       EVENTS
        ═══════════════════════════════════════════════════════════ */
 
     function bindEvents() {
@@ -1986,15 +2081,14 @@
       });
 
       $('addBtn').addEventListener('click', function () { openForm('add'); });
-
       $('academyForm').addEventListener('submit', submitForm);
-
       $('approvePendingBtn').addEventListener('click', approvePendingEdit);
       $('rejectPendingBtn').addEventListener('click', rejectPendingEdit);
+      $('brAddBtn').addEventListener('click', addBranch);
     }
 
     /* ═══════════════════════════════════════════════════════════
-       BOOT
+       BRANDING
        ═══════════════════════════════════════════════════════════ */
 
     async function loadBranding() {
@@ -2008,21 +2102,23 @@
           settingsRes.data.forEach(function (s) { settings[s.key] = s.value; });
         }
 
-        var identity = settings.app_identity || {};
+        S.identity = settings.app_identity || {};
 
         var themeColors = null;
         try {
           var themeRes = await sb.rpc('get_active_theme_colors');
           if (themeRes && themeRes.data) themeColors = themeRes.data;
-        } catch (e) {
-          console.warn('[ITWS] Theme load skipped:', e.message);
-        }
+        } catch (e) {}
 
-        applyBranding(identity, themeColors);
+        applyBranding(S.identity, themeColors);
       } catch (e) {
         console.warn('[ITWS] Branding load failed:', e);
       }
     }
+
+    /* ═══════════════════════════════════════════════════════════
+       BOOT
+       ═══════════════════════════════════════════════════════════ */
 
     async function boot() {
       try {
@@ -2030,8 +2126,13 @@
         if (!ok) return;
 
         await loadBranding();
-        renderUserBadge();
-        bindLogout();
+
+        if (window.AdminSidebar) {
+          window.AdminSidebar.mount('adminSidebar', { activePage: 'academies', sb: sb });
+          window.AdminSidebar.updateUser(S.user, S.profile);
+          window.AdminSidebar.updateIdentity(S.identity);
+        }
+
         bindModalClose();
         bindEvents();
         setupRealtime();
