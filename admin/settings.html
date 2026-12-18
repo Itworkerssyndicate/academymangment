@@ -121,8 +121,7 @@
       position: sticky; top: 90px; height: fit-content;
     }
     .settings-nav-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 12px; border-radius: 10px;
+      display: block; padding: 10px 14px; border-radius: 10px;
       color: var(--text-muted); font-size: 12px; font-weight: 700;
       cursor: pointer; border: none; background: transparent;
       width: 100%; text-align: right; font-family: inherit;
@@ -137,7 +136,6 @@
       transform: translateY(-50%); width: 3px; height: 18px;
       background: var(--primary); border-radius: 0 2px 2px 0;
     }
-    .nav-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
 
     .settings-content {
       background: var(--surface); border: 1px solid var(--border);
@@ -195,7 +193,7 @@
     }
     .color-picker input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
     .color-picker input[type="color"]::-webkit-color-swatch { border: none; border-radius: 6px; }
-    .color-picker .form-input { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+    .color-picker .form-input { flex: 1; font-family: monospace; font-size: 12px; }
 
     .toggle-wrapper {
       display: flex; align-items: center; justify-content: space-between;
@@ -217,12 +215,8 @@
       background: #fff; transition: .3s;
       box-shadow: 0 2px 4px rgba(0,0,0,.3);
     }
-    .toggle-wrapper input:checked + .toggle-switch {
-      background: var(--primary);
-    }
-    .toggle-wrapper input:checked + .toggle-switch::after {
-      right: 24px;
-    }
+    .toggle-wrapper input:checked + .toggle-switch { background: var(--primary); }
+    .toggle-wrapper input:checked + .toggle-switch::after { right: 24px; }
     .toggle-label { flex: 1; font-size: 12px; font-weight: 800; color: var(--text); }
     .toggle-desc { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-top: 3px; }
 
@@ -232,18 +226,38 @@
       border-top: 1px solid var(--border);
     }
 
+    /* Image upload field */
+    .image-field {
+      display: flex; gap: 14px; align-items: flex-start;
+    }
     .image-preview {
-      width: 80px; height: 80px; border-radius: 12px;
-      background: var(--bg); border: 1px solid var(--border);
+      width: 90px; height: 90px; border-radius: 12px;
+      background: var(--bg); border: 1.5px dashed var(--border);
       display: grid; place-items: center;
       overflow: hidden; flex-shrink: 0;
     }
-    .image-preview img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
-    .image-preview .placeholder { font-size: 10px; color: var(--text-muted); }
-    .image-field { display: flex; gap: 12px; align-items: center; }
-    .image-field .form-input { flex: 1; }
+    .image-preview img {
+      width: 100%; height: 100%;
+      object-fit: contain; padding: 6px;
+    }
+    .image-preview .placeholder {
+      font-size: 10px; color: var(--text-muted);
+      text-align: center; padding: 4px; line-height: 1.4;
+    }
+    .image-actions {
+      flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .image-actions-row {
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .image-status {
+      font-size: 11px; color: var(--text-muted); font-weight: 600;
+    }
+    .image-status.success { color: var(--success); }
+    .image-status.error { color: var(--danger); }
+    .image-status.info { color: var(--info); }
 
-    /* Theme picker */
+    /* Themes */
     .themes-toolbar {
       display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;
     }
@@ -317,10 +331,25 @@
     }
     .screen-key {
       font-size: 11px; color: var(--text-muted);
-      font-family: 'JetBrains Mono', monospace; direction: ltr;
+      font-family: monospace; direction: ltr;
       overflow: hidden; text-overflow: ellipsis;
     }
     .screen-row .form-input { min-height: 34px; font-size: 12px; }
+
+    .mode-option {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 10px; cursor: pointer; margin-bottom: 10px;
+      transition: .2s;
+    }
+    .mode-option:hover { border-color: var(--primary); }
+    .mode-option input[type="radio"] {
+      width: 18px; height: 18px; accent-color: var(--primary);
+      cursor: pointer; flex-shrink: 0;
+    }
+    .mode-option-label { flex: 1; font-size: 12px; font-weight: 800; color: var(--text); }
+    .mode-option-desc { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
 
     #toast {
       position: fixed; bottom: 24px; left: 50%;
@@ -349,7 +378,6 @@
         padding: 8px 12px; font-size: 11px;
       }
       .settings-nav-item.active::before { display: none; }
-      .nav-icon { font-size: 13px; }
     }
     @media (max-width: 600px) {
       .form-row, .form-row.three { grid-template-columns: 1fr; gap: 0; }
@@ -360,6 +388,7 @@
       .topbar-subtitle { display: none; }
       .screen-row { grid-template-columns: 1fr; }
       .themes-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+      .image-field { flex-direction: column; align-items: center; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -404,7 +433,7 @@
         <div class="settings-layout">
           <nav class="settings-nav" id="settingsNav"></nav>
           <div class="settings-content" id="settingsContent">
-            <div class="loading-state" style="text-align:center;padding:40px;color:var(--text-muted)">
+            <div style="text-align:center;padding:40px;color:var(--text-muted)">
               جاري تحميل الإعدادات...
             </div>
           </div>
@@ -427,7 +456,7 @@
     var SB_KEY = CFG.SUPABASE_ANON_KEY || '';
 
     if (!SB_URL || !SB_KEY || SB_URL.indexOf('YOUR-') !== -1) {
-      document.getElementById('bootText').textContent = '⚠️ config.js غير مهيأ';
+      document.getElementById('bootText').textContent = 'config.js غير مهيأ';
       return;
     }
 
@@ -437,18 +466,18 @@
     window.__sb = sb;
 
     var SECTIONS = [
-      { key: 'identity', label: 'الهوية', icon: '🏛' },
-      { key: 'appearance', label: 'المظهر والثيمات', icon: '🎨' },
-      { key: 'welcome', label: 'شاشة الترحيب', icon: '👋' },
-      { key: 'screens', label: 'أسماء الشاشات', icon: '📝' },
-      { key: 'contact', label: 'معلومات التواصل', icon: '📞' },
-      { key: 'print', label: 'وضع الطباعة', icon: '🖨' },
-      { key: 'verification', label: 'التحقق', icon: '🔍' },
-      { key: 'accreditation', label: 'الترقيم', icon: '🔢' },
-      { key: 'roles', label: 'الأدوار', icon: '👤' },
-      { key: 'maintenance', label: 'الصيانة', icon: '🚧' },
-      { key: 'security', label: 'الأمان', icon: '🔒' },
-      { key: 'notifications', label: 'الإشعارات', icon: '🔔' }
+      { key: 'identity', label: 'الهوية' },
+      { key: 'appearance', label: 'المظهر والثيمات' },
+      { key: 'welcome', label: 'شاشة الترحيب' },
+      { key: 'screens', label: 'أسماء الشاشات' },
+      { key: 'contact', label: 'معلومات التواصل' },
+      { key: 'print', label: 'وضع الطباعة' },
+      { key: 'verification', label: 'التحقق' },
+      { key: 'accreditation', label: 'الترقيم' },
+      { key: 'roles', label: 'الأدوار' },
+      { key: 'maintenance', label: 'الصيانة' },
+      { key: 'security', label: 'الأمان' },
+      { key: 'notifications', label: 'الإشعارات' }
     ];
 
     var S = {
@@ -492,6 +521,8 @@
       notify._t = setTimeout(function () { t.className = ''; }, 3500);
     }
 
+    function formatNumber(v) { return Number(v || 0).toLocaleString('ar-EG'); }
+
     function applyBranding(identity, themeColors) {
       var c = themeColors || {};
       if (c.primary) document.documentElement.style.setProperty('--primary', c.primary);
@@ -521,10 +552,6 @@
         if (fav) fav.href = identity.logo_url;
       }
     }
-
-    /* ═══════════════════════════════════════════════════════════
-       AUTH
-       ═══════════════════════════════════════════════════════════ */
 
     async function checkAuth() {
       var sessRes = await sb.auth.getSession();
@@ -557,10 +584,6 @@
       return true;
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       LOAD SETTINGS
-       ═══════════════════════════════════════════════════════════ */
-
     async function loadSettings() {
       var res = await sb.from('settings').select('*');
       if (res.error) throw res.error;
@@ -577,19 +600,12 @@
       return s.value || fallback || {};
     }
 
-    /* ═══════════════════════════════════════════════════════════
-       RENDER NAV
-       ═══════════════════════════════════════════════════════════ */
-
     function renderNav() {
       var nav = $('settingsNav');
       nav.innerHTML = SECTIONS.map(function (sec) {
         var active = sec.key === S.activeSection ? ' active' : '';
         return '<button class="settings-nav-item' + active + '" data-section="' +
-          sec.key + '" type="button">' +
-          '<span class="nav-icon">' + sec.icon + '</span>' +
-          '<span>' + sec.label + '</span>' +
-        '</button>';
+          sec.key + '" type="button">' + sec.label + '</button>';
       }).join('');
 
       $$('.settings-nav-item', nav).forEach(function (btn) {
@@ -601,10 +617,6 @@
         });
       });
     }
-
-    /* ═══════════════════════════════════════════════════════════
-       RENDER SECTION
-       ═══════════════════════════════════════════════════════════ */
 
     async function renderSection(key) {
       var content = $('settingsContent');
@@ -627,6 +639,10 @@
         content.innerHTML = '<div style="color:var(--danger);padding:20px;text-align:center">تعذر تحميل القسم: ' + escapeHTML(err.message) + '</div>';
       }
     }
+
+    /* ═══════════════════════════════════════════════════════════
+       HELPERS
+       ═══════════════════════════════════════════════════════════ */
 
     function formField(id, label, value, type, opts) {
       opts = opts || {};
@@ -664,18 +680,29 @@
       '</label>';
     }
 
-    function imageField(id, label, value, placeholder) {
+    function imageField(id, label, value, folder) {
+      folder = folder || 'brand';
       var preview = value
         ? '<img src="' + escapeHTML(value) + '" onerror="this.style.display=\'none\'">'
         : '<div class="placeholder">لا صورة</div>';
+      var status = value ? 'صورة محفوظة' : 'لا توجد صورة';
+      var statusClass = value ? 'success' : '';
+
       return '<div class="form-group">' +
         '<label class="form-label">' + label + '</label>' +
         '<div class="image-field">' +
           '<div class="image-preview" id="' + id + '_preview">' + preview + '</div>' +
-          '<input class="form-input" id="' + id + '" type="url" value="' + escapeAttr(value || '') +
-            '" dir="ltr" placeholder="' + escapeAttr(placeholder || 'https://...') + '">' +
+          '<div class="image-actions">' +
+            '<input type="hidden" id="' + id + '" value="' + escapeAttr(value || '') + '">' +
+            '<input type="file" id="' + id + '_file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>' +
+            '<div class="image-actions-row">' +
+              '<button type="button" class="btn btn-primary btn-sm" data-upload="' + id + '" data-folder="' + folder + '">رفع صورة</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" data-clear="' + id + '">مسح</button>' +
+            '</div>' +
+            '<div class="image-status ' + statusClass + '" id="' + id + '_status">' + status + '</div>' +
+          '</div>' +
         '</div>' +
-        '<div class="form-hint">الصق رابط الصورة</div>' +
+        '<div class="form-hint">PNG / JPG / SVG / WebP - الحد الأقصى 5 ميجابايت</div>' +
       '</div>';
     }
 
@@ -694,7 +721,6 @@
     }
 
     function applyBrandingPreview() {
-      // Live preview for identity section
       if (S.activeSection !== 'identity') return;
       var primary = $('id_primary_color');
       var bg = $('id_background_color');
@@ -710,18 +736,95 @@
       if (text && text.value) document.documentElement.style.setProperty('--text', text.value);
     }
 
-    function bindImagePreview(id) {
+    function bindImageInputs(id, folder) {
+      folder = folder || 'brand';
       var input = $(id);
+      var fileInput = $(id + '_file');
       var preview = $(id + '_preview');
+      var status = $(id + '_status');
+      var uploadBtn = document.querySelector('[data-upload="' + id + '"]');
+      var clearBtn = document.querySelector('[data-clear="' + id + '"]');
+
       if (!input || !preview) return;
-      input.addEventListener('input', function () {
-        if (input.value) {
-          preview.innerHTML = '<img src="' + escapeHTML(input.value) +
-            '" onerror="this.style.display=\'none\'">';
+
+      function setPreview(url) {
+        if (url) {
+          preview.innerHTML = '<img src="' + escapeHTML(url) + '" onerror="this.style.display=\'none\'">';
         } else {
           preview.innerHTML = '<div class="placeholder">لا صورة</div>';
         }
-      });
+      }
+
+      function setStatus(text, cls) {
+        if (!status) return;
+        status.textContent = text;
+        status.className = 'image-status ' + (cls || '');
+      }
+
+      if (uploadBtn && fileInput) {
+        uploadBtn.addEventListener('click', function () {
+          fileInput.click();
+        });
+
+        fileInput.addEventListener('change', async function () {
+          var file = fileInput.files[0];
+          if (!file) return;
+
+          if (file.size > 5 * 1024 * 1024) {
+            notify('حجم الملف أكبر من 5 ميجابايت', 'error');
+            fileInput.value = '';
+            return;
+          }
+
+          var allowed = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'];
+          if (allowed.indexOf(file.type) === -1) {
+            notify('نوع الملف غير مدعوم - استخدم PNG أو JPG أو SVG أو WebP', 'error');
+            fileInput.value = '';
+            return;
+          }
+
+          uploadBtn.disabled = true;
+          uploadBtn.textContent = 'جاري الرفع...';
+          setStatus('جاري الرفع...', 'info');
+
+          try {
+            var ext = (file.name.split('.').pop() || 'png').toLowerCase();
+            var filename = folder + '-' + Date.now() + '.' + ext;
+
+            var res = await sb.storage.from('logos').upload(filename, file, {
+              cacheControl: '3600',
+              upsert: true
+            });
+            if (res.error) throw res.error;
+
+            var urlRes = sb.storage.from('logos').getPublicUrl(filename);
+            var url = urlRes.data.publicUrl;
+
+            input.value = url;
+            setPreview(url);
+            setStatus('صورة مرفوعة - اضغط حفظ', 'success');
+            notify('تم الرفع بنجاح', 'success');
+          } catch (err) {
+            console.error('[ITWS] Upload failed:', err);
+            notify('تعذر الرفع: ' + (err.message || 'خطأ'), 'error');
+            setStatus('فشل الرفع', 'error');
+          } finally {
+            uploadBtn.disabled = false;
+            uploadBtn.textContent = 'رفع صورة';
+            fileInput.value = '';
+          }
+        });
+      }
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          if (!window.confirm('مسح الصورة الحالية؟')) return;
+          input.value = '';
+          setPreview('');
+          setStatus('تم المسح - اضغط حفظ', 'info');
+          notify('تم المسح - اضغط حفظ لتأكيد التغيير', 'info');
+        });
+      }
     }
 
     /* ═══════════════════════════════════════════════════════════
@@ -732,7 +835,7 @@
       var v = getSettingValue('app_identity');
       var html =
         '<div class="section-header">' +
-          '<h2>🏛 هوية المنصة</h2>' +
+          '<h2>هوية المنصة</h2>' +
           '<p>الاسم والشعار والألوان والمعلومات الظاهرة في كل الصفحات</p>' +
         '</div>' +
         '<div class="form-row">' +
@@ -743,10 +846,10 @@
           formField('id_short_name', 'الاختصار', v.short_name, 'text', { dir: 'ltr' }) +
           formField('id_subtitle', 'العنوان الفرعي', v.subtitle, 'text') +
         '</div>' +
-        imageField('id_logo_url', 'الشعار', v.logo_url) +
+        imageField('id_logo_url', 'الشعار', v.logo_url, 'logo') +
         '<div class="form-row">' +
-          imageField('id_favicon_url', 'Favicon', v.favicon_url) +
-          imageField('id_stamp_url', 'ختم النقابة', v.stamp_url) +
+          imageField('id_favicon_url', 'أيقونة التاب', v.favicon_url, 'favicon') +
+          imageField('id_stamp_url', 'ختم النقابة', v.stamp_url, 'stamp') +
         '</div>' +
         '<div class="form-row three">' +
           colorField('id_primary_color', 'اللون الأساسي', v.primary_color) +
@@ -763,9 +866,9 @@
           formField('id_default_language', 'اللغة', v.default_language || 'ar', 'text', { dir: 'ltr' }) +
         '</div>' +
         formField('id_footer_text', 'نص الفوتر', v.footer_text, 'text') +
-        formField('id_verification_base_url', 'رابط التحقق (base)', v.verification_base_url, 'url', { dir: 'ltr' }) +
+        formField('id_verification_base_url', 'رابط التحقق الأساسي', v.verification_base_url, 'url', { dir: 'ltr' }) +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="saveIdentity" type="button">💾 حفظ التغييرات</button>' +
+          '<button class="btn btn-primary" id="saveIdentity" type="button">حفظ التغييرات</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -773,7 +876,9 @@
       ['id_primary_color', 'id_primary_hover', 'id_primary_dark', 'id_secondary_color',
        'id_background_color', 'id_surface_color', 'id_text_color'].forEach(bindColorSync);
 
-      ['id_logo_url', 'id_favicon_url', 'id_stamp_url'].forEach(bindImagePreview);
+      bindImageInputs('id_logo_url', 'logo');
+      bindImageInputs('id_favicon_url', 'favicon');
+      bindImageInputs('id_stamp_url', 'stamp');
 
       $('saveIdentity').addEventListener('click', saveIdentity);
     }
@@ -791,9 +896,9 @@
         name_en: $('id_name_en').value.trim(),
         short_name: $('id_short_name').value.trim(),
         subtitle: $('id_subtitle').value.trim(),
-        logo_url: $('id_logo_url').value.trim(),
-        favicon_url: $('id_favicon_url').value.trim(),
-        stamp_url: $('id_stamp_url').value.trim(),
+        logo_url: $('id_logo_url').value,
+        favicon_url: $('id_favicon_url').value,
+        stamp_url: $('id_stamp_url').value,
         primary_color: $('id_primary_color').value,
         primary_hover: $('id_primary_hover').value,
         primary_dark: $('id_primary_dark').value,
@@ -815,7 +920,7 @@
     }
 
     /* ═══════════════════════════════════════════════════════════
-       SECTION: APPEARANCE (THEMES)
+       SECTION: APPEARANCE
        ═══════════════════════════════════════════════════════════ */
 
     async function renderAppearanceSection() {
@@ -823,8 +928,8 @@
 
       var html =
         '<div class="section-header">' +
-          '<h2>🎨 المظهر والثيمات</h2>' +
-          '<p>اختر ثيماً من ' + formatNumber(0) + '+ أو خصص الألوان</p>' +
+          '<h2>المظهر والثيمات</h2>' +
+          '<p>اختر ثيماً من القائمة أو خصص الخيارات</p>' +
         '</div>';
 
       html +=
@@ -860,31 +965,29 @@
         '</div>' +
         '<div class="themes-pagination" id="themesPagination"></div>';
 
-      html += '<div class="section-header" style="margin-top:30px"><h2>⚙ خيارات إضافية</h2></div>';
+      html += '<div class="section-header" style="margin-top:30px"><h2>خيارات إضافية</h2></div>';
       html += toggleField('ap_animation', 'تفعيل الحركات', v.animation_enabled !== false);
       html += toggleField('ap_background_animation', 'خلفية متحركة', v.background_animation !== false);
       html += toggleField('ap_enable_slider', 'تفعيل السلايدر', v.enable_slider !== false);
       html += '<div class="form-row three">' +
-        formField('ap_border_radius', 'Border Radius', v.border_radius || '16px', 'text', { dir: 'ltr' }) +
+        formField('ap_border_radius', 'انحناء الحواف', v.border_radius || '16px', 'text', { dir: 'ltr' }) +
         formField('ap_slider_desktop', 'ارتفاع السلايدر (ديسكتوب)', v.slider_height_desktop || 160, 'number') +
         formField('ap_slider_mobile', 'ارتفاع السلايدر (موبايل)', v.slider_height_mobile || 130, 'number') +
         '</div>' +
         formField('ap_slider_interval', 'فاصل السلايدر (ثانية)', v.slider_interval_seconds || 6, 'number');
 
       html += '<div class="form-actions">' +
-        '<button class="btn btn-primary" id="saveAppearance" type="button">💾 حفظ الخيارات</button>' +
+        '<button class="btn btn-primary" id="saveAppearance" type="button">حفظ الخيارات</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
 
-      // Load themes
       if (!S.themesLoaded) {
         await loadThemes();
       }
 
-      // Update header count
-      var h2 = $('settingsContent').querySelector('.section-header p');
-      if (h2) h2.textContent = 'اختر ثيماً من ' + S.themes.length.toLocaleString('ar-EG') + ' أو خصص الألوان';
+      var desc = $('settingsContent').querySelector('.section-header p');
+      if (desc) desc.textContent = 'اختر ثيماً من ' + S.themes.length.toLocaleString('ar-EG') + ' ثيم أو خصص الخيارات';
 
       updateCurrentThemeInfo(v);
       renderThemePicker();
@@ -923,23 +1026,22 @@
       if (!info) return;
 
       if (!currentId) {
-        info.innerHTML = '⚠ <strong>لا يوجد ثيم مفعّل</strong> — الألوان من "الهوية"';
+        info.innerHTML = '<strong>لا يوجد ثيم مفعّل</strong> - الألوان من قسم الهوية';
         return;
       }
 
       var theme = S.themes.find(function (t) { return String(t.id) === String(currentId); });
       if (!theme) {
-        info.innerHTML = '⚠ الثيم المحدد غير موجود';
+        info.innerHTML = 'الثيم المحدد غير موجود';
         return;
       }
 
       info.innerHTML =
-        '<span style="font-size:20px">🎨</span>' +
         '<div>' +
           '<strong>' + escapeHTML(theme.name) + '</strong>' +
           '<div style="font-size:11px;color:var(--text-muted);margin-top:2px">' +
             escapeHTML(theme.mode === 'dark' ? 'داكن' : 'فاتح') +
-            ' • ' + escapeHTML(theme.category || '—') +
+            ' - ' + escapeHTML(theme.category || 'عام') +
           '</div>' +
         '</div>';
     }
@@ -996,7 +1098,6 @@
         });
       }
 
-      // Pagination
       var pag = $('themesPagination');
       if (totalPages <= 1) {
         pag.innerHTML = '';
@@ -1011,7 +1112,7 @@
 
       if (pStart > 1) {
         pHtml += '<button class="page-btn" data-page="1">1</button>';
-        if (pStart > 2) pHtml += '<span style="color:var(--text-muted);padding:0 4px">…</span>';
+        if (pStart > 2) pHtml += '<span style="color:var(--text-muted);padding:0 4px">...</span>';
       }
 
       for (var i = pStart; i <= pEnd; i++) {
@@ -1020,7 +1121,7 @@
       }
 
       if (pEnd < totalPages) {
-        if (pEnd < totalPages - 1) pHtml += '<span style="color:var(--text-muted);padding:0 4px">…</span>';
+        if (pEnd < totalPages - 1) pHtml += '<span style="color:var(--text-muted);padding:0 4px">...</span>';
         pHtml += '<button class="page-btn" data-page="' + totalPages + '">' + totalPages + '</button>';
       }
 
@@ -1053,8 +1154,6 @@
         appearance.custom_overrides = {};
 
         await saveSetting('appearance', appearance, null);
-
-        // Apply theme colors immediately
         applyBranding(getSettingValue('app_identity'), theme.colors || {});
 
         updateCurrentThemeInfo(appearance);
@@ -1081,14 +1180,14 @@
     }
 
     /* ═══════════════════════════════════════════════════════════
-       SECTION: WELCOME SCREEN
+       SECTION: WELCOME
        ═══════════════════════════════════════════════════════════ */
 
     function renderWelcomeSection() {
       var v = getSettingValue('welcome_screen');
       var html =
         '<div class="section-header">' +
-          '<h2>👋 شاشة الترحيب</h2>' +
+          '<h2>شاشة الترحيب</h2>' +
           '<p>الإعدادات الظاهرة عند دخول المنصة</p>' +
         '</div>' +
         toggleField('wel_enabled', 'تفعيل شاشة الترحيب', v.enabled !== false) +
@@ -1096,7 +1195,7 @@
         toggleField('wel_every', 'إظهار في كل زيارة', v.show_on_every_visit === true) +
         '<div class="form-row">' +
           formField('wel_duration', 'المدة (ثانية)', v.duration_seconds || 3, 'number') +
-          formField('wel_animation', 'الحركة', v.animation || 'fade', 'text', { dir: 'ltr' }) +
+          formField('wel_animation', 'نوع الحركة', v.animation || 'fade', 'text', { dir: 'ltr' }) +
         '</div>' +
         formField('wel_title', 'العنوان', v.title) +
         formField('wel_subtitle', 'العنوان الفرعي', v.subtitle) +
@@ -1104,18 +1203,18 @@
           '<label class="form-label">الوصف</label>' +
           '<textarea class="form-textarea" id="wel_description">' + escapeHTML(v.description || '') + '</textarea>' +
         '</div>' +
-        imageField('wel_logo_url', 'شعار الترحيب', v.logo_url) +
+        imageField('wel_logo_url', 'شعار الترحيب', v.logo_url, 'welcome') +
         '<div class="form-row">' +
           colorField('wel_bg', 'الخلفية', v.background_color) +
           colorField('wel_text', 'لون النص', v.text_color) +
         '</div>' +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="saveWelcome" type="button">💾 حفظ</button>' +
+          '<button class="btn btn-primary" id="saveWelcome" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
       ['wel_bg', 'wel_text'].forEach(bindColorSync);
-      bindImagePreview('wel_logo_url');
+      bindImageInputs('wel_logo_url', 'welcome');
       $('saveWelcome').addEventListener('click', saveWelcome);
     }
 
@@ -1128,7 +1227,7 @@
         title: $('wel_title').value.trim(),
         subtitle: $('wel_subtitle').value.trim(),
         description: $('wel_description').value.trim(),
-        logo_url: $('wel_logo_url').value.trim(),
+        logo_url: $('wel_logo_url').value,
         background_color: $('wel_bg').value,
         text_color: $('wel_text').value,
         animation: $('wel_animation').value.trim() || 'fade'
@@ -1153,12 +1252,12 @@
 
       var html =
         '<div class="section-header">' +
-          '<h2>📝 أسماء الشاشات</h2>' +
+          '<h2>أسماء الشاشات</h2>' +
           '<p>الأسماء الظاهرة في التطبيق (تُستخدم في كل الصفحات)</p>' +
         '</div>' +
         '<div class="screens-list" id="screensList">' + rows + '</div>' +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="saveScreens" type="button">💾 حفظ</button>' +
+          '<button class="btn btn-primary" id="saveScreens" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -1182,12 +1281,12 @@
       var sm = v.social_media || {};
       var html =
         '<div class="section-header">' +
-          '<h2>📞 معلومات التواصل</h2>' +
+          '<h2>معلومات التواصل</h2>' +
           '<p>تظهر في صفحة "عن النقابة" والفوتر</p>' +
         '</div>' +
         '<div class="form-row">' +
           formField('ct_phone', 'الهاتف', v.phone, 'tel', { dir: 'ltr' }) +
-          formField('ct_email', 'البريد', v.email, 'email', { dir: 'ltr' }) +
+          formField('ct_email', 'البريد الإلكتروني', v.email, 'email', { dir: 'ltr' }) +
         '</div>' +
         '<div class="form-row">' +
           formField('ct_whatsapp', 'واتساب', v.whatsapp, 'tel', { dir: 'ltr', hint: 'مثال: 201001234567' }) +
@@ -1195,18 +1294,18 @@
         '</div>' +
         formField('ct_address', 'العنوان', v.address, 'text') +
         formField('ct_map_url', 'رابط الخريطة', v.map_url, 'url', { dir: 'ltr' }) +
-        '<div class="section-header" style="margin-top:20px"><h2>🌐 وسائل التواصل الاجتماعي</h2></div>' +
+        '<div class="section-header" style="margin-top:20px"><h2>وسائل التواصل الاجتماعي</h2></div>' +
         '<div class="form-row">' +
           formField('ct_facebook', 'Facebook', sm.facebook, 'url', { dir: 'ltr' }) +
           formField('ct_instagram', 'Instagram', sm.instagram, 'url', { dir: 'ltr' }) +
         '</div>' +
         '<div class="form-row">' +
           formField('ct_linkedin', 'LinkedIn', sm.linkedin, 'url', { dir: 'ltr' }) +
-          formField('ct_twitter', 'Twitter/X', sm.twitter, 'url', { dir: 'ltr' }) +
+          formField('ct_twitter', 'Twitter / X', sm.twitter, 'url', { dir: 'ltr' }) +
         '</div>' +
         formField('ct_youtube', 'YouTube', sm.youtube, 'url', { dir: 'ltr' }) +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="saveContact" type="button">💾 حفظ</button>' +
+          '<button class="btn btn-primary" id="saveContact" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -1241,27 +1340,25 @@
       var mode = v.mode || 'instant';
       var html =
         '<div class="section-header">' +
-          '<h2>🖨 وضع الطباعة</h2>' +
+          '<h2>وضع الطباعة</h2>' +
           '<p>كيف يحصل الطالب على الشهادات و CVs المطبوعة</p>' +
         '</div>' +
-        '<div class="form-group">' +
-          '<label class="toggle-wrapper" style="cursor:pointer">' +
-            '<input type="radio" name="print_mode" value="instant"' + (mode === 'instant' ? ' checked' : '') + ' style="display:block;width:20px;height:20px">' +
-            '<span class="toggle-label">' +
-              '<strong>⚡ فوري</strong>' +
-              '<div class="toggle-desc">المستخدم يستعلم → يحصل على الطباعة مباشرة</div>' +
-            '</span>' +
-          '</label>' +
-          '<label class="toggle-wrapper" style="cursor:pointer">' +
-            '<input type="radio" name="print_mode" value="approval"' + (mode === 'approval' ? ' checked' : '') + ' style="display:block;width:20px;height:20px">' +
-            '<span class="toggle-label">' +
-              '<strong>🔒 يتطلب موافقة</strong>' +
-              '<div class="toggle-desc">المستخدم يستعلم → طلب → تراك → موافقة اللجنة → طباعة</div>' +
-            '</span>' +
-          '</label>' +
-        '</div>' +
+        '<label class="mode-option">' +
+          '<input type="radio" name="print_mode" value="instant"' + (mode === 'instant' ? ' checked' : '') + '>' +
+          '<div class="mode-option-label">' +
+            'فوري' +
+            '<div class="mode-option-desc">المستخدم يستعلم ويحصل على الطباعة مباشرة</div>' +
+          '</div>' +
+        '</label>' +
+        '<label class="mode-option">' +
+          '<input type="radio" name="print_mode" value="approval"' + (mode === 'approval' ? ' checked' : '') + '>' +
+          '<div class="mode-option-label">' +
+            'يتطلب موافقة' +
+            '<div class="mode-option-desc">المستخدم يستعلم - طلب - تراك - موافقة اللجنة - طباعة</div>' +
+          '</div>' +
+        '</label>' +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="savePrint" type="button">💾 حفظ</button>' +
+          '<button class="btn btn-primary" id="savePrint" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -1276,7 +1373,7 @@
         requires_approval: mode === 'approval',
         modes: {
           instant: { label: 'فوري', description: 'المستخدم يستعلم ويحصل على الطباعة مباشرة' },
-          approval: { label: 'يتطلب موافقة', description: 'المستخدم يستعلم → طلب → تراك → موافقة → طباعة' }
+          approval: { label: 'يتطلب موافقة', description: 'المستخدم يستعلم - طلب - تراك - موافقة - طباعة' }
         }
       };
       await saveSetting('print_mode', value, 'savePrint');
@@ -1290,7 +1387,7 @@
       var v = getSettingValue('verification');
       var html =
         '<div class="section-header">' +
-          '<h2>🔍 التحقق من الشهادات</h2>' +
+          '<h2>التحقق من الشهادات</h2>' +
           '<p>إعدادات صفحة التحقق العامة</p>' +
         '</div>' +
         formField('ver_pattern', 'نمط رابط التحقق', v.url_pattern, 'url', {
@@ -1302,11 +1399,11 @@
           formField('ver_qr_ec', 'مستوى تصحيح QR', v.qr_error_correction || 'M', 'text', { dir: 'ltr' }) +
         '</div>' +
         toggleField('ver_show_qr', 'إظهار QR على الشهادة', v.show_qr_on_certificate !== false) +
-        toggleField('ver_show_logo', 'إظهار لوجو الأكاديمية', v.show_academy_logo !== false) +
+        toggleField('ver_show_logo', 'إظهار شعار الأكاديمية', v.show_academy_logo !== false) +
         toggleField('ver_show_stamp', 'إظهار ختم النقابة', v.show_academy_stamp !== false) +
         toggleField('ver_allow_public', 'السماح بالتحقق العام', v.allow_public_verification !== false) +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="saveVerification" type="button">💾 حفظ</button>' +
+          '<button class="btn btn-primary" id="saveVerification" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -1334,22 +1431,31 @@
       var v = getSettingValue('accreditation');
       var html =
         '<div class="section-header">' +
-          '<h2>🔢 الترقيم</h2>' +
+          '<h2>الترقيم</h2>' +
           '<p>تنسيقات أرقام الاعتماد وأكواد الشهادات والطلبات</p>' +
         '</div>' +
         '<div class="form-row">' +
-          formField('acc_num_format', 'تنسيق رقم الاعتماد', v.number_format || 'NNN-YY', 'text', { dir: 'ltr', hint: 'NNN = رقم، YY = سنة' }) +
+          formField('acc_num_format', 'تنسيق رقم الاعتماد', v.number_format || 'NNN-YY', 'text', {
+            dir: 'ltr',
+            hint: 'NNN = رقم، YY = سنة'
+          }) +
           formField('acc_num_padding', 'عدد الخانات', v.number_padding || 3, 'number') +
         '</div>' +
         toggleField('acc_year_reset', 'تصفير العداد سنوياً', v.year_reset !== false) +
-        formField('acc_cert_format', 'تنسيق كود الشهادة', v.certificate_code_format || 'ITWS-YY-NLNL-NLNL', 'text', { dir: 'ltr', hint: 'N=رقم، L=حرف، YY=سنة' }) +
+        formField('acc_cert_format', 'تنسيق كود الشهادة', v.certificate_code_format || 'ITWS-YY-NLNL-NLNL', 'text', {
+          dir: 'ltr',
+          hint: 'N=رقم، L=حرف، YY=سنة'
+        }) +
         formField('acc_req_format', 'تنسيق كود الطلب', v.request_code_format || 'R-XXXXXXXX', 'text', { dir: 'ltr' }) +
         '<div class="form-row">' +
-          formField('acc_letters_ex', 'حروف مستثناة', v.certificate_letters_exclude || 'IO', 'text', { dir: 'ltr', hint: 'أحرف مشابهة للأرقام' }) +
+          formField('acc_letters_ex', 'حروف مستثناة', v.certificate_letters_exclude || 'IO', 'text', {
+            dir: 'ltr',
+            hint: 'أحرف مشابهة للأرقام'
+          }) +
           formField('acc_numbers_ex', 'أرقام مستثناة', v.certificate_numbers_exclude || '01', 'text', { dir: 'ltr' }) +
         '</div>' +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="saveAccreditation" type="button">💾 حفظ</button>' +
+          '<button class="btn btn-primary" id="saveAccreditation" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -1377,7 +1483,7 @@
       var v = getSettingValue('roles');
       var html =
         '<div class="section-header">' +
-          '<h2>👤 أسماء الأدوار</h2>' +
+          '<h2>أسماء الأدوار</h2>' +
           '<p>الأسماء المعروضة لكل دور في الواجهة</p>' +
         '</div>';
 
@@ -1386,7 +1492,7 @@
       });
 
       html += '<div class="form-actions">' +
-        '<button class="btn btn-primary" id="saveRoles" type="button">💾 حفظ</button>' +
+        '<button class="btn btn-primary" id="saveRoles" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -1410,7 +1516,7 @@
       var v = getSettingValue('maintenance');
       var html =
         '<div class="section-header">' +
-          '<h2>🚧 وضع الصيانة</h2>' +
+          '<h2>وضع الصيانة</h2>' +
           '<p>عند التفعيل، المستخدمون العاديون يرون رسالة الصيانة</p>' +
         '</div>' +
         toggleField('mt_enabled', 'تفعيل وضع الصيانة', v.enabled === true, 'النقيب العام فقط يقدر يدخل') +
@@ -1423,7 +1529,7 @@
           formField('mt_to', 'إلى (اختياري)', v.scheduled_to || '', 'datetime-local') +
         '</div>' +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="saveMaintenance" type="button">💾 حفظ</button>' +
+          '<button class="btn btn-primary" id="saveMaintenance" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -1449,7 +1555,7 @@
       var v = getSettingValue('security');
       var html =
         '<div class="section-header">' +
-          '<h2>🔒 الأمان</h2>' +
+          '<h2>الأمان</h2>' +
           '<p>إعدادات الحماية والجلسات والملفات</p>' +
         '</div>' +
         '<div class="form-row three">' +
@@ -1458,15 +1564,15 @@
           formField('sec_session', 'مدة الجلسة (دقيقة)', v.session_timeout_minutes || 60, 'number') +
         '</div>' +
         '<div class="form-row three">' +
-          formField('sec_pass_len', 'طول الباسورد (أدنى)', v.password_min_length || 8, 'number') +
-          formField('sec_rate', 'الحد الأقصى للطلبات/دقيقة', v.rate_limit_per_minute || 60, 'number') +
-          formField('sec_file_size', 'حجم الملف (MB)', v.max_file_size_mb || 10, 'number') +
+          formField('sec_pass_len', 'طول كلمة المرور (أدنى)', v.password_min_length || 8, 'number') +
+          formField('sec_rate', 'الحد الأقصى للطلبات في الدقيقة', v.rate_limit_per_minute || 60, 'number') +
+          formField('sec_file_size', 'حجم الملف (ميجابايت)', v.max_file_size_mb || 10, 'number') +
         '</div>' +
-        toggleField('sec_strong_pass', 'باسورد قوي إلزامي', v.require_password_strong !== false) +
+        toggleField('sec_strong_pass', 'كلمة مرور قوية إلزامية', v.require_password_strong !== false) +
         toggleField('sec_audit', 'تسجيل الأحداث (Audit Log)', v.enable_audit_log !== false) +
         toggleField('sec_rate_limit', 'تفعيل Rate Limiting', v.enable_rate_limit !== false) +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="saveSecurity" type="button">💾 حفظ</button>' +
+          '<button class="btn btn-primary" id="saveSecurity" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -1497,7 +1603,7 @@
       var tr = v.triggers || {};
       var html =
         '<div class="section-header">' +
-          '<h2>🔔 الإشعارات</h2>' +
+          '<h2>الإشعارات</h2>' +
           '<p>القنوات والمُشغّلات</p>' +
         '</div>' +
         '<div class="section-header" style="margin-top:0"><h2>القنوات</h2></div>' +
@@ -1513,7 +1619,7 @@
         toggleField('tr_user', 'عند إنشاء مستخدم', tr.on_user_created !== false) +
         toggleField('tr_close', 'عند إغلاق طلب', tr.on_request_closed !== false) +
         '<div class="form-actions">' +
-          '<button class="btn btn-primary" id="saveNotifications" type="button">💾 حفظ</button>' +
+          '<button class="btn btn-primary" id="saveNotifications" type="button">حفظ</button>' +
         '</div>';
 
       $('settingsContent').innerHTML = html;
@@ -1541,7 +1647,7 @@
     }
 
     /* ═══════════════════════════════════════════════════════════
-       SAVE SETTING HELPER
+       SAVE HELPER
        ═══════════════════════════════════════════════════════════ */
 
     async function saveSetting(key, value, btnId) {
@@ -1566,7 +1672,7 @@
         if (res.error) throw res.error;
 
         S.settings[key] = res.data;
-        notify('تم الحفظ ✅', 'success');
+        notify('تم الحفظ بنجاح', 'success');
         return true;
       } catch (err) {
         console.error('[ITWS Settings] Save failed:', err);
@@ -1576,15 +1682,13 @@
         S.saving = false;
         if (btn) {
           btn.disabled = false;
-          btn.textContent = oldText || '💾 حفظ';
+          btn.textContent = oldText || 'حفظ';
         }
       }
     }
 
-    function formatNumber(v) { return Number(v || 0).toLocaleString('ar-EG'); }
-
     /* ═══════════════════════════════════════════════════════════
-       REALTIME — self sync
+       REALTIME
        ═══════════════════════════════════════════════════════════ */
 
     function setupRealtime() {
@@ -1598,21 +1702,15 @@
               var n = payload.new;
               if (!n || !n.key) return;
               if (n.updated_by === S.user.id && Date.now() - new Date(n.updated_at).getTime() < 5000) {
-                // own change - already handled
                 return;
               }
               S.settings[n.key] = n;
               if (n.key === 'app_identity') {
                 applyBranding(n.value, null);
               } else if (n.key === 'appearance') {
-                var themeColors = null;
-                // reload theme colors
                 sb.rpc('get_active_theme_colors').then(function (r) {
                   if (r && r.data) applyBranding(getSettingValue('app_identity'), r.data);
                 }).catch(function () {});
-              }
-              if (S.activeSection === 'identity' && n.key === 'app_identity') {
-                // Skip rerender if user is editing
               }
             })
           .subscribe();
@@ -1675,7 +1773,7 @@
 
       } catch (err) {
         console.error('[ITWS Settings] Boot failed:', err);
-        $('bootText').textContent = '⚠️ ' + (err.message || 'فشل التحميل');
+        $('bootText').textContent = err.message || 'فشل التحميل';
       }
     }
 
