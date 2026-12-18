@@ -756,27 +756,25 @@
 
       grid.innerHTML = html;
     }
-
     function renderQuickActions() {
       var items = [
-        { label: 'الأكاديميات', icon: '🏛', href: 'academies.html', enabled: true },
-        { label: 'الشهادات', icon: '🎓', enabled: false },
-        { label: 'الطلبات', icon: '📋', enabled: false },
-        { label: 'الزوار', icon: '👁', enabled: false }
+        { label: 'الأكاديميات',  href: 'academies.html',  enabled: true  },
+        { label: 'الطلبات',      href: 'requests.html',   enabled: true  },
+        { label: 'الشهادات',     href: 'certificates.html', enabled: false },
+        { label: 'الزوار',       href: 'visitors.html',   enabled: false }
       ];
 
       if (isAdminRole()) {
-        items.push({ label: 'المستخدمين', icon: '👥', enabled: false });
+        items.push({ label: 'المستخدمين', href: 'users.html', enabled: false });
       }
       if (isSuperAdminRole()) {
-        items.push({ label: 'الإعدادات', icon: '⚙', enabled: false });
-        items.push({ label: 'الثيمات', icon: '🎨', enabled: false });
+        items.push({ label: 'الإعدادات', href: 'settings.html', enabled: true });
+        items.push({ label: 'الثيمات',   href: 'settings.html#appearance', enabled: true });
       }
 
       var html = items.map(function (it) {
-        return '<a href="' + (it.href || '#') + '" class="quick-action' + (it.enabled ? '' : ' disabled') + '" ' +
+        return '<a href="' + (it.enabled ? it.href : '#') + '" class="quick-action' + (it.enabled ? '' : ' disabled') + '" ' +
           (it.enabled ? '' : 'onclick="alert(\'قيد التطوير\');return false;"') + '>' +
-          '<div class="qa-icon">' + it.icon + '</div>' +
           '<div class="qa-label">' + it.label + '</div>' +
           (it.enabled ? '' : '<span class="qa-soon">قريباً</span>') +
         '</a>';
@@ -784,7 +782,6 @@
 
       $('quickActions').innerHTML = html;
     }
-
     function renderRecentAcademies() {
       var list = $('recentAcademies');
       if (!state.academies.length) {
