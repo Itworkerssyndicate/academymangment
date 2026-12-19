@@ -2,6 +2,178 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SECURITY LAYER — LOADED FIRST (BEFORE ANYTHING ELSE)
+       Protection against: right-click, devtools, copy, drag, save
+       ═══════════════════════════════════════════════════════════ -->
+  <script>
+  (function () {
+    'use strict';
+
+    var isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+    /* ─── 1. Inject global CSS first (before any content renders) ─── */
+    try {
+      var css = document.createElement('style');
+      css.id = 'itws-sec-css';
+      css.textContent = [
+        '*{-webkit-touch-callout:none!important;-webkit-user-select:none!important;-khtml-user-select:none!important;-moz-user-select:none!important;-ms-user-select:none!important;user-select:none!important;}',
+        'input,textarea,select,[contenteditable="true"]{-webkit-user-select:text!important;-khtml-user-select:text!important;-moz-user-select:text!important;-ms-user-select:text!important;user-select:text!important;}',
+        'img,svg,video,canvas,iframe{-webkit-user-drag:none!important;-webkit-touch-callout:none!important;pointer-events:none!important;}',
+        'a img,button img,a svg,button svg{pointer-events:auto!important;}',
+        '::selection{background:transparent!important;color:inherit!important;}',
+        '::-moz-selection{background:transparent!important;color:inherit!important;}'
+      ].join('\n');
+      document.head.appendChild(css);
+    } catch (e) {}
+
+    /* ─── 2. Block right-click GLOBALLY (whole screen) ─── */
+    document.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    }, { capture: true, passive: false });
+
+    /* ─── 3. Block keyboard shortcuts GLOBALLY ─── */
+    document.addEventListener('keydown', function (e) {
+      var key = (e.key || '').toLowerCase();
+      var ctrl = e.ctrlKey || e.metaKey;
+      var shift = e.shiftKey;
+      var ae = document.activeElement;
+      var inInput = ae && (
+        ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' ||
+        ae.tagName === 'SELECT' || ae.isContentEditable
+      );
+
+      // F12 — DevTools
+      if (e.key === 'F12' || e.keyCode === 123) {
+        e.preventDefault(); e.stopPropagation(); return false;
+      }
+
+      // Ctrl+Shift+I / J / C / K — DevTools
+      if (ctrl && shift && (key === 'i' || key === 'j' || key === 'c' || key === 'k')) {
+        e.preventDefault(); e.stopPropagation(); return false;
+      }
+
+      // Ctrl+U — View source
+      if (ctrl && !shift && key === 'u') {
+        e.preventDefault(); e.stopPropagation(); return false;
+      }
+
+      // Ctrl+S — Save
+      if (ctrl && !shift && key === 's') {
+        e.preventDefault(); e.stopPropagation(); return false;
+      }
+
+      // Ctrl+Shift+S — Save As
+      if (ctrl && shift && key === 's') {
+        e.preventDefault(); e.stopPropagation(); return false;
+      }
+
+      // Ctrl+P — Print (allow only in CV modal)
+      if (ctrl && !shift && key === 'p') {
+        var cv = document.getElementById('cvModal');
+        if (!cv || !cv.classList.contains('show')) {
+          e.preventDefault(); e.stopPropagation(); return false;
+        }
+      }
+
+      // Ctrl+A / Ctrl+C / Ctrl+X outside inputs
+      if (ctrl && !shift && (key === 'a' || key === 'c' || key === 'x') && !inInput) {
+        e.preventDefault(); return false;
+      }
+    }, { capture: true, passive: false });
+
+    /* ─── 4. Block copy/cut outside inputs ─── */
+    ['copy', 'cut'].forEach(function (evt) {
+      document.addEventListener(evt, function (e) {
+        var ae = document.activeElement;
+        var inInput = ae && (
+          ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable
+        );
+        if (!inInput) { e.preventDefault(); return false; }
+      }, { capture: true });
+    });
+
+    /* ─── 5. Block drag ─── */
+    document.addEventListener('dragstart', function (e) {
+      e.preventDefault(); return false;
+    }, { capture: true });
+
+    /* ─── 6. Block selectstart outside inputs ─── */
+    document.addEventListener('selectstart', function (e) {
+      var ae = document.activeElement;
+      var inInput = ae && (
+        ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable
+      );
+      if (!inInput) { e.preventDefault(); return false; }
+    }, { capture: true });
+
+    /* ─── 7. Block middle-click on images ─── */
+    document.addEventListener('auxclick', function (e) {
+      if (e.target && e.target.tagName === 'IMG') {
+        e.preventDefault(); return false;
+      }
+    }, { capture: true });
+
+    /* ─── 8. Block long-press on images (mobile) ─── */
+    document.addEventListener('touchstart', function (e) {
+      if (e.target && e.target.tagName === 'IMG') {
+        try { e.target.style.webkitTouchCallout = 'none'; } catch (err) {}
+      }
+    }, { passive: true });
+
+    /* ─── 9. DevTools detection (desktop) — blur + warning ─── */
+    if (!isMobile) {
+      var dtOpen = false;
+      var warn = null;
+      setInterval(function () {
+        var wDiff = window.outerWidth - window.innerWidth;
+        var hDiff = window.outerHeight - window.innerHeight;
+        var isOpen = wDiff > 160 || hDiff > 160;
+
+        if (isOpen && !dtOpen) {
+          dtOpen = true;
+          try {
+            document.documentElement.style.filter = 'blur(25px)';
+            if (!warn) {
+              warn = document.createElement('div');
+              warn.id = 'itws-dt-warn';
+              warn.style.cssText =
+                'position:fixed;inset:0;z-index:2147483647;' +
+                'background:#000;color:#fff;display:flex;' +
+                'align-items:center;justify-content:center;flex-direction:column;' +
+                'font-family:Cairo,Tahoma,sans-serif;font-size:22px;' +
+                'font-weight:900;text-align:center;padding:30px;direction:rtl;gap:16px;';
+              warn.innerHTML =
+                '⚠ أدوات المطور غير مسموح بها' +
+                '<div style="font-size:14px;opacity:.75;font-weight:600;line-height:1.8;max-width:400px">' +
+                'يرجى إغلاق أدوات المطور والعودة للصفحة</div>';
+              document.body.appendChild(warn);
+            }
+          } catch (err) {}
+        } else if (!isOpen && dtOpen) {
+          dtOpen = false;
+          try {
+            document.documentElement.style.filter = '';
+            if (warn && warn.parentNode) warn.parentNode.removeChild(warn);
+            warn = null;
+          } catch (err) {}
+        }
+      }, 800);
+    }
+
+    /* ─── 10. Console warning ─── */
+    try {
+      console.log('%c⚠ STOP', 'color:#ef4444;font-size:40px;font-weight:900;text-shadow:2px 2px 4px rgba(0,0,0,.3)');
+      console.log('%cهذه المنصة تحت حماية النقابة — أي محاولة تلاعب مسؤولية قانونية',
+        'color:#ef4444;font-size:16px;font-weight:800;font-family:Cairo,sans-serif;direction:rtl');
+    } catch (e) {}
+
+  })();
+  </script>
+
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0A0E14">
   <meta name="referrer" content="no-referrer">
@@ -45,12 +217,6 @@
     @keyframes bgFloat {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: .65; transform: scale(1.06); }
-    }
-
-    img {
-      user-select: none; -webkit-user-select: none; -moz-user-select: none;
-      -webkit-user-drag: none; -webkit-touch-callout: none;
-      pointer-events: none;
     }
 
     /* TOP NAV */
@@ -233,7 +399,6 @@
     .president-section {
       padding-top: clamp(30px, 4vw, 50px);
       padding-bottom: clamp(30px, 4vw, 50px);
-      user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;
     }
     .president-card {
       position: relative; max-width: 1080px; margin-inline: auto;
@@ -275,7 +440,6 @@
     }
     .president-photo-wrap {
       position: relative; width: 190px; height: 190px;
-      pointer-events: none;
     }
     .president-photo-wrap::after {
       content: attr(data-watermark);
@@ -300,10 +464,7 @@
       box-shadow: 0 0 0 6px var(--bg), 0 0 0 8px var(--primary-soft), 0 24px 60px var(--primary-soft);
       color: var(--primary);
     }
-    .president-photo img {
-      width: 100%; height: 100%; object-fit: cover; display: block;
-      pointer-events: none; user-select: none; -webkit-user-drag: none;
-    }
+    .president-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .president-photo svg { width: 80px; height: 80px; opacity: .6; }
     .president-name-block {
       padding-top: 16px;
@@ -322,10 +483,9 @@
     .president-signature {
       display: block;
       margin: 12px auto 0;
-      max-width: 90px;  /* ← أصغر من قبل */
+      max-width: 90px;
       height: auto;
       opacity: .85;
-      pointer-events: none; user-select: none; -webkit-user-drag: none;
     }
     .president-quote-side { position: relative; z-index: 1; padding: 0 20px; }
     .president-quote-mark {
@@ -342,7 +502,6 @@
       line-height: 2.1; color: var(--text);
       font-weight: 600; position: relative; z-index: 1;
       margin: 0; text-align: right;
-      pointer-events: none; user-select: none; -webkit-user-select: none;
     }
 
     /* HOW IT WORKS */
@@ -554,7 +713,7 @@
     .student-empty h3 { margin: 0 0 8px; font-size: 15px; color: var(--text); }
     .student-empty p { margin: 0; font-size: 12px; line-height: 1.8; }
 
-    /* WHY US / FEATURES */
+    /* FEATURES */
     .features-section { padding-top: clamp(30px, 4vw, 50px); padding-bottom: clamp(30px, 4vw, 50px); }
     .features-grid {
       display: grid;
@@ -759,7 +918,7 @@
       color: var(--text);
       list-style: none;
       display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; user-select: none;
+      gap: 12px;
     }
     .faq-item summary::-webkit-details-marker { display: none; }
     .faq-item summary::after {
@@ -769,9 +928,7 @@
       transition: transform .25s;
       line-height: 1;
     }
-    .faq-item[open] summary::after {
-      content: "−";
-    }
+    .faq-item[open] summary::after { content: "−"; }
     .faq-item-body {
       padding: 0 22px 18px;
       font-size: 13px; color: var(--text-muted);
@@ -1192,7 +1349,6 @@
       .academy-cta-btn { padding: 11px 16px; font-size: 12px; }
       .section-head h2 { font-size: 20px; }
     }
-
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: .01ms !important;
@@ -1220,7 +1376,7 @@
 
   <main>
 
-    <!-- ANNOUNCEMENTS (dynamic) -->
+    <!-- ANNOUNCEMENTS -->
     <section class="announcements-section" id="announcementsSection" hidden>
       <div class="container">
         <div id="announcementsList"></div>
@@ -1271,7 +1427,7 @@
             <div class="president-name-block">
               <h3 class="president-name" id="presidentName">اسم النقيب العام</h3>
               <div class="president-title" id="presidentTitle">نقيب تكنولوجيا المعلومات والبرمجيات</div>
-              <img class="president-signature" id="presidentSignature" alt="" hidden draggable="false">
+              <img class="president-signature" id="presidentSignature" alt="" hidden>
             </div>
           </div>
           <div class="president-quote-side">
@@ -1392,7 +1548,7 @@
 
     <div class="section-divider"><span></span></div>
 
-    <!-- WHY US / FEATURES -->
+    <!-- FEATURES -->
     <section class="features-section">
       <div class="container">
         <div class="section-head">
@@ -1401,7 +1557,6 @@
           <p>منظومة متكاملة للتحقق من صحة الشهادات وحفظ حقوق المهنيين</p>
         </div>
         <div class="features-grid">
-
           <div class="feature-card">
             <div class="feature-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1412,7 +1567,6 @@
             <h3 class="feature-title">اعتماد رسمي</h3>
             <p class="feature-desc">معتمدة من نقابة تكنولوجيا المعلومات والبرمجيات — الجهة الرسمية المخولة</p>
           </div>
-
           <div class="feature-card">
             <div class="feature-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1422,7 +1576,6 @@
             <h3 class="feature-title">تحقق فوري</h3>
             <p class="feature-desc">التحقق من الشهادة يستغرق أقل من ثانية — بدون تسجيل أو انتظار</p>
           </div>
-
           <div class="feature-card">
             <div class="feature-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1435,7 +1588,6 @@
             <h3 class="feature-title">QR لكل شهادة</h3>
             <p class="feature-desc">كل شهادة تحمل رمز QR فريد يمكن مسحه للتحقق الفوري من أي مكان</p>
           </div>
-
           <div class="feature-card">
             <div class="feature-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1446,7 +1598,6 @@
             <h3 class="feature-title">خصوصية وأمان</h3>
             <p class="feature-desc">بياناتك محمية ومشفرة — لا نشارك أي معلومات مع أي طرف ثالث</p>
           </div>
-
           <div class="feature-card">
             <div class="feature-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1460,7 +1611,6 @@
             <h3 class="feature-title">سيرة ذاتية تلقائية</h3>
             <p class="feature-desc">احصل على سيرة ذاتية احترافية تضم كل شهاداتك — جاهزة للطباعة</p>
           </div>
-
           <div class="feature-card">
             <div class="feature-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1473,7 +1623,6 @@
             <h3 class="feature-title">مجاني للجميع</h3>
             <p class="feature-desc">كل الخدمات مجانية — التحقق، البحث عن الشهادات، إنشاء السيرة الذاتية</p>
           </div>
-
         </div>
       </div>
     </section>
@@ -1549,7 +1698,6 @@
           <p>إجابات لأكثر الأسئلة التي تصلنا</p>
         </div>
         <div class="faq-list">
-
           <details class="faq-item">
             <summary>ما هي منصة الاعتماد؟</summary>
             <div class="faq-item-body">
@@ -1558,7 +1706,6 @@
               تحمل كوداً فريداً ويمكن التحقق منها فوراً عبر المنصة.
             </div>
           </details>
-
           <details class="faq-item">
             <summary>كيف أتحقق من صحة شهادة؟</summary>
             <div class="faq-item-body">
@@ -1567,7 +1714,6 @@
               ومدى صحتها في أقل من ثانية.
             </div>
           </details>
-
           <details class="faq-item">
             <summary>كيف أحصل على سيرتي الذاتية؟</summary>
             <div class="faq-item-body">
@@ -1575,7 +1721,6 @@
               الصادرة لك، مع زر لإنشاء سيرة ذاتية احترافية تضم كل شهاداتك — جاهزة للطباعة مباشرة.
             </div>
           </details>
-
           <details class="faq-item">
             <summary>هل الخدمة مجانية؟</summary>
             <div class="faq-item-body">
@@ -1583,7 +1728,6 @@
               مجانية تماماً — بدون أي رسوم أو اشتراكات.
             </div>
           </details>
-
           <details class="faq-item">
             <summary>كيف أسجل أكاديميتي في المنظومة؟</summary>
             <div class="faq-item-body">
@@ -1592,7 +1736,6 @@
               خاص بك على المنصة.
             </div>
           </details>
-
           <details class="faq-item">
             <summary>كيف يتم التحقق من الشهادات؟</summary>
             <div class="faq-item-body">
@@ -1601,7 +1744,6 @@
               تاريخ الإصدار، وحالة الاعتماد. إذا كانت الشهادة ملغاة أو منتهية الصلاحية، يظهر ذلك بوضوح.
             </div>
           </details>
-
         </div>
       </div>
     </section>
@@ -1725,59 +1867,6 @@
     'use strict';
 
     /* ═══════════════════════════════════════════════════════════
-       SECURITY LAYER
-       ═══════════════════════════════════════════════════════════ */
-
-    document.addEventListener('contextmenu', function (e) {
-      if (e.target.tagName === 'IMG' ||
-          (e.target.closest && e.target.closest('.president-section'))) {
-        e.preventDefault(); return false;
-      }
-    }, { capture: true });
-
-    document.addEventListener('dragstart', function (e) {
-      if (e.target.tagName === 'IMG' ||
-          (e.target.closest && e.target.closest('.president-section'))) {
-        e.preventDefault(); return false;
-      }
-    }, { capture: true });
-
-    function blockPresidentSelection(e) {
-      var sel = window.getSelection();
-      if (!sel || !sel.anchorNode) return;
-      var node = sel.anchorNode.nodeType === 3
-        ? sel.anchorNode.parentElement : sel.anchorNode;
-      if (node && node.closest && node.closest('.president-section')) {
-        e.preventDefault(); return false;
-      }
-    }
-    document.addEventListener('copy', blockPresidentSelection, { capture: true });
-    document.addEventListener('cut', blockPresidentSelection, { capture: true });
-
-    document.addEventListener('keydown', function (e) {
-      var key = (e.key || '').toLowerCase();
-      var ctrl = e.ctrlKey || e.metaKey;
-      if (ctrl && key === 's') {
-        var ae = document.activeElement;
-        if (ae && ae.closest && ae.closest('.president-section')) { e.preventDefault(); return false; }
-        if (ae && ae.tagName === 'IMG') { e.preventDefault(); return false; }
-      }
-      if (ctrl && key === 'u') { e.preventDefault(); return false; }
-      if (ctrl && e.shiftKey && (key === 'i' || key === 'j' || key === 'c')) { e.preventDefault(); return false; }
-      if (key === 'f12') { e.preventDefault(); return false; }
-    }, { capture: true });
-
-    document.addEventListener('auxclick', function (e) {
-      if (e.target.tagName === 'IMG') { e.preventDefault(); return false; }
-    }, { capture: true });
-
-    document.addEventListener('selectstart', function (e) {
-      if (e.target.closest && e.target.closest('.president-section')) {
-        e.preventDefault(); return false;
-      }
-    }, { capture: true });
-
-    /* ═══════════════════════════════════════════════════════════
        CONFIG
        ═══════════════════════════════════════════════════════════ */
 
@@ -1887,7 +1976,7 @@
           $('presidentPhoto').innerHTML =
             '<img src="' + escapeHTML(president.image_url) +
             '" alt="' + escapeHTML(president.name || 'النقيب العام') +
-            '" draggable="false" onerror="this.parentNode.innerHTML=\'<svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;><path d=&quot;M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2&quot;/><circle cx=&quot;12&quot; cy=&quot;7&quot; r=&quot;4&quot;/></svg>\'">';
+            '" onerror="this.parentNode.innerHTML=\'<svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;><path d=&quot;M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2&quot;/><circle cx=&quot;12&quot; cy=&quot;7&quot; r=&quot;4&quot;/></svg>\'">';
         }
         var wm = (identity && identity.short_name) || (identity && identity.name_en) || 'ITWS';
         if (wm.length > 12) wm = wm.substring(0, 8);
@@ -1895,7 +1984,7 @@
         if (president.signature_url) {
           var sig = $('presidentSignature');
           sig.src = president.signature_url;
-          sig.hidden = false; sig.draggable = false;
+          sig.hidden = false;
           sig.onerror = function () { sig.hidden = true; };
         }
       }
@@ -1962,7 +2051,6 @@
       }).join('');
     }
 
-    /* ANNOUNCEMENTS */
     async function loadAnnouncements() {
       try {
         var res = await sb.from('announcements')
@@ -1997,7 +2085,6 @@
       }
     }
 
-    /* DIRECTORY */
     async function loadAcademies() {
       try {
         var res = await sb.from('academies')
@@ -2075,7 +2162,7 @@
 
     function renderAcademyCard(a) {
       var logoHTML = a.logo_url
-        ? '<img src="' + escapeHTML(a.logo_url) + '" alt="" loading="lazy" draggable="false" onerror="this.style.display=\'none\'">'
+        ? '<img src="' + escapeHTML(a.logo_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
         : escapeHTML((a.name || 'IT').substring(0, 2));
       var branchCount = (a._branches || []).length;
       return '<article class="academy-card" data-id="' + escapeHTML(a.id) + '">' +
@@ -2103,7 +2190,7 @@
       var a = S.academies.find(function (x) { return String(x.id) === String(id); });
       if (!a) return;
       var logoHTML = a.logo_url
-        ? '<img src="' + escapeHTML(a.logo_url) + '" alt="" draggable="false" onerror="this.parentNode.textContent=\'ITWS\'">'
+        ? '<img src="' + escapeHTML(a.logo_url) + '" alt="" onerror="this.parentNode.textContent=\'ITWS\'">'
         : 'ITWS';
       var infoItems = [];
       if (a.accreditation_number) infoItems.push({ label: 'رقم الاعتماد', value: a.accreditation_number, accred: true });
@@ -2150,7 +2237,6 @@
       $('academyModal').classList.add('show');
     }
 
-    /* STUDENT SEARCH */
     function setSearchLoading(on) {
       var btn = $('studentSearchBtn');
       if (on) {
@@ -2235,7 +2321,7 @@
     function renderStudentCertCard(c) {
       var academy = c.academy || {};
       var logoHTML = academy.logo_url
-        ? '<img src="' + escapeHTML(academy.logo_url) + '" alt="" draggable="false" onerror="this.parentNode.textContent=\'ITWS\'">'
+        ? '<img src="' + escapeHTML(academy.logo_url) + '" alt="" onerror="this.parentNode.textContent=\'ITWS\'">'
         : escapeHTML((academy.name || 'IT').substring(0, 2));
       return '<div class="student-cert-card">' +
         '<div class="student-cert-logo">' + logoHTML + '</div>' +
@@ -2265,7 +2351,7 @@
       var identity = S.identity || {};
       var verifyUrl = (identity.verification_base_url || '') || (window.location.origin + '/verify.html');
       var logoHTML = identity.logo_url
-        ? '<img src="' + escapeHTML(identity.logo_url) + '" alt="ITWS" draggable="false" onerror="this.parentNode.textContent=\'ITWS\'">'
+        ? '<img src="' + escapeHTML(identity.logo_url) + '" alt="ITWS" onerror="this.parentNode.textContent=\'ITWS\'">'
         : 'ITWS';
       var html =
         '<div class="cv-document">' +
